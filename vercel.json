@@ -1,8 +1,8 @@
 {
-  "rewrites": [
-    { "source": "/api", "destination": "/api/index.py" },
-    { "source": "/friend", "destination": "/api/index.py" },
-    { "source": "/picks", "destination": "/api/index.py" },
-    { "source": "/(.*)", "destination": "/index.html" }
+  "routes": [
+    { "src": "/api", "dest": "/api/index.py" },
+    { "src": "/friend", "dest": "/api/index.py" },
+    { "src": "/picks", "dest": "/api/index.py" },
+    { "src": "/(.*)", "dest": "/index.html" }
   ]
 }
