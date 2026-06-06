@@ -2,11 +2,12 @@
 <html>
 <head>
   <base target="_top">
+   <link rel="icon" href="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png">
 <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #1a1a1a; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
     #app-container { display: flex; flex-direction: column; height: 100vh; width: 100%; }
     #top-bar { display: none; flex-direction: row; align-items: center; justify-content: center; background: #111; border-bottom: 1px solid #222; padding: 4px 12px; flex-shrink: 0; position: relative; min-height: 44px; }
-    #trainer-badge-text { font-size: 11px; color: #2ed573; text-align: center; flex: 1; padding: 0 210px; }
+    #trainer-badge-text { font-size: 13px; color: #2ed573; text-align: right; flex: 1; padding: 0 8px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .top-bar-btn { background: none; border: 1px solid #555; border-radius: 8px; cursor: pointer; padding: 5px 9px; line-height: 1; color: #ccc; font-size: 12px; font-weight: bold; }
     .top-bar-btn:hover { border-color: #888; color: #fff; }
     #home-btn { position: absolute; right: 8px; }
@@ -575,7 +576,7 @@ function resetState(){
 // ============================================================
 function openShareModal(){
   if(!trainerName||!trainerShareCode)return;
-  var url=window.location.origin+'/friend?code='+encodeURIComponent(trainerName+'-'+trainerShareCode);
+  var url='https://lotto-locke-api.onrender.com/friend?code='+encodeURIComponent(trainerName+'-'+trainerShareCode);
   document.getElementById('share-url-display').innerText=url;
   document.getElementById('share-copied-msg').innerText='';
   document.getElementById('share-modal').classList.add('active');
@@ -959,7 +960,12 @@ function confirmTrainer(){
       GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';
       journeyResults=res.journeyResults||[];myTeam=res.catches||[];punishments=res.punishments||[];
       myFriends=res.friends||[];myPendingRequests=res.pendingRequests||[];
-      pendingRequestsViewed=false;sentRequests={};
+      if(res.newAcceptances&&res.newAcceptances.length>0){
+        res.newAcceptances.forEach(function(f){friendDisplayNames[f]=f;});
+        pendingRequestsViewed=false;
+        myPendingRequests=myPendingRequests.concat(res.newAcceptances.map(function(f){return{from:f,isAcceptance:true};}));
+      }else{pendingRequestsViewed=false;}
+      sentRequests={};
       updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(true);
     },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
   }
@@ -1032,6 +1038,18 @@ function loadAllData(){
   },function(){nextEvoMap={};});
 }
 
+function restoreEvolvedFrom(){
+  myTeam.forEach(function(p){
+    if(p.evolvedFrom)return;
+    for(var base in nextEvoMap){
+      if(nextEvoMap[base].indexOf(p.name)>=0){
+        p.evolvedFrom=base;
+        break;
+      }
+    }
+  });
+}
+
 function restoreTwoPlayerPicksFromResults(){
   twoPlayerPicks={};twoPlayerSections={};
   journeyResults.forEach(function(r){
@@ -1042,7 +1060,7 @@ function restoreTwoPlayerPicksFromResults(){
     }
   });
 }
-function renderAll(){renderTeam();renderPunishmentBanner();renderSections();}
+function renderAll(){restoreEvolvedFrom();renderTeam();renderPunishmentBanner();renderSections();}
 
 // ============================================================
 // HELPERS
@@ -1461,7 +1479,7 @@ function render2PlayerPicks(sectionName,picks,excludeResult,mandateResult,sectio
     html+='</div>';
   });
   html+='</div><div class="picks-share-row">';
-  var picksUrl=window.location.origin+'/picks?trainer='+encodeURIComponent(trainerName)+'&section='+encodeURIComponent(sectionName);
+  var picksUrl='https://lotto-locke-api.onrender.com/picks?trainer='+encodeURIComponent(trainerName)+'&section='+encodeURIComponent(sectionName);
   html+='<button class="share-btn" data-url="'+picksUrl.replace(/"/g,'&quot;')+'" data-copied="copied-'+sectionIndex+'" onclick="copyShareLinkFromBtn(this)">&#x1F517; Copy share link for friend</button><span class="share-copied" id="copied-'+sectionIndex+'">Copied!</span>';
   if(!excludeResult||!mandateResult)html+='<button class="picks-reset-btn" onclick="reset2PlayerSection(\''+esc(sectionName)+'\')">&#x21BA; Re-spin</button>';
   html+='<button class="picks-reset-btn" style="border-color:#2ed573;color:#2ed573;" onclick="refreshJourneyFromServer()">&#x21BA; Refresh (check friend\'s choices)</button>';
