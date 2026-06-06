@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+<style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #1a1a1a; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
+    #app-container { display: flex; flex-direction: column; height: 100vh; width: 100%; }
+    #top-bar { display: none; flex-direction: row; align-items: center; justify-content: center; background: #111; border-bottom: 1px solid #222; padding: 4px 12px; flex-shrink: 0; position: relative; min-height: 44px; }
+    #trainer-badge-text { font-size: 11px; color: #2ed573; text-align: center; flex: 1; padding: 0 210px; }
+    .top-bar-btn { background: none; border: 1px solid #555; border-radius: 8px; cursor: pointer; padding: 5px 9px; line-height: 1; color: #ccc; font-size: 12px; font-weight: bold; }
+    .top-bar-btn:hover { border-color: #888; color: #fff; }
+    #home-btn { position: absolute; right: 8px; }
+    #journey-share-btn { position: absolute; right: 58px; }
+    #friends-btn { position: absolute; right: 108px; }
+    #mode-toggle-btn { position: absolute; right: 162px; }
+    #main-view { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 16px; box-sizing: border-box; }
+    #friend-view-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 4000; background: #1a1a1a; flex-direction: column; }
+    #friend-view-overlay.active { display: flex; }
+    #friend-view-topbar { display: flex; flex-direction: row; align-items: center; background: #111; border-bottom: 1px solid #222; padding: 4px 12px; min-height: 44px; position: relative; flex-shrink: 0; }
+    #friend-view-label { font-size: 11px; color: #2ed573; text-align: center; flex: 1; padding: 0 80px; }
+    #friend-view-back-btn { position: absolute; right: 8px; background: #333; border: 1px solid #2ed573; color: #2ed573; border-radius: 8px; padding: 5px 12px; font-size: 11px; font-weight: bold; cursor: pointer; }
+    #friend-view-back-btn:hover { background: #2ed573; color: #000; }
+    #friend-view-content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 16px; box-sizing: border-box; max-width: 780px; margin: 0 auto; width: 100%; }
+    #home-overlay { display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1a1a1a; z-index: 5000; flex-direction: column; overflow-y: auto; }
+    #home-overlay.hidden { display: none; }
+    .home-content { max-width: 680px; margin: 0 auto; padding: 30px 20px; width: 100%; box-sizing: border-box; }
+    .menu-btn { width: 90%; max-width: 320px; padding: 18px; margin: 8px auto; font-size: 16px; font-weight: bold; border: none; border-radius: 12px; cursor: pointer; color: white; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: block; }
+    .btn-fr { background: #ff4757; } .btn-green { background: #2ed573; color: #000; }
+    .mode-selector { display: flex; gap: 10px; justify-content: center; margin: 16px 0; }
+    .mode-btn { flex: 1; max-width: 150px; padding: 14px 8px; border: 2px solid #444; background: transparent; color: #888; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 13px; transition: 0.2s; text-align: center; }
+    .mode-btn.active { border-color: #ff4757; color: #fff; background: rgba(255,71,87,0.1); }
+    .mode-btn.active.twoPlayer { border-color: #f0a500; color: #f0a500; background: rgba(240,165,0,0.1); }
+    #trainer-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 6000; flex-direction: column; align-items: center; justify-content: center; }
+    #trainer-modal.active { display: flex; }
+    .trainer-modal-box { background: #222; border-radius: 20px; padding: 30px; max-width: 360px; width: 90%; text-align: center; border: 2px solid #333; box-sizing: border-box; }
+    .trainer-modal-box h2 { margin: 0 0 10px 0; color: #ff4757; }
+    .trainer-modal-box p { color: #aaa; font-size: 13px; margin-bottom: 20px; }
+    .trainer-input { width: 100%; box-sizing: border-box; padding: 14px; font-size: 16px; border-radius: 10px; border: 2px solid #444; background: #333; color: white; margin-bottom: 12px; text-align: center; }
+    .trainer-input:focus { outline: none; border-color: #ff4757; }
+    .trainer-error { color: #ff4757; font-size: 13px; margin-bottom: 12px; min-height: 18px; }
+    .trainer-btn-row { display: flex; gap: 10px; }
+    .trainer-btn { flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: bold; font-size: 14px; cursor: pointer; }
+    .trainer-btn-confirm { background: #ff4757; color: white; } .trainer-btn-cancel { background: #444; color: white; }
+    #wheel-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 3000; flex-direction: column; align-items: center; justify-content: center; }
+    #wheel-modal.active { display: flex; }
+    #wheel-close-btn { position: absolute; top: 20px; right: 24px; background: rgba(255,255,255,0.1); border: 2px solid #666; color: white; font-size: 24px; cursor: pointer; z-index: 3100; line-height: 1; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    #wheel-close-btn:hover { background: #ff4757; border-color: #ff4757; }
+    #wheel-status-label { color: #aaa; margin-bottom: 10px; font-size: 13px; min-height: 20px; }
+    #canvas-container { position: relative; width: 540px; height: 540px; max-width: 85vw; max-height: 85vw; }
+    #canvas { width: 100%; height: 100%; border: 6px solid #333; border-radius: 50%; background: #111; }
+    #pointer { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid #ff4757; z-index: 10; }
+    #winner-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); width: 80%; max-width: 380px; background: #2ed573; color: #000; padding: 25px; border-radius: 20px; z-index: 200; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1); text-align: center; border: 4px solid #fff; box-shadow: 0 0 40px rgba(0,0,0,0.6); }
+    #winner-overlay.show { transform: translate(-50%, -50%) scale(1); }
+    #wheel-loading { color: #aaa; margin-bottom: 20px; font-size: 16px; }
+    @keyframes dotPulse { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+    .saving-text { font-size: 11px; margin-top: 10px; color: rgba(0,0,0,0.5); }
+    .saving-text.light { color: rgba(255,255,255,0.6); }
+    .saving-dot { display: inline-block; animation: dotPulse 1.2s infinite; }
+    .saving-dot:nth-child(2) { animation-delay: 0.4s; } .saving-dot:nth-child(3) { animation-delay: 0.8s; }
+    #confetti-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; }
+    #team-section { margin-bottom: 16px; display: none; }
+    #team-section-title { font-size: 13px; font-weight: bold; color: #2ed573; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #2ed573; padding-bottom: 6px; }
+    #team-content { display: flex; flex-direction: row; gap: 12px; flex-wrap: wrap; }
+    #team-mandatory-box { border: 2px solid #2ed573; border-radius: 12px; padding: 10px; flex-shrink: 0; width: 100%; box-sizing: border-box; }
+    #team-mandatory-box h3 { margin: 0 0 8px 0; color: #2ed573; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    #team-mandatory-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    #team-regular-grid { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
+    .team-member { background: #2a2a2a; border-radius: 10px; padding: 8px; text-align: center; border: 2px solid #444; position: relative; width: 80px; box-sizing: border-box; flex-shrink: 0; }
+    .team-member img { width: 56px; height: 56px; }
+    .team-member.mandatory { border-color: #2ed573; background: #1a2e21; }
+    .team-member.fainted img { filter: grayscale(100%); opacity: 0.55; }
+    .fainted-overlay { position: absolute; top: 3px; right: 5px; font-size: 14px; cursor: pointer; line-height: 1; }
+    .faint-btn { margin-top: 3px; background: none; border: 1px solid #444; color: #888; border-radius: 4px; padding: 2px 4px; font-size: 9px; cursor: pointer; width: 100%; }
+    .faint-btn:hover { border-color: #ff4757; color: #ff4757; }
+    .faint-mandatory-btn { margin-top: 3px; background: #4b0082; border: 1px solid #9b59b6; color: #cc88ff; border-radius: 4px; padding: 2px 4px; font-size: 9px; cursor: pointer; width: 100%; line-height: 1.3; }
+    .faint-mandatory-btn:hover { background: #6a0dad; }
+    .punishment-banner { background: #1a0030; border: 2px solid #4b0082; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
+    .punishment-banner h4 { margin: 0 0 8px 0; color: #cc88ff; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+    .punishment-item { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 1px solid #2a0050; font-size: 12px; }
+    .punishment-item:last-child { border-bottom: none; }
+    .punishment-item-name { font-weight: bold; color: #cc88ff; width: 90px; min-width: 90px; flex-shrink: 0; font-size: 11px; }
+    .punishment-item-text { color: #ccc; flex: 1; min-width: 0; word-wrap: break-word; }
+    .punishment-item-duration { color: #ccc; font-size: 10px; white-space: nowrap; flex-shrink: 0; }
+    .punishment-item-remove { background: none; border: none; color: #555; font-size: 13px; cursor: pointer; padding: 0 3px; flex-shrink: 0; }
+    .punishment-item-remove:hover { color: #ff4757; }
+    #sections-container { max-width: 780px; margin: 0 auto; }
+    .section-card { background: #1e1e1e; border-radius: 14px; border: 2px solid #333; margin-bottom: 14px; overflow: hidden; }
+    .section-card.current { border-color: #ff4757; box-shadow: 0 0 18px rgba(255,71,87,0.2); }
+    .section-card.completed { border-color: #2ed573; opacity: 0.88; }
+    .section-card-header { display: flex; align-items: center; padding: 12px 14px; gap: 12px; cursor: pointer; }
+    .section-boss-img { width: 54px; height: 54px; object-fit: contain; background: #2a2a2a; border-radius: 50%; padding: 3px; flex-shrink: 0; }
+    .section-boss-placeholder { width: 54px; height: 54px; background: #2a2a2a; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .section-info { flex: 1; min-width: 0; }
+    .section-name { font-size: 14px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .section-fullname { font-size: 11px; color: #bbb; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .section-levelcap { background: #2a2a2a; padding: 3px 8px; border-radius: 16px; font-size: 11px; font-weight: bold; color: #ffa500; white-space: nowrap; flex-shrink: 0; }
+    .current-badge { background: #ff4757; color: white; font-size: 9px; font-weight: bold; padding: 1px 6px; border-radius: 8px; margin-left: 6px; }
+    .section-badge-wrap { flex-shrink: 0; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
+    .section-badge-img { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(255,215,0,0.6)); }
+    .section-badge-emoji { font-size: 26px; line-height: 1; }
+    .section-card-body { padding: 0 14px 14px 14px; display: none; }
+    .section-card-body.open { display: block; }
+    .step-label { font-size: 10px; font-weight: bold; color: #666; text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 4px 0; }
+    .journey-spin-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .spin-btn { flex: 1; min-width: 110px; padding: 10px 8px; font-size: 12px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; color: white; transition: 0.2s; }
+    .spin-btn-exclude { background: #ff4757; } .spin-btn-mandate { background: #2ed573; color: #000; }
+    .spin-btn-punishment { background: #4b0082; border: 2px solid #9b59b6; }
+    .spin-btn-2player { background: #f0a500; color: #000; }
+    .spin-btn-extra-pun { background: #2a0050; border: 1px solid #6b2fa0; color: #cc88ff; font-size: 11px; padding: 8px 10px; width: 100%; border-radius: 8px; cursor: pointer; margin-top: 6px; box-sizing: border-box; }
+    .spin-btn-extra-pun:hover { background: #3a0070; }
+    .spin-result { display: flex; align-items: center; gap: 10px; background: #2a2a2a; border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 12px; position: relative; }
+    .spin-result img { width: 44px; height: 44px; object-fit: contain; transform: scale(1.15); transform-origin: center; flex-shrink: 0; }
+    .spin-result-label { font-size: 10px; color: #aaa; } .spin-result-name { font-weight: bold; font-size: 13px; color: #fff; }
+    .spin-result-remove { position: absolute; top: 4px; right: 6px; background: none; border: none; color: #555; font-size: 14px; cursor: pointer; padding: 2px 5px; border-radius: 4px; }
+    .spin-result-remove:hover { color: #ff4757; }
+    .punishment-spin-result { display: flex; align-items: flex-start; gap: 8px; background: #1a0030; border: 1px solid #4b0082; border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 12px; position: relative; }
+    .punishment-spin-result-name { font-weight: bold; color: #cc88ff; font-size: 12px; }
+    .picks-container { margin-top: 8px; }
+    .picks-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pick-card { background: #2a2a2a; border: 2px solid #444; border-radius: 12px; padding: 10px; text-align: center; flex: 1; min-width: 100px; max-width: 160px; position: relative; }
+    .pick-card.pick-mandated { border-color: #2ed573; background: #1a2e21; } .pick-card.pick-excluded { border-color: #ff4757; background: #2e1a1a; }
+    .pick-card img { width: 56px; height: 56px; display: block; margin: 0 auto; }
+    .pick-card-name { font-weight: bold; font-size: 12px; margin: 4px 0; color: #fff; }
+    .pick-card-label { font-size: 10px; color: #aaa; margin-bottom: 6px; }
+    .pick-action-row { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+    .pick-mandate-btn { background: #2ed573; color: #000; border: none; border-radius: 6px; padding: 5px 4px; font-size: 10px; font-weight: bold; cursor: pointer; }
+    .pick-exclude-btn { background: #ff4757; color: white; border: none; border-radius: 6px; padding: 5px 4px; font-size: 10px; font-weight: bold; cursor: pointer; }
+    .pick-chosen-label { font-size: 10px; font-weight: bold; padding: 4px; border-radius: 6px; margin-top: 4px; }
+    .pick-chosen-mandate { background: rgba(46,213,115,0.2); color: #2ed573; } .pick-chosen-exclude { background: rgba(255,71,87,0.2); color: #ff4757; }
+    .picks-share-row { margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .share-btn { background: #333; border: 1px solid #555; color: #ccc; border-radius: 8px; padding: 7px 12px; font-size: 11px; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+    .share-btn:hover { border-color: #888; color: #fff; }
+    .share-copied { color: #2ed573; font-size: 11px; display: none; }
+    .picks-reset-btn { background: none; border: 1px solid #444; color: #666; border-radius: 8px; padding: 7px 10px; font-size: 11px; cursor: pointer; }
+    .picks-reset-btn:hover { border-color: #ff4757; color: #ff4757; }
+    .starter-section { margin-bottom: 8px; background: #1a2030; border: 1px solid #4a6fa5; border-radius: 10px; padding: 8px 10px; }
+    .starter-section-label { font-size: 10px; font-weight: bold; color: #7ec8e3; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .encounter-section { margin-top: 6px; }
+    .route-row { display: flex; align-items: flex-start; margin-bottom: 6px; background: #252525; border-radius: 8px; border: 1px solid #333; transition: 0.3s; }
+    .route-row.completed { border-color: #2ed573; background: #1a2e21; opacity: 0.85; }
+    .route-label { width: 80px; min-width: 80px; padding: 8px 6px; font-weight: bold; color: #ffa500; background: #2a2a2a; border-radius: 8px 0 0 8px; font-size: 10px; flex-shrink: 0; word-wrap: break-word; line-height: 1.3; }
+    .pkmn-grid { display: flex; flex-wrap: wrap; padding: 6px; gap: 4px; flex: 1; min-width: 0; }
+    .pkmn-card { text-align: center; width: 62px; font-size: 9px; cursor: pointer; padding: 3px; border-radius: 6px; transition: 0.2s; flex-shrink: 0; }
+    .pkmn-card:hover { background: #3a3a3a; }
+    .pkmn-card img { width: 48px; height: 48px; object-fit: contain; transform: scale(1.1); transform-origin: center; display: block; margin: 0 auto; }
+    .pkmn-card.selected { background: #2ed573 !important; color: black; font-weight: bold; }
+    .pkmn-card.locked { opacity: 0.2; cursor: not-allowed; pointer-events: none; }
+    .pkmn-card.locked img { filter: grayscale(100%); }
+    .pkmn-card.excluded { opacity: 0.4; cursor: not-allowed; pointer-events: none; outline: 2px solid #ff4757; outline-offset: 1px; }
+    .pkmn-card.excluded img { filter: grayscale(100%); }
+    .boss-team-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; background: #1a1a2e; border: 1px solid #333; border-radius: 10px; padding: 8px 10px; }
+    .boss-team-strip-title { font-size: 10px; font-weight: bold; color: #7ec8e3; text-transform: uppercase; letter-spacing: 1px; width: 100%; margin-bottom: 4px; }
+    .boss-team-group { width: 100%; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #2a2a3e; }
+    .boss-team-group:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+    .boss-team-group-label { font-size: 10px; font-weight: bold; color: #aaa; margin-bottom: 4px; }
+    .boss-team-members { display: flex; flex-wrap: wrap; gap: 5px; }
+    .boss-team-member { text-align: center; width: 66px; font-size: 9px; color: #ccc; }
+    .boss-team-member img { width: 52px; height: 52px; object-fit: contain; display: block; margin: 0 auto; }
+    .boss-team-level { color: #ffa500; font-size: 9px; }
+    .boss-challenge-area { margin-top: 8px; background: #1a1a1a; border: 1px solid #444; border-radius: 10px; padding: 10px; }
+    .boss-challenge-title { font-size: 11px; font-weight: bold; color: #ffa500; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .boss-slots-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .boss-slot { width: 72px; background: #2a2a2a; border: 2px dashed #444; border-radius: 8px; padding: 5px; text-align: center; min-height: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; box-sizing: border-box; }
+    .boss-slot.filled { border-style: solid; border-color: #ffa500; }
+    .boss-slot.mandatory-slot { border-color: #2ed573; }
+    .boss-slot img { width: 50px; height: 50px; }
+    .boss-slot-name { font-size: 8px; color: #ccc; margin-top: 2px; line-height: 1.2; }
+    .boss-slot-mandatory-name { font-size: 8px; color: #2ed573; margin-top: 2px; }
+    .boss-slot-remove { position: absolute; top: 2px; right: 3px; background: none; border: none; color: #555; font-size: 11px; cursor: pointer; padding: 0; line-height: 1; }
+    .boss-slot-remove:hover { color: #ff4757; }
+    .boss-slot-num { font-size: 9px; color: #555; }
+    .boss-party-picker { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .boss-party-card { text-align: center; width: 52px; padding: 3px; border-radius: 6px; background: #2a2a2a; border: 1px solid #555; cursor: pointer; }
+    .boss-party-card:hover { border-color: #ffa500; }
+    .boss-party-card.in-slot { opacity: 0.35; cursor: not-allowed; border-color: #333; }
+    .boss-party-card img { width: 36px; height: 36px; display: block; margin: 0 auto; }
+    .boss-party-card-name { font-size: 8px; color: #ccc; }
+    .boss-register-btn { width: 100%; padding: 10px; background: #ffa500; border: none; border-radius: 8px; color: #000; cursor: pointer; font-weight: bold; font-size: 12px; margin-top: 4px; box-sizing: border-box; }
+    .boss-register-btn:hover { background: #e09400; }
+    .boss-register-btn:disabled { background: #333; color: #666; cursor: not-allowed; }
+    .boss-outcome-row { display: flex; gap: 8px; margin-top: 8px; }
+    .boss-defeated-btn { flex: 1; padding: 10px; background: #2ed573; border: none; border-radius: 8px; color: #000; cursor: pointer; font-weight: bold; font-size: 12px; }
+    .boss-defeated-btn:hover { background: #26c065; }
+    .boss-whiteout-btn { flex: 1; padding: 10px; background: #444; border: 1px solid #666; border-radius: 8px; color: #ccc; cursor: pointer; font-weight: bold; font-size: 12px; }
+    .boss-whiteout-btn:hover { background: #555; }
+    .boss-faint-reminder { background: #2e1a00; border: 1px solid #8b4513; border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 11px; color: #ffa06a; line-height: 1.5; }
+    .boss-not-ready-msg { font-size: 10px; color: #ff4757; margin-top: 4px; font-style: italic; }
+    .boss-prev-attempt { font-size: 10px; color: #666; margin-top: 6px; font-style: italic; }
+    .boss-reset-btn { background: none; border: 1px solid #444; color: #666; border-radius: 6px; padding: 4px 8px; font-size: 10px; cursor: pointer; margin-top: 6px; }
+    .boss-reset-btn:hover { border-color: #888; color: #aaa; }
+    .elite4-notice { background: #222; border: 1px solid #444; border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 11px; color: #bbb; font-style: italic; line-height: 1.5; }
+    #trade-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 6000; flex-direction: column; align-items: center; justify-content: center; }
+    #trade-modal.active { display: flex; }
+    .trade-modal-box { background: #222; border-radius: 20px; padding: 28px; max-width: 340px; width: 90%; text-align: center; border: 2px solid #f0a500; box-sizing: border-box; }
+    .trade-modal-box h2 { margin: 0 0 10px 0; color: #f0a500; font-size: 16px; }
+    .trade-modal-pokemon { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 16px 0; }
+    .trade-modal-pokemon img { width: 64px; height: 64px; }
+    .trade-modal-name { font-size: 11px; color: #aaa; margin-top: 4px; }
+    .trade-modal-btn-row { display: flex; gap: 10px; margin-top: 16px; }
+    .trade-modal-btn { flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer; }
+    .trade-modal-confirm { background: #f0a500; color: #000; } .trade-modal-cancel { background: #444; color: white; }
+    #share-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 6000; flex-direction: column; align-items: center; justify-content: center; }
+    #share-modal.active { display: flex; }
+    .share-modal-box { background: #222; border-radius: 20px; padding: 28px; max-width: 380px; width: 90%; text-align: center; border: 2px solid #2ed573; box-sizing: border-box; }
+    .share-modal-box h2 { margin: 0 0 8px 0; color: #2ed573; }
+    .share-modal-box p { color: #aaa; font-size: 13px; margin-bottom: 14px; }
+    .share-url-box { background: #1a1a1a; border: 1px solid #444; border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #ccc; word-break: break-all; margin-bottom: 12px; text-align: left; line-height: 1.5; }
+    .share-copy-btn { width: 100%; padding: 12px; background: #2ed573; color: #000; border: none; border-radius: 10px; font-weight: bold; font-size: 14px; cursor: pointer; margin-bottom: 6px; }
+    .share-copy-btn:hover { background: #26c065; }
+    .share-modal-close { width: 100%; padding: 10px; background: #333; color: #ccc; border: none; border-radius: 10px; font-size: 13px; cursor: pointer; }
+    #friends-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 6000; flex-direction: column; align-items: center; justify-content: center; }
+    #friends-modal.active { display: flex; }
+    .friends-modal-box { background: #222; border-radius: 20px; padding: 24px; max-width: 400px; width: 92%; border: 2px solid #7ec8e3; box-sizing: border-box; max-height: 85vh; overflow-y: auto; }
+    .friends-modal-box h2 { margin: 0 0 16px 0; color: #7ec8e3; font-size: 18px; }
+    .friends-search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .friends-search-input { flex: 1; padding: 10px 12px; font-size: 13px; border-radius: 8px; border: 2px solid #444; background: #333; color: white; }
+    .friends-search-input:focus { outline: none; border-color: #7ec8e3; }
+    .friends-search-btn { padding: 10px 14px; background: #7ec8e3; color: #000; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; white-space: nowrap; }
+    .friends-section-label { font-size: 10px; font-weight: bold; color: #666; text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 6px 0; }
+    .friend-row { display: flex; align-items: center; gap: 10px; background: #2a2a2a; border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+    .friend-name { flex: 1; font-size: 13px; color: #fff; font-weight: bold; }
+    .friend-btn { padding: 6px 10px; border: none; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; }
+    .friend-btn-accept { background: #2ed573; color: #000; }
+    .friend-btn-decline { background: #444; color: #ccc; }
+    .friend-btn-view { background: #7ec8e3; color: #000; }
+    .friend-btn-remove { background: none; border: 1px solid #444; color: #666; border-radius: 6px; padding: 6px 10px; font-size: 11px; cursor: pointer; }
+    .friend-btn-remove:hover { border-color: #ff4757; color: #ff4757; }
+    .friend-btn-send { background: #f0a500; color: #000; }
+    .friend-request-sent { font-size: 11px; color: #2ed573; }
+    .friends-msg { font-size: 12px; color: #aaa; text-align: center; padding: 8px 0; font-style: italic; }
+    .friends-error { font-size: 12px; margin: 6px 0; min-height: 16px; }
+    .friends-modal-close { width: 100%; padding: 10px; background: #333; color: #ccc; border: none; border-radius: 10px; font-size: 13px; cursor: pointer; margin-top: 14px; }
+    .rules-section { background: #1e1e1e; border-radius: 14px; padding: 20px; margin-top: 24px; border: 1px solid #333; line-height: 1.7; }
+    .rules-section h2 { color: #fff; margin-top: 0; font-size: 18px; }
+    .rules-section h3 { color: #ff4757; margin-top: 22px; font-size: 15px; }
+    .rules-section p, .rules-section li { color: #ccc; font-size: 13px; }
+    .evo-btn { margin-top: 3px; background: #1a3a5c; border: 1px solid #4a90d9; color: #7ec8e3; border-radius: 4px; padding: 2px 4px; font-size: 9px; cursor: pointer; width: 100%; line-height: 1.3; }
+    .evo-btn:hover { background: #2a5a8c; }
+    .deevo-btn { margin-top: 2px; background: none; border: 1px solid #333; color: #555; border-radius: 4px; padding: 2px 4px; font-size: 9px; cursor: pointer; width: 100%; }
+    .deevo-btn:hover { border-color: #888; color: #aaa; }
+    .evo-choices { margin-top: 3px; display: flex; flex-direction: column; gap: 2px; }
+    .evo-choice-btn { background: #1a3a5c; border: 1px solid #4a90d9; color: #7ec8e3; border-radius: 4px; padding: 2px 4px; font-size: 9px; cursor: pointer; width: 100%; }
+    @keyframes evoFlash { 0% { filter: brightness(0) invert(1); } 25% { filter: none; } 50% { filter: brightness(0) invert(1); } 75% { filter: none; } 100% { filter: brightness(0) invert(1); } }
+    .evolving img { animation: evoFlash 0.6s steps(1) 3; }
+    .trade-btn { margin-top: 3px; background: #2a1f00; border: 1px solid #f0a500; color: #f0a500; border-radius: 4px; padding: 2px 4px; font-size: 9px; cursor: pointer; width: 100%; line-height: 1.3; }
+    .trade-btn:hover { background: #3a2a00; }
+    .untrade-btn { margin-top: 2px; background: none; border: 1px solid #333; color: #555; border-radius: 4px; padding: 2px 4px; font-size: 9px; cursor: pointer; width: 100%; }
+    .untrade-btn:hover { border-color: #f0a500; color: #f0a500; }
+    #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; }
+    @media (min-width: 600px) {
+      #team-mandatory-box { width: auto; flex-shrink: 0; min-width: 160px; }
+      #team-content { flex-wrap: nowrap; align-items: flex-start; }
+      .team-member { width: 90px; } .team-member img { width: 64px; height: 64px; }
+      .pkmn-card { width: 76px; font-size: 11px; } .pkmn-card img { width: 60px; height: 60px; }
+      .route-label { width: 110px; min-width: 110px; font-size: 12px; padding: 10px; }
+    }
+</style>
+</head>
+<body>
+<canvas id="confetti-layer"></canvas>
+<div id="loading-overlay"><div style="font-size:20px;margin-bottom:10px;">Loading...</div></div>
+
+<!-- IN-APP FRIEND VIEW OVERLAY -->
+<div id="friend-view-overlay">
+  <div id="friend-view-topbar">
+    <span id="friend-view-label">Loading...</span>
+    <button id="friend-view-back-btn" onclick="closeInAppFriendView()">&#8592; Back to my run</button>
+  </div>
+  <div id="friend-view-content">
+    <div id="friend-view-loading">Loading run data...</div>
+  </div>
+</div>
+
+<!-- TRAINER MODAL -->
+<div id="trainer-modal">
+  <div class="trainer-modal-box">
+    <h2 id="trainer-modal-title">Begin Adventure</h2>
+    <p id="trainer-modal-desc">Enter your trainer name and choose a PIN.</p>
+    <input type="text" id="trainer-name-input" class="trainer-input" placeholder="Trainer name..." maxlength="30">
+    <input type="text" id="trainer-pin-input" class="trainer-input" placeholder="PIN (4-6 digits)..." maxlength="6" inputmode="numeric" pattern="[0-9]*">
+    <div id="version-selector" style="display:flex;gap:10px;margin-bottom:12px;">
+      <button id="btn-firered" onclick="selectVersion('FireRed')" style="flex:1;padding:12px;border:2px solid #ff4757;background:#ff4757;color:white;border-radius:10px;font-weight:bold;cursor:pointer;">FireRed</button>
+      <button id="btn-leafgreen" onclick="selectVersion('LeafGreen')" style="flex:1;padding:12px;border:2px solid #444;background:transparent;color:#888;border-radius:10px;font-weight:bold;cursor:pointer;">LeafGreen</button>
+    </div>
+    <div id="mode-selector" style="display:none;margin-bottom:12px;">
+      <div style="font-size:12px;color:#aaa;margin-bottom:8px;">Game Mode</div>
+      <div class="mode-selector">
+        <button class="mode-btn active" id="mode-btn-solo" onclick="selectModalMode('solo')">&#127918; Solo</button>
+        <button class="mode-btn" id="mode-btn-2player" onclick="selectModalMode('2player')">&#128101; 2-Player</button>
+      </div>
+    </div>
+    <div class="trainer-error" id="trainer-error"></div>
+    <div class="trainer-btn-row">
+      <button class="trainer-btn trainer-btn-cancel" onclick="closeTrainerModal()">Cancel</button>
+      <button class="trainer-btn trainer-btn-confirm" id="trainer-confirm-btn" onclick="confirmTrainer()">Let's Go!</button>
+    </div>
+  </div>
+</div>
+
+<!-- WHEEL MODAL -->
+<div id="wheel-modal">
+  <button id="wheel-close-btn" onclick="closeWheel()" title="Cancel (Esc)">&#x2715;</button>
+  <div id="wheel-status-label"></div>
+  <div id="wheel-loading">Loading wheel data...</div>
+  <div id="canvas-container">
+    <div id="winner-overlay">
+      <div id="punishment-rounds" style="font-weight:bold;margin-bottom:5px;"></div>
+      <img id="winner-img" src="" style="width:90px;height:90px;">
+      <div id="winner-text" style="font-size:22px;font-weight:bold;margin-bottom:10px;"></div>
+    </div>
+    <div id="pointer"></div>
+    <canvas id="canvas" width="600" height="600"></canvas>
+  </div>
+</div>
+
+<!-- TRADE CONFIRM MODAL -->
+<div id="trade-modal">
+  <div class="trade-modal-box">
+    <h2>In-Game Trade?</h2>
+    <p id="trade-modal-text" style="color:#aaa;font-size:13px;margin-bottom:0;"></p>
+    <div class="trade-modal-pokemon">
+      <div><img id="trade-give-img" src="" style="width:64px;height:64px;"><div class="trade-modal-name" id="trade-give-name"></div></div>
+      <div style="font-size:20px;color:#f0a500;">&#x27A1;</div>
+      <div><img id="trade-receive-img" src="" style="width:64px;height:64px;"><div class="trade-modal-name" id="trade-receive-name"></div></div>
+    </div>
+    <div class="trade-modal-btn-row">
+      <button class="trade-modal-btn trade-modal-cancel" onclick="closeTrade()">Not yet</button>
+      <button class="trade-modal-btn trade-modal-confirm" onclick="confirmTrade()">Yes, traded!</button>
+    </div>
+  </div>
+</div>
+
+<!-- JOURNEY SHARE MODAL -->
+<div id="share-modal">
+  <div class="share-modal-box">
+    <h2>&#128279; Share Your Journey</h2>
+    <p>Anyone with this link can view your full run in read-only mode.</p>
+    <div class="share-url-box" id="share-url-display"></div>
+    <button class="share-copy-btn" onclick="copyJourneyLink()">Copy Link</button>
+    <div id="share-copied-msg" style="color:#2ed573;font-size:12px;min-height:18px;margin-bottom:8px;"></div>
+    <button class="share-modal-close" onclick="closeShareModal()">Close</button>
+  </div>
+</div>
+
+<!-- FRIENDS MODAL -->
+<div id="friends-modal">
+  <div class="friends-modal-box">
+    <h2>&#128101; Friends</h2>
+    <div class="friends-search-row">
+      <input type="text" id="friends-search-input" class="friends-search-input" placeholder="Search trainer name..." maxlength="30">
+      <button class="friends-search-btn" onclick="searchFriends()">Search</button>
+    </div>
+    <div class="friends-error" id="friends-error"></div>
+    <div id="friends-search-results"></div>
+    <div id="friends-pending-section"></div>
+    <div id="friends-list-section"></div>
+    <button class="friends-modal-close" onclick="closeFriendsModal()">Close</button>
+  </div>
+</div>
+
+<!-- HOME OVERLAY -->
+<div id="home-overlay">
+  <div class="home-content">
+    <div style="text-align:center;">
+      <h1 style="color:#ff4757;margin-bottom:8px;">Pok&#233;mon Lotto-Locke</h1>
+      <p style="color:#aaa;">A high-stakes challenge where your team is decided by fate.</p>
+      <div style="max-width:320px;margin:0 auto 20px;background:#222;border:1px solid #444;border-radius:12px;padding:14px 18px;">
+        <div style="font-size:10px;font-weight:bold;color:#ff4757;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">&#128161; Tip</div>
+        <div id="tip-text" style="font-size:13px;color:#ccc;line-height:1.5;transition:opacity 0.4s;opacity:0;min-height:80px;"></div>
+      </div>
+      <div id="welcome-no-trainer">
+        <button class="menu-btn btn-fr" onclick="openTrainerModal('new')">Begin Adventure</button>
+        <button class="menu-btn btn-green" onclick="openTrainerModal('resume')">Resume Adventure</button>
+      </div>
+      <div id="welcome-trainer-loaded" style="display:none;">
+        <button class="menu-btn btn-green" id="welcome-resume-btn" onclick="closeHomeOverlay()">Resume your adventure</button>
+        <button class="menu-btn" style="background:#555;" onclick="startNewAdventureFromHome()">Start a new adventure</button>
+        <button class="menu-btn" style="background:#333;border:1px solid #555;" onclick="loadDifferentSave()">Load a different save file</button>
+      </div>
+    </div>
+    <div class="rules-section">
+      <h2>Welcome to the Pok&#233;mon FireRed and LeafGreen Lotto-Locke</h2>
+      <p>A Nuzlocke variant that brings in some challenge and randomness.</p>
+      <h3>Lotto-Locke Rules</h3>
+      <ol>
+        <li>At the start of each game section, spin the wheel to randomly generate one Pok&#233;mon that is permanently excluded and one that becomes a mandatory team member.</li>
+        <li>Your most recent mandatory Pok&#233;mon must be used to start the next boss battle.</li>
+        <li>All mandatory Pok&#233;mon must be used in boss battles.</li>
+        <li>If a mandatory Pok&#233;mon ever faints, spin the wheel of punishment.</li>
+        <li>After each gym battle, also spin the wheel of punishment.</li>
+      </ol>
+      <h3>2-Player Variant!</h3>
+      <p>Spin the wheel three times to create a shortlist for your friend to choose from. They pick one to mandate and one to exclude.</p>
+      <h3>Nuzlocke Rules</h3>
+      <ol>
+        <li>You can only catch one Pok&#233;mon per route.</li>
+        <li>If a Pok&#233;mon faints, it must be permanently boxed.</li>
+        <li>You cannot catch more than one Pok&#233;mon from the same species.</li>
+      </ol>
+      <h3>Hardcore Rules</h3>
+      <ol>
+        <li>Pok&#233;mon can't go above the level cap.</li>
+        <li>Battle Mode on 'set'. No items in battle. No legendaries.</li>
+      </ol>
+      <p style="margin-top:24px;padding-top:16px;border-top:1px solid #333;font-style:italic;">Pok&#233;mon Lotto-Locke is currently in testing. If you have any issues or ideas, please get in touch with David.</p>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app-container">
+  <div id="top-bar">
+    <span id="trainer-badge-text">Playing as: <span id="trainer-badge-name"></span></span>
+    <button class="top-bar-btn" id="mode-toggle-btn" onclick="toggleGameMode()" title="Switch game mode">Switch to 2P</button>
+    <button class="top-bar-btn" id="friends-btn" onclick="openFriendsModal()" title="Friends">&#128101;</button>
+    <button class="top-bar-btn" id="journey-share-btn" onclick="openShareModal()" title="Share your journey">&#128279;</button>
+    <button class="top-bar-btn" id="home-btn" onclick="openHomeOverlay()" title="Home">&#127968;</button>
+  </div>
+  <div id="main-view">
+    <div id="team-section">
+      <div id="team-section-title">My Team</div>
+      <div id="team-content">
+        <div id="team-mandatory-box" style="display:none;"><h3>Mandated</h3><div id="team-mandatory-grid"></div></div>
+        <div id="team-regular-grid"></div>
+      </div>
+      <div id="team-graveyard-box" style="display:none;margin-top:10px;border-top:1px solid #333;padding-top:10px;">
+        <div style="font-size:11px;font-weight:bold;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">&#128128; Graveyard</div>
+        <div id="team-graveyard-grid" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+    </div>
+    <div id="journey-punishment-banner"></div>
+    <div id="sections-container"><p style="color:#888;padding:10px 0;">Loading your adventure...</p></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<script>
+// ============================================================
+// API HELPER - replaces all google.script.run calls
+// ============================================================
+var API_BASE = '/api';
+
+function apiGet(action, params, callback, errCallback) {
+  var qs = '?action=' + encodeURIComponent(action);
+  if (params) {
+    Object.keys(params).forEach(function(k) {
+      qs += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    });
+  }
+  fetch(API_BASE + qs)
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data && data.error && errCallback) { errCallback({message: data.error}); return; }
+      callback(data);
+    })
+    .catch(function(e) { if (errCallback) errCallback(e); });
+}
+
+function apiPost(action, body, callback, errCallback) {
+  fetch(API_BASE + '?action=' + encodeURIComponent(action), {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data && data.error && errCallback) { errCallback({message: data.error}); return; }
+      callback(data);
+    })
+    .catch(function(e) { if (errCallback) errCallback(e); });
+}
+
+// ============================================================
+// CONSTANTS
+// ============================================================
+var BADGE_MAP = {
+  'Brock':{'url':'https://archives.bulbagarden.net/media/upload/d/dd/Boulder_Badge.png',name:'Boulder Badge'},
+  'Misty':{'url':'https://archives.bulbagarden.net/media/upload/9/9c/Cascade_Badge.png',name:'Cascade Badge'},
+  'Surge':{'url':'https://archives.bulbagarden.net/media/upload/a/a6/Thunder_Badge.png',name:'Thunder Badge'},
+  'Erika':{'url':'https://archives.bulbagarden.net/media/upload/b/b5/Rainbow_Badge.png',name:'Rainbow Badge'},
+  'Koga':{'url':'https://archives.bulbagarden.net/media/upload/7/7d/Soul_Badge.png',name:'Soul Badge'},
+  'Sabrina':{'url':'https://archives.bulbagarden.net/media/upload/6/6b/Marsh_Badge.png',name:'Marsh Badge'},
+  'Blaine':{'url':'https://archives.bulbagarden.net/media/upload/1/12/Volcano_Badge.png',name:'Volcano Badge'},
+  'Giovanni':{'url':'https://archives.bulbagarden.net/media/upload/7/78/Earth_Badge.png',name:'Earth Badge'},
+  'Indigo Plateau':{emoji:'\u{1F3C6}',name:'Kanto Champion'},
+  'Post-game':{emoji:'\u2B50',name:'Complete!'}
+};
+var STARTERS=['Bulbasaur','Charmander','Squirtle'];
+var BULBASAUR_FAMILY=['Bulbasaur','Ivysaur','Venusaur'];
+var CHARMANDER_FAMILY=['Charmander','Charmeleon','Charizard'];
+var SQUIRTLE_FAMILY=['Squirtle','Wartortle','Blastoise'];
+
+var tipsList=[
+  "Want pure randomness? Pick the \"Solo\" game mode.",
+  "2-Player mode means you need at least one friend - harsh, right?",
+  "Level caps are displayed in the top-right of each game section.",
+  "If your favourite Pok\u00e9mon gets excluded, it's okay to have a little cry.",
+  "You might find a new favourite Pok\u00e9mon in this playthrough.",
+  "Most buttons are reversible - in case you click something by mistake.",
+  "You can only catch one Pok\u00e9mon per route.",
+  "You have to catch the mandatory Pok\u00e9mon in a section before you can face the boss battle.",
+  "If a mandatory Pok\u00e9mon faints, you spin an additional punishment wheel!",
+  "Your most recently mandated Pok\u00e9mon must be first in your party for the upcoming boss battle.",
+  "The punishments last between one and three game sections.",
+  "Set mode means that you don't get asked about swapping after your opponent's Pok\u00e9mon faints.",
+  "Beware poison - if a Pok\u00e9mon faints on the way back to a Pok\u00e9mon Centre, you still have to box it!",
+  "You cannot use items in battle - except for held items.",
+  "If you lose all your Pok\u00e9mon - your run is over.",
+  "Share a read-only link to your entire journey with the \ud83d\udd17 button in the top bar.",
+  "When you beat the gyms, you get the relevant badge. Neat!",
+  "You can spin an extra punishment wheel inside any current section if you want an extra challenge."
+];
+var tipsShuffled=[],tipIndex=0,tipInterval=null,loadingTipInterval=null;
+function shuffleTips(){tipsShuffled=tipsList.slice().sort(function(){return Math.random()-0.5;});tipIndex=0;}
+function cycleTip(){var box=document.getElementById('tip-text');if(!box)return;box.style.opacity='0';setTimeout(function(){if(tipIndex>=tipsShuffled.length)shuffleTips();box.innerText=tipsShuffled[tipIndex];tipIndex++;box.style.opacity='1';},400);}
+function startTips(){shuffleTips();var box=document.getElementById('tip-text');if(box){box.innerText=tipsShuffled[tipIndex];tipIndex++;box.style.opacity='1';}if(tipInterval)clearInterval(tipInterval);tipInterval=setInterval(cycleTip,6000);}
+
+// ============================================================
+// GLOBAL STATE
+// ============================================================
+var myTeam=[],evoMap={},nextEvoMap={},tradeData=[],sectionsData=[];
+var encounterData={},journeyResults=[],punishments=[],currentSectionIndex=0;
+var trainerName='',trainerDisplayName='',trainerShareCode='';
+var trainerModalMode='new',selectedVersion='FireRed',selectedModalMode='solo';
+var GAME_MODE='solo',GAME_VERSION='FireRed';
+var wheelSpinComplete=false,isPunishmentWheel=false,punishmentSectionName='';
+var elite4NoNewPokemon=false,dataLoaded=false;
+var faintedPunishmentSpun={},punishmentSpinIsForFainted=false,wheelCancelled=false;
+var webAppUrl='';
+var twoPlayerSections={},twoPlayerPicks={},twoPlayerFullPool=[],twoPlayerRemainingPool=[];
+var twoPlayerWinners=[],twoPlayerSpinCount=0,twoPlayerTotalSpins=3,twoPlayerSectionName='';
+var pendingTradeData=null;
+var bossBattleState={};
+var bossCache={};
+var myFriends=[];
+var myPendingRequests=[];
+var pendingRequestsViewed=false;
+var sentRequests={};
+var friendDisplayNames={};
+
+var typeColors={normal:'#A8A77A',fire:'#EE8130',water:'#6390F0',electric:'#F7D02C',grass:'#7AC74C',ice:'#96D9D6',fighting:'#C22E28',poison:'#A33EA1',ground:'#E2BF65',flying:'#A98FF3',psychic:'#F95587',bug:'#A6B91A',rock:'#B6A136',ghost:'#735797',dragon:'#6F35FC',dark:'#705746',steel:'#B7B7CE',fairy:'#D685AD'};
+var wheelData=[],wheelCurrentGame='',wheelTargetRow=0,wheelSectionName='',wheelSpinType='';
+var ang=0,wheelSize=0,wheelImages={},isSpinning=false,animationFrameId=null;
+var canvas,ctx;
+var confettiCanvas=document.getElementById('confetti-layer');
+var myConfetti=confetti.create(confettiCanvas,{resize:true,useWorker:false});
+function fireConfetti(opts){myConfetti(opts||{particleCount:150,spread:70,origin:{y:0.6}});}
+
+// ============================================================
+// HOME OVERLAY
+// ============================================================
+function openHomeOverlay(){updateWelcomeScreen();document.getElementById('home-overlay').classList.remove('hidden');startTips();}
+function closeHomeOverlay(){document.getElementById('home-overlay').classList.add('hidden');}
+function updateWelcomeScreen(){
+  var n=document.getElementById('welcome-no-trainer'),t=document.getElementById('welcome-trainer-loaded'),r=document.getElementById('welcome-resume-btn');
+  if(trainerName){n.style.display='none';t.style.display='block';if(r)r.innerText='Resume your adventure, '+trainerDisplayName;}
+  else{n.style.display='block';t.style.display='none';}
+}
+function startNewAdventureFromHome(){resetState();document.getElementById('top-bar').style.display='none';document.getElementById('team-section').style.display='none';document.getElementById('sections-container').innerHTML='<p style="color:#888;padding:10px 0;">Loading...</p>';openTrainerModal('new');}
+function loadDifferentSave(){resetState();document.getElementById('top-bar').style.display='none';document.getElementById('team-section').style.display='none';document.getElementById('sections-container').innerHTML='<p style="color:#888;padding:10px 0;">Loading...</p>';openTrainerModal('resume');}
+
+function resetState(){
+  trainerName='';trainerDisplayName='';trainerShareCode='';
+  journeyResults=[];myTeam=[];punishments=[];sectionsData=[];encounterData={};
+  dataLoaded=false;elite4NoNewPokemon=false;faintedPunishmentSpun={};punishmentSpinIsForFainted=false;
+  twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];
+  twoPlayerWinners=[];twoPlayerSpinCount=0;GAME_MODE='solo';pendingTradeData=null;
+  bossBattleState={};bossCache={};
+  myFriends=[];myPendingRequests=[];pendingRequestsViewed=false;sentRequests={};friendDisplayNames={};
+  var banner=document.getElementById('journey-punishment-banner');if(banner)banner.innerHTML='';
+}
+
+// ============================================================
+// SHARE MODAL
+// ============================================================
+function openShareModal(){
+  if(!trainerName||!trainerShareCode)return;
+  var url=window.location.origin+'/friend?code='+encodeURIComponent(trainerName+'-'+trainerShareCode);
+  document.getElementById('share-url-display').innerText=url;
+  document.getElementById('share-copied-msg').innerText='';
+  document.getElementById('share-modal').classList.add('active');
+}
+function closeShareModal(){document.getElementById('share-modal').classList.remove('active');}
+function copyJourneyLink(){
+  var url=document.getElementById('share-url-display').innerText;
+  var msgEl=document.getElementById('share-copied-msg');
+  function showCopied(){msgEl.innerText='Copied to clipboard!';setTimeout(function(){msgEl.innerText='';},2500);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(showCopied).catch(function(){fallbackCopy(url,showCopied);});
+  else fallbackCopy(url,showCopied);
+}
+function fallbackCopy(text,callback){var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');if(callback)callback();}catch(e){}document.body.removeChild(ta);}
+
+// ============================================================
+// IN-APP FRIEND VIEW
+// ============================================================
+function openInAppFriendView(friendTrainerName,friendDisplayName){
+  var overlay=document.getElementById('friend-view-overlay');
+  var label=document.getElementById('friend-view-label');
+  var content=document.getElementById('friend-view-content');
+  label.innerText='Loading run...';
+  content.innerHTML='<div style="text-align:center;padding:40px 20px;color:#888;font-size:14px;">Loading run data...</div>';
+  overlay.classList.add('active');
+  apiGet('getFriendViewData',{friendTrainerName:friendTrainerName},function(data){
+    if(!data||data.error){
+      content.innerHTML='<div style="text-align:center;padding:40px 20px;color:#ff4757;">Could not load run data: '+(data?data.error:'Unknown error')+'</div>';
+      label.innerText='Error';return;
+    }
+    label.innerText='Viewing '+data.displayName+'\'s run - '+data.version;
+    content.innerHTML=buildInAppFriendViewHtml(data);
+  },function(err){
+    content.innerHTML='<div style="text-align:center;padding:40px 20px;color:#ff4757;">Error loading run: '+err.message+'</div>';
+  });
+}
+function closeInAppFriendView(){document.getElementById('friend-view-overlay').classList.remove('active');}
+
+function buildInAppFriendViewHtml(data){
+  var displayName=data.displayName,version=data.version,gameMode=data.gameMode;
+  var sectionsDataF=data.sectionsData||[],spinMap=data.spinMap||{},catchMap=data.catchMap||{};
+  var encounterDataF=data.encounterData||{},defeatedSections=data.defeatedSections||[];
+  var currentSectionIndexF=data.currentSectionIndex||0;
+  var teamMandatory=data.teamMandatory||[],teamRegular=data.teamRegular||[],teamGraveyard=data.teamGraveyard||[];
+  var activePunishments=data.activePunishments||[],evoMapF=data.evoMap||{};
+
+  function pkmnImgF(name){
+    if(name==='Nidoran\u2640')return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/nidoran-f.png';
+    if(name==='Nidoran\u2642')return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/nidoran-m.png';
+    return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+name.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'')+'.png';
+  }
+  function getPokemonFamilyF(pkmnName){
+    var family={};family[pkmnName]=true;var toCheck=[pkmnName];
+    while(toCheck.length>0){var cur=toCheck.pop();var rels=evoMapF[cur]||[];for(var i=0;i<rels.length;i++){if(!family[rels[i]]){family[rels[i]]=true;toCheck.push(rels[i]);}}}
+    return family;
+  }
+  function getMandateStatusF(pkmnName){
+    var fam=getPokemonFamilyF(pkmnName);
+    for(var sec in spinMap){if(spinMap[sec].mandate&&fam[spinMap[sec].mandate])return'mandate';}
+    for(var sec2 in spinMap){if(spinMap[sec2].exclude&&fam[spinMap[sec2].exclude])return'exclude';}
+    return null;
+  }
+  function isCaughtOrFamilyCaughtF(pkmnName){
+    for(var route in catchMap){var fam=getPokemonFamilyF(catchMap[route].name);if(fam[pkmnName])return true;}
+    return false;
+  }
+  var starterCatch=catchMap['route-oaks-lab']||null;
+  function buildTeamCard(p){
+    var routeLabel=p.traded?'Trade':p.route.replace('route-','').replace(/-/g,' ');
+    var html='<div class="team-member'+(p.isMand?' mandatory':'')+(p.fainted?' fainted':'')+'">';
+    if(p.fainted)html+='<div class="fainted-overlay" style="cursor:default;pointer-events:none;">&#128128;</div>';
+    html+='<img src="'+pkmnImgF(p.name)+'" style="width:56px;height:56px;" onerror="this.onerror=null;">';
+    html+='<div style="font-weight:bold;margin-top:4px;font-size:10px;color:#fff;">'+p.name+'</div>';
+    html+='<div style="font-size:9px;color:'+(p.traded?'#f0a500':'#bbb')+';">'+routeLabel+'</div>';
+    html+='</div>';return html;
+  }
+  var teamHtml='';
+  if(teamMandatory.length>0||teamRegular.length>0||teamGraveyard.length>0){
+    teamHtml='<div style="margin-bottom:16px;"><div style="font-size:13px;font-weight:bold;color:#2ed573;margin:0 0 10px 0;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #2ed573;padding-bottom:6px;">My Team</div><div id="team-content">';
+    if(teamMandatory.length>0){teamHtml+='<div id="team-mandatory-box"><h3>Mandated</h3><div id="team-mandatory-grid">';teamMandatory.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';}
+    teamHtml+='<div id="team-regular-grid">';teamRegular.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';
+    if(teamGraveyard.length>0){teamHtml+='<div style="margin-top:10px;border-top:1px solid #333;padding-top:10px;"><div style="font-size:11px;font-weight:bold;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">&#128128; Graveyard</div><div style="display:flex;flex-wrap:wrap;gap:8px;">';teamGraveyard.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';}
+    teamHtml+='</div>';
+  }
+  var punHtml='';
+  if(activePunishments.length>0){
+    punHtml='<div class="punishment-banner"><h4>Active Punishments</h4>';
+    activePunishments.forEach(function(p){punHtml+='<div class="punishment-item"><div class="punishment-item-name">'+(p[1]||'')+'</div><div class="punishment-item-text">'+(p[2]||'')+'</div><div class="punishment-item-duration">Until after: '+(p[5]||'')+'</div></div>';});
+    punHtml+='</div>';
+  }
+  var sectionsHtml='';
+  sectionsDataF.forEach(function(section,index){
+    var isCurrent=(index===currentSectionIndexF),isCompleted=(index<currentSectionIndexF);
+    var spins=spinMap[section.shortName]||{picks:[]};
+    var badgeInfo=BADGE_MAP[section.shortName];var badgeHtml='';
+    if(isCompleted&&badgeInfo){if(badgeInfo.emoji)badgeHtml='<div class="section-badge-wrap"><span class="section-badge-emoji">'+badgeInfo.emoji+'</span></div>';else if(badgeInfo.url)badgeHtml='<div class="section-badge-wrap"><img class="section-badge-img" src="'+badgeInfo.url+'" onerror="this.style.display=\'none\'"></div>';}
+    var bossImgHtml=section.bossImage?'<img class="section-boss-img" src="'+section.bossImage+'" onerror="this.style.display=\'none\'">':'<div class="section-boss-placeholder">&#127942;</div>';
+    var card='<div class="section-card'+(isCurrent?' current':'')+(isCompleted?' completed':'')+'">';
+    card+='<div class="section-card-header" onclick="this.nextElementSibling.classList.toggle(\'open\')">';
+    card+=bossImgHtml;
+    card+='<div class="section-info"><div class="section-name">'+section.shortName+(isCurrent?' <span class="current-badge">CURRENT</span>':'')+'</div><div class="section-fullname">'+section.fullName+'</div></div>';
+    card+='<div class="section-levelcap">Lv.'+section.levelCap+'</div>';
+    if(badgeHtml)card+=badgeHtml;
+    card+='</div><div class="section-card-body'+(isCurrent?' open':'')+'">';
+    var stepNum=1;
+    if(index>0){
+      card+='<div class="step-label">Step '+stepNum+': Punishment Wheel</div>';stepNum++;
+      var sectionPun=null;
+      for(var ap=0;ap<activePunishments.length;ap++){if((activePunishments[ap][4]||'').toString().trim()===section.shortName){sectionPun=activePunishments[ap];break;}}
+      if(sectionPun){card+='<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">Punishment: '+sectionPun[1]+'</div><div style="color:#ccc;font-size:11px;margin-top:2px;">'+(sectionPun[2]||'')+'</div><div style="font-size:10px;color:#ccc;margin-top:2px;">Until after: '+(sectionPun[5]||'')+'</div></div></div>';}
+      else{card+='<div style="font-size:11px;color:#555;font-style:italic;padding:4px 0;">No punishment spun yet.</div>';}
+    }
+    if(gameMode==='solo'){
+      card+='<div class="step-label">Step '+stepNum+': Exclude Wheel</div>';stepNum++;
+      if(spins.exclude){card+='<div class="spin-result" style="border-left:4px solid #ff4757;"><img src="'+pkmnImgF(spins.exclude)+'" style="width:44px;height:44px;" onerror="this.onerror=null;"><div><div class="spin-result-label">Excluded</div><div class="spin-result-name">'+spins.exclude+'</div></div></div>';}
+      else{card+='<div style="font-size:11px;color:#555;font-style:italic;padding:4px 0;">Not yet spun.</div>';}
+      card+='<div class="step-label">Step '+stepNum+': Mandate Wheel</div>';stepNum++;
+      if(spins.mandate){card+='<div class="spin-result" style="border-left:4px solid #2ed573;"><img src="'+pkmnImgF(spins.mandate)+'" style="width:44px;height:44px;" onerror="this.onerror=null;"><div><div class="spin-result-label">Mandated</div><div class="spin-result-name">'+spins.mandate+'</div></div></div>';}
+      else{card+='<div style="font-size:11px;color:#555;font-style:italic;padding:4px 0;">Not yet spun.</div>';}
+    }else{
+      card+='<div class="step-label">Step '+stepNum+': Friend\'s Picks</div>';stepNum++;
+      if(spins.mandate&&spins.exclude){
+        card+='<div class="spin-result" style="border-left:4px solid #ff4757;margin-bottom:4px;"><img src="'+pkmnImgF(spins.exclude)+'" style="width:44px;height:44px;" onerror="this.onerror=null;"><div><div class="spin-result-label">Excluded</div><div class="spin-result-name">'+spins.exclude+'</div></div></div>';
+        card+='<div class="spin-result" style="border-left:4px solid #2ed573;"><img src="'+pkmnImgF(spins.mandate)+'" style="width:44px;height:44px;" onerror="this.onerror=null;"><div><div class="spin-result-label">Mandated</div><div class="spin-result-name">'+spins.mandate+'</div></div></div>';
+      }else if(spins.picks&&spins.picks.length>0){
+        card+='<div class="picks-container"><div class="picks-row">';
+        spins.picks.sort(function(a,b){return a.spinType>b.spinType?1:-1;}).forEach(function(pick,idx){
+          var isMand=spins.mandate===pick.pokemon,isExcl=spins.exclude===pick.pokemon;
+          card+='<div class="pick-card'+(isMand?' pick-mandated':'')+(isExcl?' pick-excluded':'')+'"><div class="pick-card-label">Option '+(idx+1)+'</div><img src="'+pkmnImgF(pick.pokemon)+'" style="width:56px;height:56px;" onerror="this.onerror=null;"><div class="pick-card-name">'+pick.pokemon+'</div>';
+          if(isMand)card+='<div class="pick-chosen-label pick-chosen-mandate">&#x2713; Mandated</div>';
+          else if(isExcl)card+='<div class="pick-chosen-label pick-chosen-exclude">&#x2717; Excluded</div>';
+          card+='</div>';
+        });
+        card+='</div></div>';
+      }else{card+='<div style="font-size:11px;color:#555;font-style:italic;padding:4px 0;">Picks not yet generated.</div>';}
+    }
+    if(section.shortName==='Brock'){
+      card+='<div class="step-label">Step '+stepNum+': Starter Pok\u00e9mon</div>';stepNum++;
+      var oaksLab=(encounterDataF[section.shortName]||[]).filter(function(r){return r.name==="Oak's Lab";})[0]||null;
+      var starterPool=oaksLab?oaksLab.pokemon:STARTERS;
+      card+='<div class="starter-section"><div class="starter-section-label">&#127981; Oak\'s Lab</div><div class="pkmn-grid">';
+      starterPool.forEach(function(pkmnName){
+        var isCaught=starterCatch&&starterCatch.name===pkmnName,isLocked=starterCatch&&!isCaught;
+        var mStatus=getMandateStatusF(pkmnName);
+        var cc='';if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(isLocked)cc='locked';
+        var cs=mStatus==='mandate'?'outline:2px solid #2ed573;outline-offset:1px;':'';
+        card+='<div class="pkmn-card '+cc+'" style="'+cs+'cursor:default;"><img src="'+pkmnImgF(pkmnName)+'" onerror="this.onerror=null;" loading="lazy"><br>'+pkmnName+'</div>';
+      });
+      card+='</div></div>';
+    }
+    card+='<div class="step-label">Step '+stepNum+': Pok\u00e9mon Caught</div>';stepNum++;
+    var routes=encounterDataF[section.shortName]||[];
+    var catchRoutes=section.shortName==='Brock'?routes.filter(function(r){return r.name!=="Oak's Lab";}):routes;
+    if(catchRoutes.length>0){
+      card+='<div class="encounter-section">';
+      catchRoutes.forEach(function(route){
+        var routeId='route-'+route.name.replace(/\s+/g,'-').replace(/'/g,'');
+        var caughtHere=catchMap[routeId]||null;
+        card+='<div class="route-row'+(caughtHere?' completed':'')+'"><div class="route-label">'+route.name+'</div><div class="pkmn-grid">';
+        route.pokemon.forEach(function(pkmnName){
+          var isCaught=caughtHere&&caughtHere.name===pkmnName;
+          var isUnavail=!isCaught&&isCaughtOrFamilyCaughtF(pkmnName);
+          var mStatus=getMandateStatusF(pkmnName);
+          var cc='';if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(caughtHere||isUnavail)cc='locked';
+          var cs=mStatus==='mandate'?'outline:2px solid #2ed573;outline-offset:1px;':'';
+          card+='<div class="pkmn-card '+cc+'" style="'+cs+'cursor:default;"><img src="'+pkmnImgF(pkmnName)+'" onerror="this.onerror=null;" loading="lazy"><br>'+pkmnName+'</div>';
+        });
+        card+='</div></div>';
+      });
+      card+='</div>';
+    }else{card+='<div style="color:#555;font-size:11px;font-style:italic;padding:4px 0;">No catchable Pok\u00e9mon in this section.</div>';}
+    var isDefeated=defeatedSections.indexOf(section.shortName)>=0;
+    card+='<div class="step-label">Step '+stepNum+': Boss Battle</div>';
+    if(isDefeated)card+='<div style="background:#1a2e21;border:1px solid #2ed573;border-radius:8px;padding:8px 10px;font-size:12px;color:#2ed573;">&#x2713; Boss Defeated</div>';
+    else if(index<currentSectionIndexF)card+='<div style="font-size:11px;color:#555;font-style:italic;padding:4px 0;">Result not recorded.</div>';
+    else card+='<div style="font-size:11px;color:#555;font-style:italic;padding:4px 0;">Not yet reached.</div>';
+    card+='</div></div>';
+    sectionsHtml+=card;
+  });
+  return '<div style="max-width:780px;margin:0 auto;">'+teamHtml+punHtml+'<div>'+sectionsHtml+'</div></div>';
+}
+
+// ============================================================
+// FRIENDS MODAL
+// ============================================================
+function openFriendsModal(){
+  pendingRequestsViewed=true;updateFriendsBtnBadge();
+  document.getElementById('friends-error').innerText='';
+  document.getElementById('friends-search-input').value='';
+  document.getElementById('friends-search-results').innerHTML='';
+  renderFriendsPending();renderFriendsList();
+  document.getElementById('friends-modal').classList.add('active');
+}
+function closeFriendsModal(){document.getElementById('friends-modal').classList.remove('active');}
+function renderFriendsPending(){
+  var el=document.getElementById('friends-pending-section');
+  if(myPendingRequests.length===0){el.innerHTML='';return;}
+  var html='<div class="friends-section-label">&#128276; Pending Requests</div>';
+  myPendingRequests.forEach(function(req){
+    html+='<div class="friend-row"><div class="friend-name">'+req.from+'</div>';
+    html+='<button class="friend-btn friend-btn-accept" onclick="acceptRequest(\''+esc(req.from)+'\')">Accept</button>';
+    html+='<button class="friend-btn friend-btn-decline" style="margin-left:4px;" onclick="declineRequest(\''+esc(req.from)+'\')">Decline</button>';
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+function renderFriendsList(){
+  var el=document.getElementById('friends-list-section');
+  if(myFriends.length===0){el.innerHTML='<div class="friends-section-label">Friends</div><div class="friends-msg">No friends yet. Search for a trainer to add one!</div>';return;}
+  var html='<div class="friends-section-label">Friends ('+myFriends.length+')</div>';
+  myFriends.forEach(function(f){
+    html+='<div class="friend-row"><div class="friend-name">'+(friendDisplayNames[f]||f)+'</div>';
+    html+='<button class="friend-btn friend-btn-view" onclick="viewFriendInApp(\''+esc(f)+'\')">View Run</button>';
+    html+='<button class="friend-btn friend-btn-remove" style="margin-left:4px;" onclick="removeFriendLocal(\''+esc(f)+'\')">Remove</button>';
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+function searchFriends(){
+  var q=document.getElementById('friends-search-input').value.trim();
+  var errEl=document.getElementById('friends-error');var resEl=document.getElementById('friends-search-results');
+  errEl.innerText='';resEl.innerHTML='<div class="friends-msg">Searching...</div>';
+  apiGet('searchTrainer',{searchName:q},function(res){
+    if(!res.results||res.results.length===0){resEl.innerHTML='<div class="friends-msg">No trainers found.</div>';return;}
+    var html='<div class="friends-section-label">Search Results</div>';
+    res.results.forEach(function(r){
+      if(r.trainerName===trainerName)return;
+      var isFriend=myFriends.indexOf(r.trainerName)>=0;
+      var isPendingFromThem=myPendingRequests.some(function(p){return p.from===r.trainerName;});
+      var alreadySent=sentRequests[r.trainerName]===true;
+      friendDisplayNames[r.trainerName]=r.displayName;
+      html+='<div class="friend-row"><div class="friend-name">'+r.displayName+'</div>';
+      if(isFriend){html+='<span style="color:#2ed573;font-size:11px;">&#x2713; Friends</span>';}
+      else if(isPendingFromThem){html+='<span style="color:#f0a500;font-size:11px;">Request pending</span>';}
+      else if(alreadySent){html+='<span class="friend-request-sent">Request sent!</span>';}
+      else{html+='<button class="friend-btn friend-btn-send" id="sendbtn-'+r.trainerName+'" onclick="sendRequest(\''+esc(r.trainerName)+'\',\''+esc(r.displayName)+'\')">Add Friend</button>';}
+      html+='</div>';
+    });
+    resEl.innerHTML=html;
+  },function(err){errEl.style.color='#ff4757';errEl.innerText='Error: '+err.message;resEl.innerHTML='';});
+}
+function sendRequest(toTrainer,toDisplayName){
+  var errEl=document.getElementById('friends-error');errEl.innerText='';
+  var btn=document.getElementById('sendbtn-'+toTrainer);
+  if(btn){btn.disabled=true;btn.innerText='Sending...';}
+  apiPost('sendFriendRequest',{requesterName:trainerName,recipientName:toTrainer},function(res){
+    sentRequests[toTrainer]=true;
+    if(btn){var span=document.createElement('span');span.className='friend-request-sent';span.innerText='Request sent!';btn.parentNode.replaceChild(span,btn);}
+    errEl.style.color='#2ed573';errEl.innerText='Friend request sent to '+toDisplayName+'!';
+    setTimeout(function(){errEl.innerText='';},3000);
+  },function(err){errEl.style.color='#ff4757';errEl.innerText='Error: '+err.message;if(btn){btn.disabled=false;btn.innerText='Add Friend';}});
+}
+function acceptRequest(fromTrainer){
+  apiPost('acceptFriendRequest',{recipientName:trainerName,requesterName:fromTrainer},function(){
+    myPendingRequests=myPendingRequests.filter(function(r){return r.from!==fromTrainer;});
+    if(myFriends.indexOf(fromTrainer)<0)myFriends.push(fromTrainer);
+    renderFriendsPending();renderFriendsList();
+  },function(err){document.getElementById('friends-error').innerText='Error: '+err.message;});
+}
+function declineRequest(fromTrainer){
+  apiPost('declineFriendRequest',{recipientName:trainerName,requesterName:fromTrainer},function(){
+    myPendingRequests=myPendingRequests.filter(function(r){return r.from!==fromTrainer;});
+    renderFriendsPending();
+  },function(){});
+}
+function removeFriendLocal(friendTrainer){
+  apiPost('removeFriend',{trainerName:trainerName,friendName:friendTrainer},function(){
+    myFriends=myFriends.filter(function(f){return f!==friendTrainer;});
+    renderFriendsList();
+  },function(){});
+}
+function viewFriendInApp(friendTrainer){
+  closeFriendsModal();
+  openInAppFriendView(friendTrainer,friendDisplayNames[friendTrainer]||friendTrainer);
+}
+function updateFriendsBtnBadge(){
+  var btn=document.getElementById('friends-btn');if(!btn)return;
+  var count=myPendingRequests?myPendingRequests.length:0;
+  if(count>0&&!pendingRequestsViewed){btn.innerHTML='&#128101; ('+count+')';btn.style.borderColor='#f0a500';btn.style.color='#f0a500';}
+  else{btn.innerHTML='&#128101;';btn.style.borderColor='';btn.style.color='';}
+}
+
+// ============================================================
+// MODE TOGGLE
+// ============================================================
+function toggleGameMode(){
+  var m=(GAME_MODE==='solo')?'2player':'solo';GAME_MODE=m;updateModeToggleBtn();
+  apiPost('saveGameMode',{trainerName:trainerName,gameMode:m},function(){},function(){});
+  renderSections();
+}
+function updateModeToggleBtn(){var btn=document.getElementById('mode-toggle-btn');btn.innerText=(GAME_MODE==='2player')?'Switch to 1P':'Switch to 2P';}
+
+// ============================================================
+// KEYBOARD
+// ============================================================
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){
+    if(document.getElementById('wheel-modal').classList.contains('active')&&!wheelSpinComplete)closeWheel();
+    if(document.getElementById('share-modal').classList.contains('active'))closeShareModal();
+    if(document.getElementById('trade-modal').classList.contains('active'))closeTrade();
+    if(document.getElementById('friends-modal').classList.contains('active'))closeFriendsModal();
+    if(document.getElementById('friend-view-overlay').classList.contains('active'))closeInAppFriendView();
+  }
+});
+
+function closeWheel(){
+  wheelCancelled=true;
+  if(animationFrameId){cancelAnimationFrame(animationFrameId);animationFrameId=null;}
+  isSpinning=false;wheelSpinComplete=false;isPunishmentWheel=false;
+  if(punishmentSpinIsForFainted){faintedPunishmentSpun={};renderTeam();}
+  punishmentSpinIsForFainted=false;
+  twoPlayerFullPool=[];twoPlayerRemainingPool=[];twoPlayerWinners=[];twoPlayerSpinCount=0;
+  document.getElementById('wheel-modal').classList.remove('active');
+  document.getElementById('winner-overlay').classList.remove('show');
+  document.getElementById('winner-overlay').style.background='#2ed573';
+  document.getElementById('winner-overlay').style.color='#000';
+  document.getElementById('winner-text').innerText='';
+  document.getElementById('wheel-status-label').innerText='';
+}
+
+// ============================================================
+// TRAINER MODAL
+// ============================================================
+function selectVersion(v){
+  selectedVersion=v;
+  document.getElementById('btn-firered').style.background=v==='FireRed'?'#ff4757':'transparent';
+  document.getElementById('btn-firered').style.color=v==='FireRed'?'white':'#888';
+  document.getElementById('btn-firered').style.borderColor=v==='FireRed'?'#ff4757':'#444';
+  document.getElementById('btn-leafgreen').style.background=v==='LeafGreen'?'#2ed573':'transparent';
+  document.getElementById('btn-leafgreen').style.color=v==='LeafGreen'?'black':'#888';
+  document.getElementById('btn-leafgreen').style.borderColor=v==='LeafGreen'?'#2ed573':'#444';
+}
+function selectModalMode(mode){
+  selectedModalMode=mode;
+  document.getElementById('mode-btn-solo').classList.toggle('active',mode==='solo');
+  document.getElementById('mode-btn-solo').classList.remove('twoPlayer');
+  document.getElementById('mode-btn-2player').classList.toggle('active',mode==='2player');
+  document.getElementById('mode-btn-2player').classList.toggle('twoPlayer',mode==='2player');
+}
+function openTrainerModal(mode){
+  trainerModalMode=mode;selectedModalMode='solo';
+  document.getElementById('trainer-error').innerText='';
+  document.getElementById('trainer-name-input').value='';
+  document.getElementById('trainer-pin-input').value='';
+  selectedVersion='FireRed';selectVersion('FireRed');
+  var isNew=mode==='new';
+  document.getElementById('version-selector').style.display=isNew?'flex':'none';
+  document.getElementById('mode-selector').style.display=isNew?'block':'none';
+  selectModalMode('solo');
+  document.getElementById('trainer-modal-title').innerText=isNew?'Begin Adventure':'Resume Adventure';
+  document.getElementById('trainer-modal-desc').innerText=isNew?'Choose a trainer name, PIN and version.':'Enter your trainer name and PIN to resume.';
+  document.getElementById('trainer-confirm-btn').innerText=isNew?"Let's Go!":'Resume!';
+  document.getElementById('trainer-modal').classList.add('active');
+  setTimeout(function(){document.getElementById('trainer-name-input').focus();},100);
+}
+function closeTrainerModal(){document.getElementById('trainer-modal').classList.remove('active');}
+
+function confirmTrainer(){
+  var input=document.getElementById('trainer-name-input').value.trim();
+  var pin=document.getElementById('trainer-pin-input').value.trim();
+  var errorEl=document.getElementById('trainer-error');
+  if(!input){errorEl.innerText='Please enter a trainer name!';return;}
+  if(!pin||pin.length<4||pin.length>6||isNaN(pin)){errorEl.innerText='Please enter a PIN between 4 and 6 digits.';return;}
+  errorEl.innerText='';
+  document.getElementById('trainer-confirm-btn').innerText='Loading...';
+  document.getElementById('trainer-confirm-btn').disabled=true;
+
+  if(trainerModalMode==='new'){
+    apiPost('createTrainer',{trainerName:input,pin:pin,version:selectedVersion,gameMode:selectedModalMode},function(res){
+      document.getElementById('trainer-confirm-btn').disabled=false;document.getElementById('trainer-confirm-btn').innerText="Let's Go!";
+      if(res.error){errorEl.innerText=res.error;return;}
+      trainerName=res.trainerName;trainerDisplayName=res.displayName||res.trainerName;
+      GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';
+      myFriends=[];myPendingRequests=[];pendingRequestsViewed=false;sentRequests={};
+      updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(false);
+    },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
+  }else{
+    apiPost('loadTrainer',{trainerName:input,pin:pin},function(res){
+      document.getElementById('trainer-confirm-btn').disabled=false;document.getElementById('trainer-confirm-btn').innerText='Resume!';
+      if(res.error){errorEl.innerText=res.error;return;}
+      trainerName=res.trainerName;trainerDisplayName=res.displayName||res.trainerName;
+      GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';
+      journeyResults=res.journeyResults||[];myTeam=res.catches||[];punishments=res.punishments||[];
+      myFriends=res.friends||[];myPendingRequests=res.pendingRequests||[];
+      pendingRequestsViewed=false;sentRequests={};
+      updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(true);
+    },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
+  }
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  var ni=document.getElementById('trainer-name-input'),pi=document.getElementById('trainer-pin-input');
+  if(ni)ni.addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('trainer-pin-input').focus();});
+  if(pi)pi.addEventListener('keydown',function(e){if(e.key==='Enter')confirmTrainer();});
+  var si=document.getElementById('friends-search-input');
+  if(si)si.addEventListener('keydown',function(e){if(e.key==='Enter')searchFriends();});
+});
+
+function onTrainerReady(isResume){
+  document.getElementById('top-bar').style.display='flex';
+  document.getElementById('trainer-badge-name').innerText=trainerDisplayName;
+  updateModeToggleBtn();closeHomeOverlay();
+  elite4NoNewPokemon=false;faintedPunishmentSpun={};punishmentSpinIsForFainted=false;
+  twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];twoPlayerWinners=[];twoPlayerSpinCount=0;
+  bossBattleState={};bossCache={};
+  if(!isResume){currentSectionIndex=0;journeyResults=[];myTeam=[];punishments=[];}
+  loadAllData();
+}
+
+// ============================================================
+// LOAD ALL DATA
+// ============================================================
+function loadAllData(){
+  shuffleTips();
+  var loadTip=tipsShuffled[0]||'';
+  document.getElementById('sections-container').innerHTML='<div style="text-align:center;padding:20px 0;"><p style="color:#888;margin-bottom:16px;">Loading your adventure...</p><div style="max-width:360px;margin:0 auto;background:#222;border:1px solid #333;border-radius:10px;padding:12px 14px;"><div style="font-size:10px;font-weight:bold;color:#ff4757;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">&#128161; Tip</div><div id="loading-tip-text" style="font-size:13px;color:#ccc;line-height:1.5;transition:opacity 0.4s;">'+loadTip+'</div></div></div>';
+  if(loadingTipInterval)clearInterval(loadingTipInterval);
+  loadingTipInterval=setInterval(function(){
+    var el=document.getElementById('loading-tip-text');
+    if(!el){clearInterval(loadingTipInterval);return;}
+    el.style.opacity='0';
+    setTimeout(function(){var el2=document.getElementById('loading-tip-text');if(!el2)return;if(tipIndex>=tipsShuffled.length)shuffleTips();el2.innerText=tipsShuffled[tipIndex];tipIndex++;el2.style.opacity='1';},400);
+  },10000);
+
+  apiGet('getFullEvolutionMap',{},function(r){nextEvoMap=r||{};
+    apiGet('getTradeData',{version:GAME_VERSION},function(r2){tradeData=r2||[];
+      apiGet('getEvolutionData',{},function(r3){evoMap=r3||{};
+        apiGet('getSectionData',{},function(sections){
+          sectionsData=sections;
+          if(journeyResults.length>0){
+            var seen={};
+            var spinned=journeyResults.map(function(r){return r.section;}).filter(function(v){if(seen[v])return false;seen[v]=true;return true;});
+            var lastSpun=spinned[spinned.length-1];
+            for(var i=0;i<sectionsData.length;i++){if(sectionsData[i].shortName===lastSpun){currentSectionIndex=i;break;}}
+          }
+          restoreTwoPlayerPicksFromResults();
+          apiGet('getDefeatedSections',{trainerName:trainerName},function(defeatedSections){
+            if(Array.isArray(defeatedSections)){
+              defeatedSections.forEach(function(sn){
+                if(!bossBattleState[sn])bossBattleState[sn]={slots:[],registered:false,result:'',previousAttempts:[]};
+                bossBattleState[sn].result='Defeated';
+              });
+              var highestDefeated=-1;
+              sectionsData.forEach(function(sec,idx){if(bossBattleState[sec.shortName]&&bossBattleState[sec.shortName].result==='Defeated'){if(idx>highestDefeated)highestDefeated=idx;}});
+              if(highestDefeated>=0&&highestDefeated+1>currentSectionIndex)currentSectionIndex=highestDefeated+1;
+            }
+            apiGet('getEncounterData',{version:GAME_VERSION},function(enc){
+              encounterData={};if(Array.isArray(enc))enc.forEach(function(s){encounterData[s.name]=s.routes;});
+              dataLoaded=true;if(loadingTipInterval){clearInterval(loadingTipInterval);loadingTipInterval=null;}renderAll();
+            },function(){dataLoaded=true;if(loadingTipInterval){clearInterval(loadingTipInterval);loadingTipInterval=null;}renderAll();});
+          },function(){});
+        },function(err){document.getElementById('sections-container').innerHTML='<p style="color:red;">Error: '+err.message+'</p>';});
+      },function(){evoMap={};});
+    },function(){tradeData=[];});
+  },function(){nextEvoMap={};});
+}
+
+function restoreTwoPlayerPicksFromResults(){
+  twoPlayerPicks={};twoPlayerSections={};
+  journeyResults.forEach(function(r){
+    if(r.spinType==='Pick1'||r.spinType==='Pick2'||r.spinType==='Pick3'){
+      if(!twoPlayerPicks[r.section])twoPlayerPicks[r.section]=[];
+      twoPlayerPicks[r.section].push({name:r.pokemon,type:'normal'});
+      twoPlayerSections[r.section]=true;
+    }
+  });
+}
+function renderAll(){renderTeam();renderPunishmentBanner();renderSections();}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function getMandateResultForSection(sectionName){for(var i=0;i<journeyResults.length;i++){if(journeyResults[i].section===sectionName&&journeyResults[i].spinType==='Mandate')return journeyResults[i];}return null;}
+function getMandateInPartyEvenFainted(sectionName){var r=getMandateResultForSection(sectionName);if(!r)return false;var family=getPokemonFamily(r.pokemon);return myTeam.some(function(p){return family.has(p.name);});}
+function getStarterCatch(){for(var i=0;i<myTeam.length;i++){if(myTeam[i].route==='route-oaks-lab')return myTeam[i];}return null;}
+function inferStarterFamily(){var s=getStarterCatch();if(!s)return null;var n=s.name;if(BULBASAUR_FAMILY.indexOf(n)>=0)return'Bulbasaur';if(CHARMANDER_FAMILY.indexOf(n)>=0)return'Charmander';if(SQUIRTLE_FAMILY.indexOf(n)>=0)return'Squirtle';return null;}
+function esc(str){return(str||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+function getPokemonImgName(pkmnName){
+  if(pkmnName==='Nidoran\u2640')return'nidoran-f';
+  if(pkmnName==='Nidoran\u2642')return'nidoran-m';
+  return pkmnName.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'');
+}
+function getPokemonSpriteTag(pkmnName,extraAttrs,imageType,gameSection){
+  var imgName=getPokemonImgName(pkmnName);
+  var hgUrl='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+imgName+'.png';
+  var err='logErr(\''+esc(trainerName)+'\',\''+esc(imageType||'pokemon-static')+'\',\''+GAME_VERSION+'\',\''+esc(gameSection||'')+'\',\''+esc(pkmnName)+'\');this.onerror=null;';
+  return '<img src="'+hgUrl+'" onerror="'+err+'" '+(extraAttrs||'')+' >';
+}
+function logErr(trainerName,imageType,gameVersion,gameSection,imageName){
+  apiPost('logImageError',{trainerName:trainerName,imageType:imageType,gameVersion:gameVersion,gameSection:gameSection,imageName:imageName},function(){},function(){});
+}
+function getPokemonFamily(pkmnName){
+  var family=new Set([pkmnName]),toCheck=[pkmnName];
+  while(toCheck.length>0){var cur=toCheck.pop();(evoMap[cur]||[]).forEach(function(r){if(!family.has(r)){family.add(r);toCheck.push(r);}});}
+  return family;
+}
+function isPokemonUnavailable(pkmnName){
+  return myTeam.some(function(c){
+    var famCurrent=getPokemonFamily(c.name);
+    var famOriginal=c.originalName?getPokemonFamily(c.originalName):new Set();
+    return famCurrent.has(pkmnName)||famOriginal.has(pkmnName);
+  });
+}
+function getTradeForPokemon(pkmnName){for(var i=0;i<tradeData.length;i++){if(tradeData[i].give===pkmnName)return tradeData[i];}return null;}
+function getPokemonMandateStatus(pkmnName){
+  var family=getPokemonFamily(pkmnName);
+  for(var i=0;i<journeyResults.length;i++){if(journeyResults[i].spinType==='Mandate'&&family.has(journeyResults[i].pokemon))return'mandate';}
+  for(var j=0;j<journeyResults.length;j++){if(journeyResults[j].spinType==='Exclude'&&family.has(journeyResults[j].pokemon))return'exclude';}
+  return null;
+}
+function savingDotsHtml(lightClass){var cls=lightClass?'saving-text light':'saving-text';return'<div class="'+cls+'">Saving result<span class="saving-dot">.</span><span class="saving-dot">.</span><span class="saving-dot">.</span></div>';}
+
+// ============================================================
+// MY TEAM
+// ============================================================
+function renderTeam(){
+  var teamSection=document.getElementById('team-section');
+  var mandatoryGrid=document.getElementById('team-mandatory-grid');
+  var regularGrid=document.getElementById('team-regular-grid');
+  var mandatoryBox=document.getElementById('team-mandatory-box');
+  mandatoryGrid.innerHTML='';regularGrid.innerHTML='';
+  if(myTeam.length===0){teamSection.style.display='none';return;}
+  teamSection.style.display='block';
+  var graveyardGrid=document.getElementById('team-graveyard-grid');
+  var graveyardBox=document.getElementById('team-graveyard-box');
+  if(graveyardGrid)graveyardGrid.innerHTML='';
+  var mand=[],reg=[],graveyard=[];
+  myTeam.forEach(function(p){
+    if(p.fainted){graveyard.push(p);return;}
+    var fam=getPokemonFamily(p.name);
+    var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();
+    var isMand=journeyResults.some(function(r){return r.spinType==='Mandate'&&(fam.has(r.pokemon)||famOrig.has(r.pokemon));});
+    if(isMand)mand.push(p);else reg.push(p);
+  });
+  if(mand.length>0){mandatoryBox.style.display='block';mand.forEach(function(p){mandatoryGrid.innerHTML+=buildTeamCard(p,true);});}else mandatoryBox.style.display='none';
+  reg.forEach(function(p){regularGrid.innerHTML+=buildTeamCard(p,false);});
+  if(graveyardGrid&&graveyardBox){
+    if(graveyard.length>0){
+      graveyardBox.style.display='block';
+      graveyard.forEach(function(p){
+        var fam=getPokemonFamily(p.name);var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();
+        var isMand=journeyResults.some(function(r){return r.spinType==='Mandate'&&(fam.has(r.pokemon)||famOrig.has(r.pokemon));});
+        graveyardGrid.innerHTML+=buildTeamCard(p,isMand);
+      });
+    }else graveyardBox.style.display='none';
+  }
+}
+
+function buildTeamCard(pkmn,isMandatory){
+  var fainted=pkmn.fainted||false;
+  var pkmnKey=pkmn.name+'|'+pkmn.route;
+  var safeId=pkmn.route.replace(/[^a-zA-Z0-9]/g,'-');
+  var html='<div class="team-member'+(isMandatory?' mandatory':'')+(fainted?' fainted':'')+'" id="teamcard-'+safeId+'">';
+  if(fainted)html+='<div class="fainted-overlay" onclick="toggleFainted(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\','+isMandatory+')" title="Click to undo">&#128128;</div>';
+  html+=getPokemonSpriteTag(pkmn.name,'style="width:56px;height:56px;"','pokemon-static','');
+  html+='<div style="font-weight:bold;margin-top:4px;font-size:10px;color:#fff;">'+pkmn.name+'</div>';
+  var routeLabel=pkmn.traded?'Trade':pkmn.route.replace('route-','').replace(/-/g,' ');
+  html+='<div style="font-size:9px;color:'+(pkmn.traded?'#f0a500':'#bbb')+';">'+routeLabel+'</div>';
+  if(!fainted){
+    html+='<button class="faint-btn" onclick="toggleFainted(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\','+isMandatory+')">Mark fainted</button>';
+    var nextEvos=nextEvoMap[pkmn.name]||[];
+    if(nextEvos.length===1){html+='<button class="evo-btn" onclick="startEvolve(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\',\''+esc(nextEvos[0])+'\')">&#x27A1; Evolve: '+nextEvos[0]+'</button>';}
+    else if(nextEvos.length>1){html+='<div class="evo-choices">';nextEvos.forEach(function(evo){html+='<button class="evo-choice-btn" onclick="startEvolve(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\',\''+esc(evo)+'\')">&#x27A1; '+evo+'</button>';});html+='</div>';}
+    if(pkmn.evolvedFrom){html+='<button class="deevo-btn" onclick="deEvolve(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\',\''+esc(pkmn.evolvedFrom)+'\')">&#x21A9; Undo evolve</button>';}
+    if(!pkmn.traded){var et=getTradeForPokemon(pkmn.name);if(et)html+='<button class="trade-btn" onclick="openTradeModal(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\',\''+esc(et.receive)+'\')">&#x1F91D; Trade: '+et.receive+'</button>';}
+    else html+='<button class="untrade-btn" onclick="undoTrade(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\',\''+esc(pkmn.originalName||pkmn.name)+'\')">&#x21A9; Undo trade</button>';
+  }
+  if(fainted&&isMandatory&&!faintedPunishmentSpun[pkmnKey])html+='<button class="faint-mandatory-btn" onclick="initFaintedPunishmentWheelForPkmn(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\')">Spin punishment wheel</button>';
+  html+='</div>';
+  return html;
+}
+
+function toggleFainted(pkmnName,routeId,isMandatory){
+  var p=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===pkmnName&&myTeam[i].route===routeId){p=myTeam[i];break;}}if(!p)return;
+  p.fainted=!p.fainted;if(!p.fainted)delete faintedPunishmentSpun[pkmnName+'|'+routeId];
+  apiPost('saveFaintedPokemon',{trainerName:trainerName,routeId:routeId,pkmnName:pkmnName,fainted:p.fainted,version:GAME_VERSION},function(){renderTeam();refreshAllEncounterCards();renderSections();},function(){renderTeam();});
+}
+
+function startEvolve(currentName,routeId,newName){
+  var el=document.getElementById('teamcard-'+routeId.replace(/[^a-zA-Z0-9]/g,'-'));
+  if(el){el.classList.add('evolving');setTimeout(function(){el.classList.remove('evolving');applyEvolve(currentName,routeId,newName);},1900);}
+  else applyEvolve(currentName,routeId,newName);
+}
+function applyEvolve(currentName,routeId,newName){
+  for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===currentName&&myTeam[i].route===routeId){myTeam[i].evolvedFrom=currentName;myTeam[i].name=newName;break;}}
+  apiPost('savePokemonEvolution',{trainerName:trainerName,routeId:routeId,oldName:currentName,newName:newName,version:GAME_VERSION},function(){renderTeam();refreshAllEncounterCards();renderSections();},function(){renderTeam();});
+}
+function deEvolve(currentName,routeId,previousName){
+  for(var i=0;i<myTeam.length;i++){
+    if(myTeam[i].name===currentName&&myTeam[i].route===routeId){
+      myTeam[i].name=previousName;
+      var priorForm=null;
+      for(var base in nextEvoMap){if(nextEvoMap[base].indexOf(previousName)>=0){priorForm=base;break;}}
+      myTeam[i].evolvedFrom=priorForm||null;break;
+    }
+  }
+  apiPost('savePokemonEvolution',{trainerName:trainerName,routeId:routeId,oldName:currentName,newName:previousName,version:GAME_VERSION},function(){renderTeam();refreshAllEncounterCards();renderSections();},function(){renderTeam();});
+}
+
+function openTradeModal(giveName,routeId,receiveName){
+  pendingTradeData={giveName:giveName,routeId:routeId,receiveName:receiveName};
+  document.getElementById('trade-modal-text').innerText='Have you traded your '+giveName+' with an in-game NPC?';
+  document.getElementById('trade-give-img').src='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(giveName)+'.png';
+  document.getElementById('trade-give-name').innerText=giveName;
+  document.getElementById('trade-receive-img').src='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(receiveName)+'.png';
+  document.getElementById('trade-receive-name').innerText=receiveName;
+  document.getElementById('trade-modal').classList.add('active');
+}
+function closeTrade(){pendingTradeData=null;document.getElementById('trade-modal').classList.remove('active');}
+function confirmTrade(){
+  if(!pendingTradeData)return;
+  var gn=pendingTradeData.giveName,ri=pendingTradeData.routeId,rn=pendingTradeData.receiveName;
+  document.getElementById('trade-modal').classList.remove('active');
+  for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===gn&&myTeam[i].route===ri){myTeam[i].originalName=gn;myTeam[i].name=rn;myTeam[i].traded=true;break;}}
+  pendingTradeData=null;
+  apiPost('savePokemonTrade',{trainerName:trainerName,routeId:ri,oldName:gn,newName:rn,version:GAME_VERSION},function(){renderTeam();refreshAllEncounterCards();renderSections();},function(){renderTeam();});
+}
+function undoTrade(currentName,routeId,originalName){
+  for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===currentName&&myTeam[i].route===routeId){myTeam[i].name=originalName;myTeam[i].originalName='';myTeam[i].traded=false;break;}}
+  apiPost('undoPokemonTrade',{trainerName:trainerName,routeId:routeId,currentName:currentName,originalName:originalName,version:GAME_VERSION},function(){renderTeam();refreshAllEncounterCards();renderSections();},function(){renderTeam();});
+}
+
+// ============================================================
+// PUNISHMENT BANNER
+// ============================================================
+function renderPunishmentBanner(){
+  var bannerDiv=document.getElementById('journey-punishment-banner');
+  var active=getActivePunishmentsForCurrentSection();
+  if(active.length>0){
+    var html='<div class="punishment-banner"><h4>Active Punishments</h4>';
+    active.forEach(function(p,idx){html+='<div class="punishment-item"><div class="punishment-item-name">'+p.punishment+'</div><div class="punishment-item-text">'+p.fullText+'</div><div class="punishment-item-duration">Until after: '+p.expiresAfterSection+'</div><button class="punishment-item-remove" onclick="removePunishment('+idx+')">&#x2715;</button></div>';});
+    html+='</div>';bannerDiv.innerHTML=html;
+  }else bannerDiv.innerHTML='';
+}
+function getActivePunishmentsForCurrentSection(){
+  if(!sectionsData.length)return punishments;
+  var ci=currentSectionIndex;
+  return punishments.filter(function(p){var ei=sectionsData.length-1;for(var i=0;i<sectionsData.length;i++){if(sectionsData[i].shortName===p.expiresAfterSection){ei=i;break;}}return ei>=ci;});
+}
+function removePunishment(idx){
+  var active=getActivePunishmentsForCurrentSection();var p=active[idx];if(!p)return;
+  punishments=punishments.filter(function(pu){return!(pu.punishment===p.punishment&&pu.sectionSpun===p.sectionSpun);});
+  apiPost('deletePunishmentResult',{trainerName:trainerName,punishment:p.punishment,sectionSpun:p.sectionSpun},function(){renderPunishmentBanner();},function(){renderPunishmentBanner();});
+}
+
+// ============================================================
+// BOSS TEAM DISPLAY
+// ============================================================
+function buildBossTeamHtml(sectionName){
+  var cached=bossCache[sectionName];
+  if(cached===null){return'<div id="boss-strip-'+sectionName.replace(/[\s']/g,'-')+'"></div>';}
+  if(cached===undefined){
+    bossCache[sectionName]=null;
+    var _sn=sectionName;
+    apiGet('getBossData',{sectionName:_sn,version:GAME_VERSION},function(data){
+      bossCache[_sn]=data;
+      var stripId='boss-strip-'+_sn.replace(/[\s']/g,'-');
+      var el=document.getElementById(stripId);
+      if(el){el.outerHTML=renderBossTeamFromData(_sn,data,stripId);}
+    },function(){bossCache[_sn]=null;});
+    return'<div id="boss-strip-'+sectionName.replace(/[\s']/g,'-')+'"></div>';
+  }
+  return renderBossTeamFromData(sectionName,cached,'boss-strip-'+sectionName.replace(/[\s']/g,'-'));
+}
+function renderBossTeamFromData(sectionName,data,stripId){
+  if(!data||!data.entries||data.entries.length===0)return'<div id="'+stripId+'"></div>';
+  var isMulti=(sectionName==='Indigo Plateau'||sectionName==='Post-game');
+  var titleLabel=isMulti?'&#9876; Elite 4 &amp; Champion':'&#9876; '+sectionName+'\'s team';
+  var html='<div class="boss-team-strip" id="'+stripId+'"><div class="boss-team-strip-title">'+titleLabel+'</div>';
+  var starterFamily=inferStarterFamily();
+  data.entries.forEach(function(entry){
+    var isChampionEntry=(sectionName==='Indigo Plateau'||sectionName==='Post-game')&&entry.boss===sectionName;
+    if(isChampionEntry&&starterFamily){var notes=(entry.notes||'').toLowerCase();if(notes.indexOf(starterFamily.toLowerCase())<0)return;}
+    html+='<div class="boss-team-group"><div class="boss-team-group-label">'+entry.boss+(entry.notes?' <span style="color:#555;font-size:9px;">'+entry.notes+'</span>':'')+'</div><div class="boss-team-members">';
+    entry.team.forEach(function(m){html+='<div class="boss-team-member"><img src="https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(m.name)+'.png" onerror="this.onerror=null;" title="'+m.name+'"><div>'+m.name+'</div><div class="boss-team-level">Lv.'+m.level+'</div></div>';});
+    html+='</div></div>';
+  });
+  html+='</div>';return html;
+}
+
+// ============================================================
+// BOSS BATTLE STATE
+// ============================================================
+function getBossState(sectionName){if(!bossBattleState[sectionName])bossBattleState[sectionName]={slots:[],registered:false,result:'',previousAttempts:[]};return bossBattleState[sectionName];}
+function buildBossChallengeHtml(sectionName,sectionIndex){
+  var state=getBossState(sectionName);
+  var hasMandateResult=getMandateResultForSection(sectionName)!==null;
+  var mandateCaught=getMandateInPartyEvenFainted(sectionName);
+  var available=myTeam.filter(function(p){return!p.fainted;});
+  if(state.result==='Defeated'){return'<div class="boss-challenge-area"><div class="boss-challenge-title">&#x2713; Boss Defeated</div><div style="font-size:11px;color:#2ed573;margin-bottom:6px;">Section complete!</div><button class="boss-reset-btn" onclick="resetBossResult(\''+esc(sectionName)+'\')">Undo</button></div>';}
+  var html='<div class="boss-challenge-area"><div class="boss-challenge-title">&#9876; Challenge the Boss</div>';
+  if(!hasMandateResult||(!mandateCaught&&hasMandateResult)){var msg=!hasMandateResult?'Spin the mandate wheel first.':'Catch your mandated Pok\u00e9mon before challenging the boss.';return html+'<div class="boss-not-ready-msg">'+msg+'</div></div>';}
+  if(!state.registered){
+    var allMandateNames=journeyResults.filter(function(r){return r.spinType==='Mandate';}).map(function(r){return r.pokemon;});
+    var mandatoryAvailable=available.filter(function(p){var fam=getPokemonFamily(p.name);var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();return allMandateNames.some(function(mn){return fam.has(mn)||famOrig.has(mn);});});
+    var regularAvailable=available.filter(function(p){var fam=getPokemonFamily(p.name);var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();return!allMandateNames.some(function(mn){return fam.has(mn)||famOrig.has(mn);});});
+    if(state.slots.length===0&&!state.overrideMode){
+      var sectionMandateResult=getMandateResultForSection(sectionName);
+      if(sectionMandateResult){var sectionMandFam=getPokemonFamily(sectionMandateResult.pokemon);var sectionMandInParty=available.filter(function(p){var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();return sectionMandFam.has(p.name)||famOrig.has(sectionMandateResult.pokemon);});if(sectionMandInParty.length>0)state.slots.push(sectionMandInParty[0].name);}
+      mandatoryAvailable.forEach(function(p){if(state.slots.indexOf(p.name)<0&&state.slots.length<6)state.slots.push(p.name);});
+    }
+    if(state.overrideMode){html+='<div style="font-size:11px;color:#ffa500;margin-bottom:8px;line-height:1.5;background:#2a1f00;border:1px solid #ffa500;border-radius:6px;padding:6px 8px;">&#9888; Override mode: select Pok\u00e9mon to accommodate your punishment rules.</div>';}
+    else if(mandatoryAvailable.length>1){html+='<div style="font-size:11px;color:#aaa;margin-bottom:8px;line-height:1.5;">All mandatory Pok\u00e9mon must be taken into boss fights.</div>';}
+    else{html+='<div style="font-size:11px;color:#aaa;margin-bottom:8px;">Your most recently mandated Pok\u00e9mon must lead. Select up to 6 Pok\u00e9mon.</div>';}
+    html+='<div class="boss-slots-grid">';
+    for(var s=0;s<6;s++){var sp=state.slots[s];var isMandSlot=sp&&mandatoryAvailable.some(function(p){return p.name===sp;});html+='<div class="boss-slot'+(sp?' filled':'')+(isMandSlot?' mandatory-slot':'')+'">';if(sp){if(!isMandSlot)html+='<button class="boss-slot-remove" onclick="removeBossSlot(\''+esc(sectionName)+'\','+s+','+sectionIndex+')">&#x2715;</button>';html+=getPokemonSpriteTag(sp,'style="width:38px;height:38px;"','pokemon-static',sectionName);html+='<div class="boss-slot-name'+(isMandSlot?' boss-slot-mandatory-name':'')+'">'+sp+'</div>';}else{html+='<div class="boss-slot-num">Slot '+(s+1)+'</div>';}html+='</div>';}
+    html+='</div>';
+    if(state.overrideMode){
+      html+='<div style="font-size:10px;color:#888;margin:6px 0 4px;">Select any Pok\u00e9mon:</div><div class="boss-party-picker">';
+      available.forEach(function(p){var inSlot=state.slots.indexOf(p.name)>=0;var fam=getPokemonFamily(p.name);var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();var isMand=allMandateNames.some(function(mn){return fam.has(mn)||famOrig.has(mn);});html+='<div class="boss-party-card'+(inSlot?' in-slot':'')+'" style="'+(isMand?'border-color:#2ed573;background:#1a2e21;':'')+'" onclick="'+(inSlot?'':'addBossSlot(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')')+'">';html+=getPokemonSpriteTag(p.name,'style="width:36px;height:36px;"','pokemon-static',sectionName);html+='<div class="boss-party-card-name" style="'+(isMand?'color:#2ed573;':'')+'">'+p.name+'</div></div>';});
+      html+='</div>';
+    }else{
+      if(mandatoryAvailable.length>0){html+='<div style="font-size:10px;color:#2ed573;font-weight:bold;margin:8px 0 4px;text-transform:uppercase;letter-spacing:1px;">&#x2714; Mandatory Pok\u00e9mon</div><div class="boss-party-picker">';mandatoryAvailable.forEach(function(p){var inSlot=state.slots.indexOf(p.name)>=0;html+='<div class="boss-party-card" style="border-color:#2ed573;background:#1a2e21;opacity:'+(inSlot?'0.5':'1')+';cursor:'+(inSlot?'default':'pointer')+'" onclick="'+(inSlot?'':'addBossSlot(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')')+'">';html+=getPokemonSpriteTag(p.name,'style="width:36px;height:36px;"','pokemon-static',sectionName);html+='<div class="boss-party-card-name" style="color:#2ed573;">'+p.name+'</div></div>';});html+='</div>';}
+      if(regularAvailable.length>0){html+='<div style="font-size:10px;color:#888;margin:6px 0 4px;">Other Pok\u00e9mon</div><div class="boss-party-picker">';regularAvailable.forEach(function(p){var inSlot=state.slots.indexOf(p.name)>=0;html+='<div class="boss-party-card'+(inSlot?' in-slot':'')+'" onclick="'+(inSlot?'':'addBossSlot(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')')+'">';html+=getPokemonSpriteTag(p.name,'style="width:36px;height:36px;"','pokemon-static',sectionName);html+='<div class="boss-party-card-name">'+p.name+'</div></div>';});html+='</div>';}
+    }
+    html+='<div style="display:flex;gap:6px;margin-top:4px;">';
+    html+='<button class="boss-register-btn" style="flex:1;" '+(state.slots.length>0?'':'disabled')+' onclick="registerBossTeam(\''+esc(sectionName)+'\','+sectionIndex+')">Register team for boss fight</button>';
+    if(!state.overrideMode){html+='<button style="flex:0 0 auto;padding:8px 10px;background:none;border:1px solid #666;color:#888;border-radius:8px;font-size:10px;cursor:pointer;line-height:1.3;" onclick="setBossOverride(\''+esc(sectionName)+'\','+sectionIndex+')">Override team selection to<br>accommodate punishment rules</button>';}
+    html+='</div>';
+  }else{
+    html+='<div style="font-size:11px;color:#aaa;margin-bottom:6px;">Registered team:</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">';
+    state.slots.forEach(function(n){var pkmnInTeam=null;for(var ti=0;ti<myTeam.length;ti++){if(myTeam[ti].name===n){pkmnInTeam=myTeam[ti];break;}}var isFainted=pkmnInTeam&&pkmnInTeam.fainted;html+='<div style="text-align:center;width:68px;padding:3px;border-radius:6px;background:'+(isFainted?'#2a1a1a':'#1a2a1a')+';border:1px solid '+(isFainted?'#ff4757':'#555')+';opacity:'+(isFainted?'0.6':'1')+';">';html+=getPokemonSpriteTag(n,'style="width:50px;height:50px;'+(isFainted?'filter:grayscale(1);':'')+'"','pokemon-static',sectionName);html+='<div style="font-size:8px;color:'+(isFainted?'#ff4757':'#ccc')+';">'+n+(isFainted?' ☠':'')+'</div>';if(pkmnInTeam&&!isFainted)html+='<button style="font-size:8px;background:none;border:1px solid #666;color:#888;border-radius:3px;padding:1px 3px;cursor:pointer;width:100%;margin-top:2px;" onclick="toggleFainted(\''+esc(n)+'\',\''+esc(pkmnInTeam.route)+'\',false)">Mark fainted</button>';html+='</div>';});
+    html+='</div><div class="boss-faint-reminder">&#128128; If any Pok\u00e9mon fainted during this battle, mark them as fainted in My Team above.</div>';
+    html+='<div class="boss-outcome-row"><button class="boss-defeated-btn" onclick="recordBossResult(\''+esc(sectionName)+'\',\'Defeated\','+sectionIndex+')">&#x2713; Boss Defeated</button><button class="boss-whiteout-btn" onclick="recordBossResult(\''+esc(sectionName)+'\',\'Whited Out\','+sectionIndex+')">&#x2718; Whited Out</button></div>';
+    if(state.result==='Whited Out')html+='<div style="color:#ff4757;font-size:11px;margin-top:8px;font-style:italic;">Whited out! Update your team and try again.</div>';
+    if(state.previousAttempts&&state.previousAttempts.length>0)html+='<div class="boss-prev-attempt">Previous attempts: '+state.previousAttempts.length+'</div>';
+    html+='<button class="boss-reset-btn" onclick="resetBossTeam(\''+esc(sectionName)+'\','+sectionIndex+')">&#x21BA; Change team</button>';
+  }
+  return html+'</div>';
+}
+function addBossSlot(sn,pkmnName,si){var s=getBossState(sn);if(s.slots.length>=6||s.slots.indexOf(pkmnName)>=0)return;s.slots.push(pkmnName);renderSections();}
+function removeBossSlot(sn,slotIndex,si){var s=getBossState(sn);s.slots.splice(slotIndex,1);renderSections();}
+function registerBossTeam(sn,si){
+  var s=getBossState(sn);if(s.slots.length===0)return;s.registered=true;s.result='';
+  apiPost('saveBossBattleLog',{trainerName:trainerName,sectionName:sn,slots:s.slots,result:'Registered'},function(){renderSections();},function(){renderSections();});
+}
+function recordBossResult(sn,result,si){
+  var s=getBossState(sn);
+  if(result==='Whited Out'){
+    s.previousAttempts.push({slots:s.slots.slice(),result:'Whited Out'});s.slots=[];s.registered=false;s.result='Whited Out';
+    apiPost('saveBossBattleLog',{trainerName:trainerName,sectionName:sn,slots:[],result:result},function(){renderSections();},function(){renderSections();});
+  }else{
+    s.result='Defeated';
+    apiPost('saveBossBattleLog',{trainerName:trainerName,sectionName:sn,slots:s.slots,result:'Defeated'},function(){},function(){});
+    advanceSection(si);
+  }
+}
+function resetBossTeam(sn,si){var s=getBossState(sn);s.slots=[];s.registered=false;s.result='';renderSections();}
+function resetBossResult(sn){var s=getBossState(sn);s.result='';s.registered=false;s.slots=[];renderSections();}
+function setBossOverride(sn,si){var s=getBossState(sn);s.overrideMode=true;s.slots=[];renderSections();}
+
+// ============================================================
+// RENDER SECTIONS
+// ============================================================
+function renderSections(){
+  var container=document.getElementById('sections-container');
+  var allCardsHtml='';
+  sectionsData.forEach(function(section,index){
+    var isCurrent=(index===currentSectionIndex);
+    var excludeResult=null,mandateResult=null;
+    for(var i=0;i<journeyResults.length;i++){
+      if(journeyResults[i].section===section.shortName&&journeyResults[i].spinType==='Exclude')excludeResult=journeyResults[i];
+      if(journeyResults[i].section===section.shortName&&journeyResults[i].spinType==='Mandate')mandateResult=journeyResults[i];
+    }
+    var isCompleted=(index<currentSectionIndex);
+    var sectionPun=null;for(var j=0;j<punishments.length;j++){if(punishments[j].sectionSpun===section.shortName){sectionPun=punishments[j];break;}}
+    var badgeInfo=BADGE_MAP[section.shortName];var badgeHtml='';
+    if(isCompleted&&badgeInfo){if(badgeInfo.emoji)badgeHtml='<div class="section-badge-wrap"><span class="section-badge-emoji" title="'+badgeInfo.name+'">'+badgeInfo.emoji+'</span></div>';else if(badgeInfo.url)badgeHtml='<div class="section-badge-wrap"><img class="section-badge-img" src="'+badgeInfo.url+'" title="'+badgeInfo.name+'" onerror="this.style.display=\'none\'"></div>';}
+    var bossImgHtml=section.bossImage?'<img class="section-boss-img" src="'+section.bossImage+'" onerror="this.style.display=\'none\'">':'<div class="section-boss-placeholder">&#127942;</div>';
+    var card='<div class="section-card'+(isCurrent?' current':'')+(isCompleted?' completed':'')+'" id="section-card-'+index+'">';
+    card+='<div class="section-card-header" onclick="toggleSectionCard('+index+')">';
+    card+=bossImgHtml;
+    card+='<div class="section-info"><div class="section-name">'+section.shortName+(isCurrent?' <span class="current-badge">CURRENT</span>':'')+'</div><div class="section-fullname">'+section.fullName+'</div></div>';
+    card+='<div class="section-levelcap">Lv.'+section.levelCap+'</div>';
+    if(badgeHtml)card+=badgeHtml;
+    card+='</div>';
+    card+='<div class="section-card-body'+(isCurrent?' open':'')+'" id="section-body-'+index+'">';
+    var stepNum=1;
+    var wasFriendChoice=twoPlayerSections[section.shortName]?true:false;
+    var friendLabel=' <span style="font-size:9px;color:#f0a500;">(friend\'s choice)</span>';
+    var isIndigoNoNew=(section.shortName==='Indigo Plateau'&&elite4NoNewPokemon);
+    if(index>0){
+      card+='<div class="step-label">Step '+stepNum+': Spin Punishment Wheel</div>';stepNum++;
+      if(sectionPun){card+='<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">Punishment: '+sectionPun.punishment+'</div><div style="color:#ccc;font-size:11px;margin-top:2px;">'+sectionPun.fullText+'</div><div style="font-size:10px;color:#ccc;margin-top:2px;">Until after: '+sectionPun.expiresAfterSection+'</div></div><button class="spin-result-remove" onclick="removeSectionPunishment(\''+esc(section.shortName)+'\',\''+esc(sectionPun.punishment)+'\')">&#x2715;</button></div>';}
+      else{card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-punishment" onclick="initPunishmentWheel(\''+esc(section.shortName)+'\')">Spin Punishment Wheel</button></div>';}
+      if(isCurrent){card+='<button class="spin-btn-extra-pun" onclick="initPunishmentWheel(\''+esc(section.shortName)+'-extra\')">&#127908; Spin extra punishment</button>';}
+    }
+    if(GAME_MODE==='solo'){
+      card+='<div class="step-label">Step '+stepNum+': Spin Exclude Wheel</div>';stepNum++;
+      if(isIndigoNoNew){card+='<div class="elite4-notice">No new Pok\u00e9mon available. Enter with your previous mandated Pok\u00e9mon as your lead.</div>';}
+      else if(excludeResult){card+='<div class="spin-result" style="border-left:4px solid #ff4757;">'+getPokemonSpriteTag(excludeResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Excluded'+(wasFriendChoice?friendLabel:'')+'</div><div class="spin-result-name">'+excludeResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'Exclude\')">&#x2715;</button></div>';}
+      else{card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-exclude" onclick="initJourneyWheel(\''+esc(section.shortName)+'\',\'Exclude\','+index+')">Spin Exclude Wheel</button></div>';}
+      card+='<div class="step-label">Step '+stepNum+': Spin Mandate Wheel</div>';stepNum++;
+      if(!isIndigoNoNew){
+        if(mandateResult){card+='<div class="spin-result" style="border-left:4px solid #2ed573;">'+getPokemonSpriteTag(mandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Mandated'+(wasFriendChoice?friendLabel:'')+'</div><div class="spin-result-name">'+mandateResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'Mandate\')">&#x2715;</button></div>';}
+        else{card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-mandate" onclick="initJourneyWheel(\''+esc(section.shortName)+'\',\'Mandate\','+index+')">Spin Mandate Wheel</button></div>';}
+      }
+    }else{
+      card+='<div class="step-label">Step '+stepNum+': Generate Picks for Your Friend</div>';stepNum++;
+      if(isIndigoNoNew){card+='<div class="elite4-notice">No new Pok\u00e9mon available.</div>';}
+      else if(excludeResult&&mandateResult){
+        card+='<div class="spin-result" style="border-left:4px solid #ff4757;margin-bottom:4px;">'+getPokemonSpriteTag(excludeResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Excluded (friend\'s choice)</div><div class="spin-result-name">'+excludeResult.pokemon+'</div></div><button class="spin-result-remove" onclick="reset2PlayerSection(\''+esc(section.shortName)+'\')">&#x2715;</button></div>';
+        card+='<div class="spin-result" style="border-left:4px solid #2ed573;">'+getPokemonSpriteTag(mandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Mandated (friend\'s choice)</div><div class="spin-result-name">'+mandateResult.pokemon+'</div></div></div>';
+      }else{
+        var picks=twoPlayerPicks[section.shortName]||[];
+        if(picks.length>0)card+=render2PlayerPicks(section.shortName,picks,excludeResult,mandateResult,index);
+        else card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-2player" id="btn-2player-'+index+'" onclick="this.disabled=true;this.innerText=\'Loading\u2026\';init2PlayerSpins(\''+esc(section.shortName)+'\','+index+')">&#127918; Generate 3 Picks for Friend</button></div>';
+      }
+    }
+    var isBrock=(section.shortName==='Brock');
+    if(isBrock){
+      card+='<div class="step-label">Step '+stepNum+': Catch Your Starter Pok\u00e9mon</div>';stepNum++;
+      card+=buildStarterSection(section.shortName,index);
+    }
+    card+='<div class="step-label">Step '+stepNum+': Catch Your Pok\u00e9mon</div>';stepNum++;
+    var routes=encounterData[section.shortName]||[];
+    var catchRoutes=isBrock?routes.filter(function(r){return r.name!=="Oak's Lab";}):routes;
+    if(catchRoutes.length>0){
+      card+='<div class="encounter-section" id="enc-'+index+'">';
+      catchRoutes.forEach(function(route){
+        var routeId='route-'+route.name.replace(/\s+/g,'-').replace(/'/g,'');
+        var isRouteDone=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].route===routeId){isRouteDone=myTeam[i];break;}}
+        card+='<div class="route-row'+(isRouteDone?' completed':'')+'" id="'+routeId+'"><div class="route-label">'+route.name+'</div><div class="pkmn-grid">';
+        route.pokemon.forEach(function(pkmnName){
+          var isCaught=false;for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===pkmnName&&myTeam[i].route===routeId){isCaught=true;break;}}
+          var isUnavail=isPokemonUnavailable(pkmnName)&&!isCaught;
+          var mStatus=getPokemonMandateStatus(pkmnName);
+          var cc='',cs='';
+          if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(isRouteDone||isUnavail)cc='locked';
+          if(mStatus==='mandate')cs='outline:2px solid #2ed573;outline-offset:1px;';
+          card+='<div class="pkmn-card '+cc+'" style="'+cs+'" data-name="'+pkmnName+'" data-route="'+routeId+'" onclick="handleCatch(this.dataset.name,this.dataset.route)">'+getPokemonSpriteTag(pkmnName,'loading="lazy"','pokemon-static',section.shortName)+'<br>'+pkmnName+'</div>';
+        });
+        card+='</div></div>';
+      });
+      card+='</div>';
+    }else card+='<div style="color:#555;font-size:11px;font-style:italic;padding:4px 0;">No catchable Pok\u00e9mon in this section.</div>';
+    var isLastSection=(index===sectionsData.length-1);
+    if(!isLastSection||section.shortName==='Post-game'){
+      card+='<div class="step-label">Step '+stepNum+': Challenge the Boss</div>';
+      card+=buildBossTeamHtml(section.shortName);
+      card+=buildBossChallengeHtml(section.shortName,index);
+    }
+    card+='</div></div>';
+    allCardsHtml+=card;
+  });
+  container.innerHTML=allCardsHtml;
+}
+
+// ============================================================
+// STARTER SECTION
+// ============================================================
+function buildStarterSection(sectionName,sectionIndex){
+  var routeId='route-oaks-lab';
+  var caughtStarter=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].route===routeId){caughtStarter=myTeam[i];break;}}
+  var routes=encounterData[sectionName]||[];
+  var oaksRoute=null;for(var r=0;r<routes.length;r++){if(routes[r].name==="Oak's Lab"){oaksRoute=routes[r];break;}}
+  var starterPokemon=oaksRoute?oaksRoute.pokemon:STARTERS;
+  var html='<div class="starter-section"><div class="starter-section-label">&#127981; Oak\'s Lab</div><div class="pkmn-grid">';
+  starterPokemon.forEach(function(pkmnName){
+    var isCaught=(caughtStarter&&caughtStarter.name===pkmnName);
+    var isLocked=(caughtStarter&&!isCaught);
+    var mStatus=getPokemonMandateStatus(pkmnName);
+    var cc='',cs='';
+    if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(isLocked)cc='locked';
+    if(mStatus==='mandate')cs='outline:2px solid #2ed573;outline-offset:1px;';
+    html+='<div class="pkmn-card '+cc+'" style="'+cs+'" data-name="'+pkmnName+'" data-route="'+routeId+'" onclick="handleCatch(this.dataset.name,this.dataset.route)">'+getPokemonSpriteTag(pkmnName,'','pokemon-static',sectionName)+'<br>'+pkmnName+'</div>';
+  });
+  html+='</div></div>';
+  return html;
+}
+
+// ============================================================
+// 2-PLAYER PICKS
+// ============================================================
+function render2PlayerPicks(sectionName,picks,excludeResult,mandateResult,sectionIndex){
+  var html='<div class="picks-container"><div class="picks-row">';
+  picks.forEach(function(pick,idx){
+    var isMand=mandateResult&&mandateResult.pokemon===pick.name;
+    var isExcl=excludeResult&&excludeResult.pokemon===pick.name;
+    html+='<div class="pick-card'+(isMand?' pick-mandated':'')+(isExcl?' pick-excluded':'')+'"><div class="pick-card-label">Option '+(idx+1)+'</div>'+getPokemonSpriteTag(pick.name,'style="width:56px;height:56px;"','pokemon-wheel',sectionName)+'<div class="pick-card-name">'+pick.name+'</div>';
+    if(isMand)html+='<div class="pick-chosen-label pick-chosen-mandate">&#x2713; Mandated</div>';
+    else if(isExcl)html+='<div class="pick-chosen-label pick-chosen-exclude">&#x2717; Excluded</div>';
+    else{html+='<div class="pick-action-row">';if(!mandateResult)html+='<button class="pick-mandate-btn" onclick="set2PlayerChoice(\''+esc(sectionName)+'\',\''+esc(pick.name)+'\',\'Mandate\')">&#x2713; Mandate</button>';if(!excludeResult)html+='<button class="pick-exclude-btn" onclick="set2PlayerChoice(\''+esc(sectionName)+'\',\''+esc(pick.name)+'\',\'Exclude\')">&#x2717; Exclude</button>';html+='</div>';}
+    html+='</div>';
+  });
+  html+='</div><div class="picks-share-row">';
+  var picksUrl=window.location.origin+'/picks?trainer='+encodeURIComponent(trainerName)+'&section='+encodeURIComponent(sectionName);
+  html+='<button class="share-btn" data-url="'+picksUrl.replace(/"/g,'&quot;')+'" data-copied="copied-'+sectionIndex+'" onclick="copyShareLinkFromBtn(this)">&#x1F517; Copy share link for friend</button><span class="share-copied" id="copied-'+sectionIndex+'">Copied!</span>';
+  if(!excludeResult||!mandateResult)html+='<button class="picks-reset-btn" onclick="reset2PlayerSection(\''+esc(sectionName)+'\')">&#x21BA; Re-spin</button>';
+  html+='<button class="picks-reset-btn" style="border-color:#2ed573;color:#2ed573;" onclick="refreshJourneyFromServer()">&#x21BA; Refresh (check friend\'s choices)</button>';
+  html+='</div></div>';
+  return html;
+}
+function copyShareLinkFromBtn(btn){
+  var url=btn.getAttribute('data-url'),copiedId=btn.getAttribute('data-copied');if(!url)return;
+  function showCopied(){var el=document.getElementById(copiedId);if(el){el.style.display='inline';setTimeout(function(){el.style.display='none';},2000);}}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(showCopied).catch(function(){fallbackCopy(url,showCopied);});
+  else fallbackCopy(url,showCopied);
+}
+function set2PlayerChoice(sectionName,pkmnName,spinType){
+  twoPlayerSections[sectionName]=true;
+  journeyResults.push({section:sectionName,spinType:spinType,pokemon:pkmnName,version:GAME_VERSION});
+  apiPost('saveJourneyResult',{trainerName:trainerName,sectionName:sectionName,spinType:spinType,pokemon:pkmnName,version:GAME_VERSION},function(){renderSections();},function(){renderSections();});
+}
+function reset2PlayerSection(sectionName){
+  delete twoPlayerSections[sectionName];
+  journeyResults=journeyResults.filter(function(r){return!(r.section===sectionName&&(r.spinType==='Pick1'||r.spinType==='Pick2'||r.spinType==='Pick3'||r.spinType==='Mandate'||r.spinType==='Exclude'));});
+  delete twoPlayerPicks[sectionName];
+  apiPost('deleteJourneyResult',{trainerName:trainerName,sectionName:sectionName,spinType:'Exclude'},function(){
+    apiPost('deleteJourneyResult',{trainerName:trainerName,sectionName:sectionName,spinType:'Mandate'},function(){
+      apiPost('delete2PlayerPicks',{trainerName:trainerName,sectionName:sectionName},function(){renderSections();},function(){renderSections();});
+    },function(){});
+  },function(){});
+}
+
+// ============================================================
+// CATCH HANDLING
+// ============================================================
+function handleCatch(pkmnName,routeId){
+  if(routeId==='route-oaks-lab'){
+    var cs=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].route===routeId){cs=myTeam[i];break;}}
+    if(cs&&cs.name===pkmnName){myTeam=myTeam.filter(function(p){return p.route!==routeId;});renderTeam();refreshAllEncounterCards();renderSections();apiPost('recordCatch',{trainerName:trainerName,pkmnName:'__UNCATCH__',routeId:routeId,version:GAME_VERSION},function(){},function(){});return;}
+    if(cs)return;
+    myTeam.push({name:pkmnName,route:routeId,fainted:false});renderTeam();refreshAllEncounterCards();renderSections();apiPost('recordCatch',{trainerName:trainerName,pkmnName:pkmnName,routeId:routeId,version:GAME_VERSION},function(){},function(){});return;
+  }
+  var routeRow=document.getElementById(routeId);if(!routeRow)return;
+  var ac=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].route===routeId){ac=myTeam[i];break;}}
+  if(ac&&ac.name===pkmnName){
+    myTeam=myTeam.filter(function(p){return p.route!==routeId;});
+    routeRow.querySelectorAll('.pkmn-card').forEach(function(c){c.classList.remove('selected','locked');});
+    routeRow.classList.remove('completed');
+    refreshAllEncounterCards();renderTeam();renderSections();
+    apiPost('recordCatch',{trainerName:trainerName,pkmnName:'__UNCATCH__',routeId:routeId,version:GAME_VERSION},function(){},function(){});return;
+  }
+  if(ac)return;
+  myTeam.push({name:pkmnName,route:routeId,fainted:false});
+  routeRow.querySelectorAll('.pkmn-card').forEach(function(c){if(c.getAttribute('data-name')===pkmnName)c.classList.add('selected');else c.classList.add('locked');});
+  routeRow.classList.add('completed');
+  refreshAllEncounterCards();renderTeam();renderSections();
+  apiPost('recordCatch',{trainerName:trainerName,pkmnName:pkmnName,routeId:routeId,version:GAME_VERSION},function(){},function(){});
+}
+function refreshAllEncounterCards(){
+  document.querySelectorAll('.pkmn-card:not(.selected)').forEach(function(card){
+    var rr=document.getElementById(card.dataset.route);if(rr&&rr.classList.contains('completed'))return;
+    if(isPokemonUnavailable(card.dataset.name))card.classList.add('locked');else card.classList.remove('locked');
+  });
+}
+function toggleSectionCard(index){document.getElementById('section-body-'+index).classList.toggle('open');}
+function advanceSection(index){
+  currentSectionIndex=Math.min(index+1,sectionsData.length-1);
+  renderPunishmentBanner();renderSections();
+  setTimeout(function(){var el=document.getElementById('section-card-'+currentSectionIndex);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},100);
+}
+function removeSectionPunishment(sectionName,punishmentName){
+  punishments=punishments.filter(function(p){return!(p.sectionSpun===sectionName&&p.punishment===punishmentName);});
+  apiPost('deletePunishmentResult',{trainerName:trainerName,punishment:punishmentName,sectionSpun:sectionName},function(){renderAll();},function(){renderAll();});
+}
+
+// ============================================================
+// 2-PLAYER SPIN SEQUENCE
+// ============================================================
+function init2PlayerSpins(sectionName,sectionIndex){
+  if(!trainerName){openTrainerModal('new');return;}
+  twoPlayerSectionName=sectionName;twoPlayerWinners=[];twoPlayerSpinCount=0;
+  var apiAction=(sectionName==='Indigo Plateau')?'getElite4WheelData':'getJourneyWheelData';
+  var apiParams=(sectionName==='Indigo Plateau')
+    ?{version:GAME_VERSION,trainerName:trainerName}
+    :{sectionName:sectionName,spinType:'Mandate',version:GAME_VERSION,trainerName:trainerName};
+  apiGet(apiAction,apiParams,function(res){
+    if(wheelCancelled)return;
+    if(res&&res.noNewPokemon){elite4NoNewPokemon=true;renderSections();return;}
+    if(!res||res.error||!res.wheelData||res.wheelData.length===0){alert("No Pok\u00e9mon available for this section.");return;}
+    twoPlayerFullPool=res.wheelData.slice();twoPlayerRemainingPool=res.wheelData.slice();
+    twoPlayerTotalSpins=Math.min(3,twoPlayerFullPool.length);start2PlayerSpin();
+  },function(err){alert("Error: "+err.message);});
+}
+function start2PlayerSpin(){
+  if(wheelCancelled||twoPlayerSpinCount>=twoPlayerTotalSpins||twoPlayerRemainingPool.length===0){
+    document.getElementById('wheel-modal').classList.remove('active');
+    document.getElementById('wheel-status-label').innerText='';
+    renderSections();return;
+  }
+  wheelCancelled=false;wheelSpinComplete=false;
+  document.getElementById('wheel-modal').classList.add('active');
+  document.getElementById('wheel-status-label').innerText='Pick '+(twoPlayerSpinCount+1)+' of '+twoPlayerTotalSpins;
+  document.getElementById('wheel-loading').style.display='none';
+  document.getElementById('canvas-container').style.visibility='visible';
+  document.getElementById('winner-overlay').classList.remove('show');
+  document.getElementById('winner-text').innerText='';
+  document.getElementById('winner-overlay').style.background='#f0a500';
+  document.getElementById('winner-overlay').style.color='#000';
+  document.getElementById('punishment-rounds').innerText='';
+  canvas=document.getElementById('canvas');ctx=canvas.getContext('2d');
+  wheelImages={};isSpinning=false;
+  wheelData=twoPlayerRemainingPool.slice();wheelSectionName=twoPlayerSectionName;
+  wheelSize=wheelData.length;ang=Math.random()*Math.PI*2;drawWheel();
+  wheelData.forEach(function(item){
+    var img=new Image();
+    img.onload=function(){if(!wheelCancelled){wheelImages[item.name]=img;drawWheel();}};
+    img.src='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(item.name)+'.png';
+  });
+  setTimeout(function(){if(!isSpinning&&!wheelCancelled)spin2Player();},1000);
+}
+function spin2Player(){
+  if(isSpinning||wheelCancelled)return;isSpinning=true;var speed=Math.random()*0.1+0.45;
+  var animate=function(){
+    if(wheelCancelled){isSpinning=false;return;}
+    if(speed>0.001){ang+=speed;speed*=0.988;drawWheel();animationFrameId=requestAnimationFrame(animate);}
+    else{isSpinning=false;animationFrameId=null;if(!wheelCancelled)finish2PlayerSpin();}
+  };
+  animationFrameId=requestAnimationFrame(animate);
+}
+function finish2PlayerSpin(){
+  wheelSpinComplete=true;
+  var arc=(Math.PI*2)/wheelSize;var needle=Math.PI*3/2;
+  var relAng=(needle-(ang%(Math.PI*2)))%(Math.PI*2);if(relAng<0)relAng+=Math.PI*2;
+  var winIdx=Math.floor(relAng/arc)%wheelSize;var winner=wheelData[winIdx];
+  var pickNumber=twoPlayerSpinCount+1;var spinType='Pick'+pickNumber;
+  document.getElementById('punishment-rounds').innerText='Pick '+pickNumber+':';
+  document.getElementById('winner-text').innerHTML=winner.name+savingDotsHtml(false);
+  document.getElementById('winner-img').src='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(winner.name)+'.png';
+  document.getElementById('winner-overlay').classList.add('show');
+  fireConfetti({particleCount:100,spread:60,origin:{y:0.6}});
+  twoPlayerWinners.push(winner.name);
+  journeyResults.push({section:twoPlayerSectionName,spinType:spinType,pokemon:winner.name,version:GAME_VERSION});
+  if(!twoPlayerPicks[twoPlayerSectionName])twoPlayerPicks[twoPlayerSectionName]=[];
+  twoPlayerPicks[twoPlayerSectionName].push({name:winner.name,type:winner.type||'normal'});
+  twoPlayerSections[twoPlayerSectionName]=true;
+  twoPlayerRemainingPool=twoPlayerRemainingPool.filter(function(item){return item.name!==winner.name;});
+  twoPlayerSpinCount++;
+  apiPost('saveJourneyResult',{trainerName:trainerName,sectionName:twoPlayerSectionName,spinType:spinType,pokemon:winner.name,version:GAME_VERSION},function(){
+    if(wheelCancelled)return;
+    setTimeout(function(){
+      if(wheelCancelled)return;
+      document.getElementById('winner-overlay').classList.remove('show');
+      wheelSpinComplete=false;
+      setTimeout(function(){if(!wheelCancelled)start2PlayerSpin();},300);
+    },1500);
+  },function(){
+    setTimeout(function(){
+      document.getElementById('winner-overlay').classList.remove('show');
+      wheelSpinComplete=false;
+      setTimeout(function(){if(!wheelCancelled)start2PlayerSpin();},300);
+    },1500);
+  });
+}
+
+// ============================================================
+// SOLO JOURNEY WHEEL
+// ============================================================
+function initJourneyWheel(sectionName,spinType,sectionIndex){
+  if(!trainerName){openTrainerModal('new');return;}
+  isPunishmentWheel=false;wheelCancelled=false;
+  var modal=document.getElementById('wheel-modal');wheelSpinComplete=false;modal.classList.add('active');
+  document.getElementById('wheel-loading').style.display='block';
+  document.getElementById('wheel-status-label').innerText='';
+  document.getElementById('canvas-container').style.visibility='hidden';
+  var apiAction=(sectionName==='Indigo Plateau')?'getElite4WheelData':'getJourneyWheelData';
+  var apiParams=(sectionName==='Indigo Plateau')
+    ?{version:GAME_VERSION,trainerName:trainerName}
+    :{sectionName:sectionName,spinType:spinType,version:GAME_VERSION,trainerName:trainerName};
+  apiGet(apiAction,apiParams,function(res){
+    if(wheelCancelled)return;
+    if(res&&res.noNewPokemon){modal.classList.remove('active');elite4NoNewPokemon=true;renderSections();return;}
+    if(!res||res.error){alert(res?res.error:"Failed to load wheel data");modal.classList.remove('active');return;}
+    wheelData=res.wheelData;wheelCurrentGame=res.currentGame;wheelTargetRow=res.targetRow;
+    wheelSectionName=sectionName;wheelSpinType=spinType;
+    document.getElementById('wheel-loading').style.display='none';
+    document.getElementById('canvas-container').style.visibility='visible';
+    startWheelProcess(false);
+  },function(err){alert("Wheel error: "+err.message);modal.classList.remove('active');});
+}
+
+// ============================================================
+// PUNISHMENT WHEEL
+// ============================================================
+function initPunishmentWheel(sectionName){
+  if(!trainerName){openTrainerModal('new');return;}
+  isPunishmentWheel=true;punishmentSpinIsForFainted=false;wheelCancelled=false;
+  punishmentSectionName=sectionName;
+  var modal=document.getElementById('wheel-modal');wheelSpinComplete=false;modal.classList.add('active');
+  document.getElementById('wheel-loading').style.display='block';
+  document.getElementById('wheel-status-label').innerText='';
+  document.getElementById('canvas-container').style.visibility='hidden';
+  apiGet('getPunishmentData',{trainerName:trainerName},function(res){
+    if(wheelCancelled)return;
+    if(!res||res.error){alert("Failed to load punishment data");modal.classList.remove('active');return;}
+    wheelData=Array.isArray(res)?res:[];
+    document.getElementById('wheel-loading').style.display='none';
+    document.getElementById('canvas-container').style.visibility='visible';
+    startWheelProcess(true);
+  },function(err){alert("Wheel error: "+err.message);modal.classList.remove('active');});
+}
+function initFaintedPunishmentWheelForPkmn(pkmnName,routeId){
+  var pk=pkmnName+'|'+routeId;faintedPunishmentSpun[pk]=true;punishmentSpinIsForFainted=true;renderTeam();
+  if(!trainerName){openTrainerModal('new');return;}
+  isPunishmentWheel=true;wheelCancelled=false;
+  punishmentSectionName=sectionsData[currentSectionIndex]?sectionsData[currentSectionIndex].shortName:"Unknown";
+  var modal=document.getElementById('wheel-modal');wheelSpinComplete=false;modal.classList.add('active');
+  document.getElementById('wheel-loading').style.display='block';
+  document.getElementById('wheel-status-label').innerText='';
+  document.getElementById('canvas-container').style.visibility='hidden';
+  apiGet('getPunishmentData',{trainerName:trainerName},function(res){
+    if(wheelCancelled){faintedPunishmentSpun[pk]=false;renderTeam();return;}
+    if(!res||res.error){alert("Failed to load punishment data");modal.classList.remove('active');return;}
+    wheelData=Array.isArray(res)?res:[];
+    document.getElementById('wheel-loading').style.display='none';
+    document.getElementById('canvas-container').style.visibility='visible';
+    startWheelProcess(true);
+  },function(err){alert("Wheel error: "+err.message);modal.classList.remove('active');});
+}
+
+// ============================================================
+// WHEEL ENGINE
+// ============================================================
+function startWheelProcess(isPunishment){
+  canvas=document.getElementById('canvas');ctx=canvas.getContext('2d');
+  wheelImages={};isSpinning=false;
+  if(!wheelData||wheelData.length===0){alert("No data available.");document.getElementById('wheel-modal').classList.remove('active');return;}
+  wheelSize=wheelData.length;ang=Math.random()*Math.PI*2;
+  if(isPunishment)drawPunishmentWheel();else drawWheel();
+  loadImagesAndSpin(isPunishment);
+}
+function loadImagesAndSpin(isPunishment){
+  wheelData.forEach(function(item){
+    var imgUrl=isPunishment?(item.image||''):('https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(item.name)+'.png');
+    if(!imgUrl)return;
+    var img=new Image();
+    img.onload=function(){if(wheelCancelled)return;wheelImages[item.name]=img;if(isPunishment)drawPunishmentWheel();else drawWheel();};
+    img.onerror=function(){
+      if(!isPunishment){
+        var fb=new Image();
+        fb.onload=function(){if(!wheelCancelled){wheelImages[item.name]=fb;drawWheel();}};
+        fb.src='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(item.name)+'.png';
+      }
+    };
+    img.src=imgUrl;
+  });
+  setTimeout(function(){if(!isSpinning&&!wheelCancelled)spin(isPunishment);},1000);
+}
+function drawWheel(){
+  if(!wheelData||!ctx)return;
+  var w=canvas.width,center=w/2,radius=w/2,multiplier=Math.max(1,1.5-(wheelSize/40));
+  ctx.clearRect(0,0,w,w);var curAng=ang;
+  wheelData.forEach(function(item){
+    var arc=(Math.PI*2)/wheelSize;
+    ctx.beginPath();ctx.moveTo(center,center);ctx.arc(center,center,radius,curAng,curAng+arc);
+    var grad=ctx.createRadialGradient(center,center,0,center,center,radius);
+    var baseColor=typeColors[item.type]||'#A8A77A';
+    grad.addColorStop(0,'#1a1a1a');grad.addColorStop(0.7,baseColor);grad.addColorStop(1,baseColor);
+    ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle="rgba(0,0,0,0.2)";ctx.lineWidth=1;ctx.stroke();
+    var midAng=curAng+(arc/2);var textDist=radius*(0.55+(multiplier*0.02));
+    ctx.save();ctx.translate(center+Math.cos(midAng)*textDist,center+Math.sin(midAng)*textDist);
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    var fontSize=Math.max(9,Math.round(11*multiplier));
+    ctx.font='bold '+fontSize+'px Arial';ctx.shadowColor="black";ctx.shadowBlur=4;
+    ctx.lineWidth=3;ctx.strokeText(item.name,0,0);ctx.fillStyle="white";ctx.fillText(item.name,0,0);ctx.restore();
+    var img=wheelImages[item.name];
+    if(img&&img.complete&&img.naturalWidth!==0){
+      var iSize=(radius*0.18)*multiplier;
+      ctx.drawImage(img,center+Math.cos(midAng)*(radius*0.82)-iSize/2,center+Math.sin(midAng)*(radius*0.82)-iSize/2,iSize,iSize);
+    }
+    curAng+=arc;
+  });
+}
+function drawPunishmentWheel(){
+  if(!wheelData||!ctx)return;
+  var w=canvas.width,center=w/2,radius=w/2;ctx.clearRect(0,0,w,w);
+  var totalWt=wheelData.reduce(function(s,i){return s+(4-i.weight);},0);var curAng=ang;
+  wheelData.forEach(function(item,idx){
+    var sliceWt=4-item.weight;var arc=(Math.PI*2)*(sliceWt/totalWt);
+    ctx.beginPath();ctx.moveTo(center,center);ctx.arc(center,center,radius,curAng,curAng+arc);
+    var grad=ctx.createRadialGradient(center,center,0,center,center,radius);
+    var bc=(idx%2===0)?'#4b0082':'#3a3a3a';
+    grad.addColorStop(0,'#1a1a1a');grad.addColorStop(0.6,bc);grad.addColorStop(1,bc);
+    ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle="rgba(0,0,0,0.3)";ctx.lineWidth=1;ctx.stroke();
+    var midAng=curAng+(arc/2);
+    ctx.save();ctx.translate(center+Math.cos(midAng)*(radius*0.56),center+Math.sin(midAng)*(radius*0.56));
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.shadowColor="black";ctx.shadowBlur=6;ctx.lineWidth=3;
+    var words=item.name.split(' '),lines=[],cl='';
+    words.forEach(function(word){var test=cl?cl+' '+word:word;if(test.length>12&&cl){lines.push(cl);cl=word;}else cl=test;});
+    if(cl)lines.push(cl);
+    var lh=13,startY=-((lines.length*lh)/2)+(lh/2);ctx.font='bold 12px Arial';
+    lines.forEach(function(line,li){var y=startY+(li*lh);ctx.strokeStyle='black';ctx.strokeText(line,0,y);ctx.fillStyle="white";ctx.fillText(line,0,y);});
+    var dc={1:"#2ed573",2:"#ffa500",3:"#ff4757"};
+    ctx.fillStyle=dc[item.weight]||"white";ctx.font='bold 10px Arial';ctx.shadowBlur=0;
+    ctx.fillText('x'+item.weight,0,startY+(lines.length*lh)+2);ctx.restore();
+    var img=wheelImages[item.name];
+    if(img&&img.complete&&img.naturalWidth!==0){
+      var iSize=radius*0.13;
+      ctx.drawImage(img,center+Math.cos(midAng)*(radius*0.85)-iSize/2,center+Math.sin(midAng)*(radius*0.85)-iSize/2,iSize,iSize);
+    }
+    curAng+=arc;
+  });
+}
+function spin(isPunishment){
+  if(isSpinning||wheelCancelled)return;isSpinning=true;var speed=Math.random()*0.1+0.45;
+  var animate=function(){
+    if(wheelCancelled){isSpinning=false;return;}
+    if(speed>0.001){ang+=speed;speed*=0.990;if(isPunishment)drawPunishmentWheel();else drawWheel();animationFrameId=requestAnimationFrame(animate);}
+    else{isSpinning=false;animationFrameId=null;if(!wheelCancelled){if(isPunishment)finishPunishmentSpin();else finishSpin();}}
+  };
+  animationFrameId=requestAnimationFrame(animate);
+}
+function finishSpin(){
+  if(wheelCancelled)return;wheelSpinComplete=true;
+  var arc=(Math.PI*2)/wheelSize;var needle=(Math.PI*3/2);
+  var relAng=(needle-(ang%(Math.PI*2)))%(Math.PI*2);if(relAng<0)relAng+=Math.PI*2;
+  var winIdx=Math.floor(relAng/arc)%wheelSize;var winner=wheelData[winIdx];
+  var isExclude=(wheelSpinType==='Exclude');
+  document.getElementById('punishment-rounds').innerText=isExclude?'Excluded:':'Mandated:';
+  document.getElementById('winner-text').innerHTML=winner.name+savingDotsHtml(!isExclude);
+  var hgUrl='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(winner.name)+'.png';
+  document.getElementById('winner-img').src=winner.image||hgUrl;
+  var overlay=document.getElementById('winner-overlay');
+  if(isExclude){overlay.style.background='#ff4757';overlay.style.color='#fff';}
+  else{overlay.style.background='#2ed573';overlay.style.color='#000';fireConfetti({particleCount:150,spread:70,origin:{y:0.6}});}
+  overlay.classList.add('show');
+  apiPost('saveJourneyResult',{trainerName:trainerName,sectionName:wheelSectionName,spinType:wheelSpinType,pokemon:winner.name,version:GAME_VERSION},function(){
+    if(wheelCancelled)return;
+    journeyResults.push({section:wheelSectionName,spinType:wheelSpinType,pokemon:winner.name,version:GAME_VERSION});
+    setTimeout(function(){
+      if(wheelCancelled)return;
+      overlay.classList.remove('show');overlay.style.background='#2ed573';overlay.style.color='#000';
+      document.getElementById('winner-text').innerText='';
+      document.getElementById('wheel-modal').classList.remove('active');
+      wheelSpinComplete=false;isPunishmentWheel=false;renderSections();
+    },2500);
+  },function(){});
+}
+function finishPunishmentSpin(){
+  if(wheelCancelled)return;wheelSpinComplete=true;
+  var totalWt=wheelData.reduce(function(s,i){return s+(4-i.weight);},0);
+  var needle=(Math.PI*3/2);var relAng=(needle-(ang%(Math.PI*2)))%(Math.PI*2);if(relAng<0)relAng+=Math.PI*2;
+  var cumArc=0,winIdx=0;
+  for(var i=0;i<wheelData.length;i++){var arc=(Math.PI*2)*((4-wheelData[i].weight)/totalWt);if(relAng>=cumArc&&relAng<cumArc+arc){winIdx=i;break;}cumArc+=arc;}
+  var winner=wheelData[winIdx];var duration=winner.weight;
+  var baseSectionName=punishmentSectionName.replace(/-extra.*/,'');
+  var currentIdx=0;for(var i=0;i<sectionsData.length;i++){if(sectionsData[i].shortName===baseSectionName){currentIdx=i;break;}}
+  var expiryIdx=Math.min(currentIdx+duration-1,sectionsData.length-1);
+  var expiresAfterSection=sectionsData[expiryIdx]?sectionsData[expiryIdx].shortName:sectionsData[sectionsData.length-1].shortName;
+  document.getElementById('punishment-rounds').innerText=duration+' section'+(duration>1?'s':'');
+  document.getElementById('winner-img').src=winner.image||'';
+  var overlay=document.getElementById('winner-overlay');overlay.style.background='#2a0050';overlay.style.color='white';
+  document.getElementById('winner-text').innerHTML='<div style="font-size:16px;font-weight:bold;color:#cc88ff;">'+winner.name+'</div><div style="font-size:12px;margin-top:6px;color:#ddd;">'+(winner.fullText||'')+'</div><div style="font-size:11px;margin-top:6px;color:#bbb;">Active until after: '+expiresAfterSection+'</div>'+savingDotsHtml(true);
+  overlay.classList.add('show');
+  fireConfetti({particleCount:80,spread:60,colors:['#4b0082','#9b59b6','#cc88ff'],origin:{y:0.6}});
+  var storeSectionName=punishmentSpinIsForFainted?punishmentSectionName+'-fainted-'+Date.now():punishmentSectionName;
+  apiPost('savePunishmentResult',{trainerName:trainerName,punishment:winner.name,fullText:winner.fullText||'',duration:duration,sectionSpun:storeSectionName,expiresAfterSection:expiresAfterSection},function(){
+    if(wheelCancelled)return;
+    punishments.push({punishment:winner.name,fullText:winner.fullText||'',duration:duration,sectionSpun:storeSectionName,expiresAfterSection:expiresAfterSection});
+    setTimeout(function(){
+      if(wheelCancelled)return;
+      overlay.classList.remove('show');overlay.style.background='#2ed573';overlay.style.color='#000';
+      document.getElementById('winner-text').innerText='';
+      document.getElementById('wheel-modal').classList.remove('active');
+      wheelSpinComplete=false;isPunishmentWheel=false;punishmentSpinIsForFainted=false;renderAll();
+    },2500);
+  },function(){});
+}
+
+function refreshJourneyFromServer(){
+  apiPost('loadTrainer',{trainerName:trainerName,pin:'__skip_pin__'},function(res){
+    if(res&&!res.error){
+      journeyResults=res.journeyResults||[];
+      myTeam=res.catches||[];
+      punishments=res.punishments||[];
+      myFriends=res.friends||[];
+      myPendingRequests=res.pendingRequests||[];
+      updateFriendsBtnBadge();
+      restoreTwoPlayerPicksFromResults();
+      renderAll();
+    }
+  },function(){renderSections();});
+}
+
+startTips();
+</script>
+</body>
+</html>
