@@ -1,4 +1,11 @@
 {
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "functions": {
+    "api/handler.py": {
+      "runtime": "python3.12"
+    }
+  },
   "routes": [
     { "src": "/api", "dest": "/api/handler.py" },
     { "src": "/friend", "dest": "/api/handler.py" },
