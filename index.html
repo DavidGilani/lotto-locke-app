@@ -258,12 +258,17 @@
 @media (max-width: 599px) {
       #canvas-container { width: 90vw !important; height: 90vw !important; max-width: 90vw !important; max-height: 90vw !important; }
       .boss-slots-grid { gap: 4px; }
-      .boss-slot { width: 60px; }
-      .pkmn-card { width: 56px; }
-      .pkmn-card img { width: 42px; height: 42px; }
-      .route-label { width: 70px; min-width: 70px; font-size: 9px; }
+      .boss-slot { width: 64px; }
+      .pkmn-card { width: 28vw; max-width: 90px; font-size: 10px; }
+      .pkmn-card img { width: 22vw; height: 22vw; max-width: 70px; max-height: 70px; }
+      .route-label { width: 22vw; min-width: 60px; max-width: 90px; font-size: 9px; }
+      .pkmn-grid { padding: 4px; gap: 3px; }
       #team-mandatory-box { width: 100% !important; }
       #team-content { flex-wrap: wrap !important; }
+      .team-member { width: 28vw; max-width: 110px; }
+      .team-member img { width: 22vw; height: 22vw; max-width: 70px; max-height: 70px; }
+      .section-card-header { padding: 10px 10px; gap: 8px; }
+      #main-view { padding: 8px 10px; }
     }
 </style>
 </head>
@@ -545,6 +550,7 @@ var bossBattleState={};
 var bossCache={};
 var myFriends=[];
 var myPendingRequests=[];
+var myNewAcceptances=[];
 var pendingRequestsViewed=false;
 var sentRequests={};
 var friendDisplayNames={};
@@ -577,7 +583,7 @@ function resetState(){
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];
   twoPlayerWinners=[];twoPlayerSpinCount=0;GAME_MODE='solo';pendingTradeData=null;
   bossBattleState={};bossCache={};
-  myFriends=[];myPendingRequests=[];pendingRequestsViewed=false;sentRequests={};friendDisplayNames={};
+  myFriends=[];myPendingRequests=[];myNewAcceptances=[];pendingRequestsViewed=false;sentRequests={};friendDisplayNames={};
   var banner=document.getElementById('journey-punishment-banner');if(banner)banner.innerHTML='';
 }
 
@@ -772,7 +778,7 @@ function buildInAppFriendViewHtml(data){
 // FRIENDS MODAL
 // ============================================================
 function openFriendsModal(){
-  pendingRequestsViewed=true;updateFriendsBtnBadge();
+  pendingRequestsViewed=true;myNewAcceptances=[];updateFriendsBtnBadge();
   document.getElementById('friends-error').innerText='';
   document.getElementById('friends-search-input').value='';
   document.getElementById('friends-search-results').innerHTML='';
@@ -782,14 +788,22 @@ function openFriendsModal(){
 function closeFriendsModal(){document.getElementById('friends-modal').classList.remove('active');}
 function renderFriendsPending(){
   var el=document.getElementById('friends-pending-section');
-  if(myPendingRequests.length===0){el.innerHTML='';return;}
-  var html='<div class="friends-section-label">&#128276; Pending Requests</div>';
-  myPendingRequests.forEach(function(req){
-    html+='<div class="friend-row"><div class="friend-name">'+req.from+'</div>';
-    html+='<button class="friend-btn friend-btn-accept" onclick="acceptRequest(\''+esc(req.from)+'\')">Accept</button>';
-    html+='<button class="friend-btn friend-btn-decline" style="margin-left:4px;" onclick="declineRequest(\''+esc(req.from)+'\')">Decline</button>';
-    html+='</div>';
-  });
+  var html='';
+  if(myNewAcceptances&&myNewAcceptances.length>0){
+    html+='<div class="friends-section-label">&#x2713; Accepted Your Request</div>';
+    myNewAcceptances.forEach(function(f){
+      html+='<div class="friend-row"><div class="friend-name">'+(friendDisplayNames[f]||f)+'</div><span style="color:#2ed573;font-size:11px;">Now friends!</span></div>';
+    });
+  }
+  if(myPendingRequests.length>0){
+    html+='<div class="friends-section-label">&#128276; Pending Requests</div>';
+    myPendingRequests.forEach(function(req){
+      html+='<div class="friend-row"><div class="friend-name">'+(friendDisplayNames[req.from]||req.from)+'</div>';
+      html+='<button class="friend-btn friend-btn-accept" onclick="acceptRequest(\''+esc(req.from)+'\')">Accept</button>';
+      html+='<button class="friend-btn friend-btn-decline" style="margin-left:4px;" onclick="declineRequest(\''+esc(req.from)+'\')">Decline</button>';
+      html+='</div>';
+    });
+  }
   el.innerHTML=html;
 }
 function renderFriendsList(){
@@ -863,7 +877,7 @@ function viewFriendInApp(friendTrainer){
 }
 function updateFriendsBtnBadge(){
   var btn=document.getElementById('friends-btn');if(!btn)return;
-  var count=myPendingRequests?myPendingRequests.length:0;
+  var count=(myPendingRequests?myPendingRequests.length:0)+(myNewAcceptances?myNewAcceptances.length:0);
   if(count>0&&!pendingRequestsViewed){btn.innerHTML='&#128101; ('+count+')';btn.style.borderColor='#f0a500';btn.style.color='#f0a500';}
   else{btn.innerHTML='&#128101;';btn.style.borderColor='';btn.style.color='';}
 }
@@ -970,12 +984,14 @@ function confirmTrainer(){
       GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';
       journeyResults=res.journeyResults||[];myTeam=res.catches||[];punishments=res.punishments||[];
       myFriends=res.friends||[];myPendingRequests=res.pendingRequests||[];
-      if(res.newAcceptances&&res.newAcceptances.length>0){
-        res.newAcceptances.forEach(function(f){friendDisplayNames[f]=f;});
+      var dnMap=res.friendDisplayNames||{};
+      Object.keys(dnMap).forEach(function(k){friendDisplayNames[k]=dnMap[k];});
+      var newAcceptances=res.newAcceptances||[];
+      if(newAcceptances.length>0){
         pendingRequestsViewed=false;
-        myPendingRequests=myPendingRequests.concat(res.newAcceptances.map(function(f){return{from:f,isAcceptance:true};}));
+        myNewAcceptances=newAcceptances;
         apiPost('markAcceptancesNotified',{trainerName:res.trainerName},function(){},function(){});
-      }else{pendingRequestsViewed=false;}
+      }else{pendingRequestsViewed=false;myNewAcceptances=[];}
       sentRequests={};
       updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(true);
     },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
@@ -1313,7 +1329,7 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
     html+='</div>';
     if(state.overrideMode){
       html+='<div style="font-size:10px;color:#888;margin:6px 0 4px;">Select any Pok\u00e9mon:</div><div class="boss-party-picker">';
-      available.forEach(function(p){var inSlot=state.slots.indexOf(p.name)>=0;var fam=getPokemonFamily(p.name);var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();var isMand=allMandateNames.some(function(mn){return fam.has(mn)||famOrig.has(mn);});html+='<div class="boss-party-card'+(inSlot?' in-slot':'')+'" style="position:relative;'+(isMand?'border-color:#2ed573;background:#1a2e21;':'')+'" onclick="'+(inSlot?'':'addBossSlot(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')')+'">';if(inSlot){html+='<button class="boss-slot-remove" onclick="event.stopPropagation();removeBossSlotByName(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')" style="position:absolute;top:1px;right:1px;background:none;border:none;color:#ff4757;font-size:10px;cursor:pointer;padding:0;line-height:1;">&#x2715;</button>';}html+=getPokemonSpriteTag(p.name,'style="width:36px;height:36px;"','pokemon-static',sectionName);html+='<div class="boss-party-card-name" style="'+(isMand?'color:#2ed573;':'')+'">'+p.name+'</div></div>';});
+      available.forEach(function(p){var inSlot=state.slots.indexOf(p.name)>=0;var fam=getPokemonFamily(p.name);var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();var isMand=allMandateNames.some(function(mn){return fam.has(mn)||famOrig.has(mn);});html+='<div class="boss-party-card" style="position:relative;'+(isMand?'border-color:#2ed573;background:#1a2e21;':'')+(inSlot?'opacity:0.5;':'')+'" onclick="'+(inSlot?'':'addBossSlot(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')')+'">';html+='<button class="boss-slot-remove" onclick="event.stopPropagation();removeBossSlotByName(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')" style="position:absolute;top:1px;right:1px;background:none;border:none;color:'+(inSlot?'#ff4757':'#333')+';font-size:10px;cursor:pointer;padding:0;line-height:1;">&#x2715;</button>';html+=getPokemonSpriteTag(p.name,'style="width:36px;height:36px;"','pokemon-static',sectionName);html+='<div class="boss-party-card-name" style="'+(isMand?'color:#2ed573;':'')+'">'+p.name+'</div></div>';});
       html+='</div>';
     }else{
       if(mandatoryAvailable.length>0){html+='<div style="font-size:10px;color:#2ed573;font-weight:bold;margin:8px 0 4px;text-transform:uppercase;letter-spacing:1px;">&#x2714; Mandatory Pok\u00e9mon</div><div class="boss-party-picker">';mandatoryAvailable.forEach(function(p){var inSlot=state.slots.indexOf(p.name)>=0;html+='<div class="boss-party-card" style="border-color:#2ed573;background:#1a2e21;opacity:'+(inSlot?'0.5':'1')+';cursor:'+(inSlot?'default':'pointer')+'" onclick="'+(inSlot?'':'addBossSlot(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')')+'">';html+=getPokemonSpriteTag(p.name,'style="width:36px;height:36px;"','pokemon-static',sectionName);html+='<div class="boss-party-card-name" style="color:#2ed573;">'+p.name+'</div></div>';});html+='</div>';}
