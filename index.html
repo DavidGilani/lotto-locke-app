@@ -4,7 +4,7 @@
   <base target="_top">
    <link rel="icon" href="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png">
 <style>
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #1a1a1a; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #1a1a1a; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; max-width: 100vw; }
     #app-container { display: flex; flex-direction: column; height: 100vh; width: 100%; }
     #top-bar { display: none; flex-direction: row; align-items: center; justify-content: flex-end; background: #111; border-bottom: 1px solid #222; padding: 4px 8px; flex-shrink: 0; min-height: 44px; gap: 6px; }
     #trainer-badge-text { font-size: 12px; color: #2ed573; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 4px; flex-shrink: 1; min-width: 0; }
@@ -14,7 +14,7 @@
     #journey-share-btn { position: static; }
     #friends-btn { position: static; }
     #mode-toggle-btn { position: static; }
-    #main-view { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 16px; box-sizing: border-box; }
+    #main-view { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 16px; box-sizing: border-box; max-width: 100%; }
     #friend-view-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 4000; background: #1a1a1a; flex-direction: column; }
     #friend-view-overlay.active { display: flex; }
     #friend-view-topbar { display: flex; flex-direction: row; align-items: center; background: #111; border-bottom: 1px solid #222; padding: 4px 12px; min-height: 44px; position: relative; flex-shrink: 0; }
@@ -84,7 +84,7 @@
     .punishment-item-duration { color: #ccc; font-size: 10px; white-space: nowrap; flex-shrink: 0; }
     .punishment-item-remove { background: none; border: none; color: #555; font-size: 13px; cursor: pointer; padding: 0 3px; flex-shrink: 0; }
     .punishment-item-remove:hover { color: #ff4757; }
-    #sections-container { max-width: 780px; margin: 0 auto; }
+    #sections-container { max-width: 780px; margin: 0 auto; width: 100%; box-sizing: border-box; }
     .section-card { background: #1e1e1e; border-radius: 14px; border: 2px solid #333; margin-bottom: 14px; overflow: hidden; }
     .section-card.current { border-color: #ff4757; box-shadow: 0 0 18px rgba(255,71,87,0.2); }
     .section-card.completed { border-color: #2ed573; opacity: 0.88; }
@@ -254,6 +254,16 @@
       .team-member { width: 90px; } .team-member img { width: 64px; height: 64px; }
       .pkmn-card { width: 76px; font-size: 11px; } .pkmn-card img { width: 60px; height: 60px; }
       .route-label { width: 110px; min-width: 110px; font-size: 12px; padding: 10px; }
+    }
+@media (max-width: 599px) {
+      #canvas-container { width: 90vw !important; height: 90vw !important; max-width: 90vw !important; max-height: 90vw !important; }
+      .boss-slots-grid { gap: 4px; }
+      .boss-slot { width: 60px; }
+      .pkmn-card { width: 56px; }
+      .pkmn-card img { width: 42px; height: 42px; }
+      .route-label { width: 70px; min-width: 70px; font-size: 9px; }
+      #team-mandatory-box { width: 100% !important; }
+      #team-content { flex-wrap: wrap !important; }
     }
 </style>
 </head>
@@ -964,6 +974,7 @@ function confirmTrainer(){
         res.newAcceptances.forEach(function(f){friendDisplayNames[f]=f;});
         pendingRequestsViewed=false;
         myPendingRequests=myPendingRequests.concat(res.newAcceptances.map(function(f){return{from:f,isAcceptance:true};}));
+        apiPost('markAcceptancesNotified',{trainerName:res.trainerName},function(){},function(){});
       }else{pendingRequestsViewed=false;}
       sentRequests={};
       updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(true);
@@ -1302,7 +1313,7 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
     html+='</div>';
     if(state.overrideMode){
       html+='<div style="font-size:10px;color:#888;margin:6px 0 4px;">Select any Pok\u00e9mon:</div><div class="boss-party-picker">';
-      available.forEach(function(p){var inSlot=state.slots.indexOf(p.name)>=0;var fam=getPokemonFamily(p.name);var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();var isMand=allMandateNames.some(function(mn){return fam.has(mn)||famOrig.has(mn);});html+='<div class="boss-party-card'+(inSlot?' in-slot':'')+'" style="'+(isMand?'border-color:#2ed573;background:#1a2e21;':'')+'" onclick="'+(inSlot?'':'addBossSlot(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')')+'">';html+=getPokemonSpriteTag(p.name,'style="width:36px;height:36px;"','pokemon-static',sectionName);html+='<div class="boss-party-card-name" style="'+(isMand?'color:#2ed573;':'')+'">'+p.name+'</div></div>';});
+      available.forEach(function(p){var inSlot=state.slots.indexOf(p.name)>=0;var fam=getPokemonFamily(p.name);var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();var isMand=allMandateNames.some(function(mn){return fam.has(mn)||famOrig.has(mn);});html+='<div class="boss-party-card'+(inSlot?' in-slot':'')+'" style="position:relative;'+(isMand?'border-color:#2ed573;background:#1a2e21;':'')+'" onclick="'+(inSlot?'':'addBossSlot(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')')+'">';if(inSlot){html+='<button class="boss-slot-remove" onclick="event.stopPropagation();removeBossSlotByName(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')" style="position:absolute;top:1px;right:1px;background:none;border:none;color:#ff4757;font-size:10px;cursor:pointer;padding:0;line-height:1;">&#x2715;</button>';}html+=getPokemonSpriteTag(p.name,'style="width:36px;height:36px;"','pokemon-static',sectionName);html+='<div class="boss-party-card-name" style="'+(isMand?'color:#2ed573;':'')+'">'+p.name+'</div></div>';});
       html+='</div>';
     }else{
       if(mandatoryAvailable.length>0){html+='<div style="font-size:10px;color:#2ed573;font-weight:bold;margin:8px 0 4px;text-transform:uppercase;letter-spacing:1px;">&#x2714; Mandatory Pok\u00e9mon</div><div class="boss-party-picker">';mandatoryAvailable.forEach(function(p){var inSlot=state.slots.indexOf(p.name)>=0;html+='<div class="boss-party-card" style="border-color:#2ed573;background:#1a2e21;opacity:'+(inSlot?'0.5':'1')+';cursor:'+(inSlot?'default':'pointer')+'" onclick="'+(inSlot?'':'addBossSlot(\''+esc(sectionName)+'\',\''+esc(p.name)+'\','+sectionIndex+')')+'">';html+=getPokemonSpriteTag(p.name,'style="width:36px;height:36px;"','pokemon-static',sectionName);html+='<div class="boss-party-card-name" style="color:#2ed573;">'+p.name+'</div></div>';});html+='</div>';}
@@ -1325,6 +1336,7 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
 }
 function addBossSlot(sn,pkmnName,si){var s=getBossState(sn);if(s.slots.length>=6||s.slots.indexOf(pkmnName)>=0)return;s.slots.push(pkmnName);renderSections();}
 function removeBossSlot(sn,slotIndex,si){var s=getBossState(sn);s.slots.splice(slotIndex,1);renderSections();}
+function removeBossSlotByName(sn,pkmnName,si){var s=getBossState(sn);var idx=s.slots.indexOf(pkmnName);if(idx>=0)s.slots.splice(idx,1);renderSections();}
 function registerBossTeam(sn,si){
   var s=getBossState(sn);if(s.slots.length===0)return;s.registered=true;s.result='';
   apiPost('saveBossBattleLog',{trainerName:trainerName,sectionName:sn,slots:s.slots,result:'Registered'},function(){renderSections();},function(){renderSections();});
