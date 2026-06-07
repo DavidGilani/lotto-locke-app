@@ -6,14 +6,14 @@
 <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #1a1a1a; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
     #app-container { display: flex; flex-direction: column; height: 100vh; width: 100%; }
-    #top-bar { display: none; flex-direction: row; align-items: center; justify-content: center; background: #111; border-bottom: 1px solid #222; padding: 4px 12px; flex-shrink: 0; position: relative; min-height: 44px; }
-    #trainer-badge-text { font-size: 13px; color: #2ed573; text-align: right; flex: 1; padding: 0 8px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .top-bar-btn { background: none; border: 1px solid #555; border-radius: 8px; cursor: pointer; padding: 5px 9px; line-height: 1; color: #ccc; font-size: 12px; font-weight: bold; }
+    #top-bar { display: none; flex-direction: row; align-items: center; justify-content: flex-end; background: #111; border-bottom: 1px solid #222; padding: 4px 8px; flex-shrink: 0; min-height: 44px; gap: 6px; }
+    #trainer-badge-text { font-size: 12px; color: #2ed573; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 4px; flex-shrink: 1; min-width: 0; }
+    .top-bar-btn { background: none; border: 1px solid #555; border-radius: 8px; cursor: pointer; padding: 5px 9px; line-height: 1; color: #ccc; font-size: 12px; font-weight: bold; flex-shrink: 0; }
     .top-bar-btn:hover { border-color: #888; color: #fff; }
-    #home-btn { position: absolute; right: 8px; }
-    #journey-share-btn { position: absolute; right: 58px; }
-    #friends-btn { position: absolute; right: 108px; }
-    #mode-toggle-btn { position: absolute; right: 162px; }
+    #home-btn { position: static; }
+    #journey-share-btn { position: static; }
+    #friends-btn { position: static; }
+    #mode-toggle-btn { position: static; }
     #main-view { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 16px; box-sizing: border-box; }
     #friend-view-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 4000; background: #1a1a1a; flex-direction: column; }
     #friend-view-overlay.active { display: flex; }
