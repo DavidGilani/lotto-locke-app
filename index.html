@@ -1575,6 +1575,7 @@ function removeSectionPunishment(sectionName,punishmentName){
 // ============================================================
 function init2PlayerSpins(sectionName,sectionIndex){
   if(!trainerName){openTrainerModal('new');return;}
+  wheelCancelled=false;
   twoPlayerSectionName=sectionName;twoPlayerWinners=[];twoPlayerSpinCount=0;
   var apiAction=(sectionName==='Indigo Plateau')?'getElite4WheelData':'getJourneyWheelData';
   var apiParams=(sectionName==='Indigo Plateau')
