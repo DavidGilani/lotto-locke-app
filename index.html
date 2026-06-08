@@ -292,6 +292,10 @@
       </div>
     </div>
     <div class="trainer-error" id="trainer-error"></div>
+    <div id="trainer-modal-tip" style="display:none;margin-bottom:12px;background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:12px 14px;text-align:left;">
+      <div style="font-size:10px;font-weight:bold;color:#ff4757;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">&#128161; Tip</div>
+      <div id="trainer-modal-tip-text" style="font-size:13px;color:#ccc;line-height:1.5;min-height:40px;transition:opacity 0.4s;"></div>
+    </div>
     <div class="trainer-btn-row">
       <button class="trainer-btn trainer-btn-cancel" onclick="closeTrainerModal()">Cancel</button>
       <button class="trainer-btn trainer-btn-confirm" id="trainer-confirm-btn" onclick="confirmTrainer()">Let's Go!</button>
@@ -941,7 +945,7 @@ function openTrainerModal(mode){
   document.getElementById('trainer-modal').classList.add('active');
   setTimeout(function(){document.getElementById('trainer-name-input').focus();},100);
 }
-function closeTrainerModal(){document.getElementById('trainer-modal').classList.remove('active');}
+function closeTrainerModal(){document.getElementById('trainer-modal').classList.remove('active');var tipBox=document.getElementById('trainer-modal-tip');if(tipBox)tipBox.style.display='none';}
 
 function confirmTrainer(){
   var input=document.getElementById('trainer-name-input').value.trim();
@@ -952,6 +956,9 @@ function confirmTrainer(){
   errorEl.innerText='';
   document.getElementById('trainer-confirm-btn').innerText='Loading...';
   document.getElementById('trainer-confirm-btn').disabled=true;
+  var tipBox=document.getElementById('trainer-modal-tip');
+  var tipTextEl=document.getElementById('trainer-modal-tip-text');
+  if(tipBox&&tipTextEl){tipBox.style.display='block';if(tipIndex>=tipsShuffled.length)shuffleTips();tipTextEl.innerText=tipsShuffled[tipIndex];tipIndex++;}
 
   if(trainerModalMode==='new'){
     apiPost('createTrainer',{trainerName:input,pin:pin,version:selectedVersion,gameMode:selectedModalMode},function(res){
