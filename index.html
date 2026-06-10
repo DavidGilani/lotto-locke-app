@@ -848,7 +848,16 @@ function openPicksForFriend(senderTrainer,sectionName){
       var doc=parser.parseFromString(html,'text/html');
       var body=doc.querySelector('body');
       if(body){
-        content.innerHTML=body.innerHTML;
+        content.innerHTML='';
+        var headStyle=doc.querySelector('head style');
+        if(headStyle){
+          var styleEl=document.createElement('style');
+          styleEl.textContent=headStyle.textContent;
+          content.appendChild(styleEl);
+        }
+        var wrapper=document.createElement('div');
+        wrapper.innerHTML=body.innerHTML;
+        content.appendChild(wrapper);
         var scripts=body.querySelectorAll('script');
         scripts.forEach(function(s){
           var ns=document.createElement('script');
