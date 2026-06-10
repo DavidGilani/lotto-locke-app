@@ -2099,29 +2099,16 @@ function generateJourneyImage(){
     var total=uniqueNames.length;
     if(total===0){renderAndOpen(data,sourceDiv,msgEl,base64Map);return;}
 
-    function getPokemonImgUrl(name){
-      var n=name.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'');
-      if(name==='Nidoran\u2640')n='nidoran-f';
-      if(name==='Nidoran\u2642')n='nidoran-m';
-      return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+n+'.png';
-    }
-
     uniqueNames.forEach(function(name){
-      var img=new Image();
-      img.crossOrigin='anonymous';
-      img.onload=function(){
-        try{
-          var c=document.createElement('canvas');c.width=img.width;c.height=img.height;
-          var cx=c.getContext('2d');cx.drawImage(img,0,0);
-          base64Map[name]=c.toDataURL('image/png');
-        }catch(e){base64Map[name]='';}
-        loaded++;if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map);
-      };
-      img.onerror=function(){
+      apiGet('getSpriteBase64',{name:name},function(res){
+        base64Map[name]=res.base64||'';
+        loaded++;
+        msgEl.innerText='Loading Pok\u00e9mon sprites ('+loaded+'/'+total+')...';
+        if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map);
+      },function(){
         base64Map[name]='';loaded++;
         if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map);
-      };
-      img.src=getPokemonImgUrl(name);
+      });
     });
   },function(){msgEl.style.color='#ff4757';msgEl.innerText='Failed to load journey data.';});
 }
