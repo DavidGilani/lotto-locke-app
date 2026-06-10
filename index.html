@@ -18,7 +18,7 @@
     #friend-view-label { font-size: 11px; color: #2ed573; text-align: left; flex: 1; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #friend-view-back-btn { position: absolute; right: 8px; background: #333; border: 1px solid #2ed573; color: #2ed573; border-radius: 8px; padding: 5px 12px; font-size: 11px; font-weight: bold; cursor: pointer; }
     #friend-view-back-btn:hover { background: #2ed573; color: #000; }
-    #friend-view-content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 16px; box-sizing: border-box; max-width: 780px; margin: 0 auto; width: 100%; }
+    #friend-view-content { flex: 1; overflow: hidden; padding: 0; box-sizing: border-box; width: 100%; }
     #home-overlay { display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1a1a1a; z-index: 5000; flex-direction: column; overflow-y: auto; }
     #home-overlay.hidden { display: none; }
     .home-content { max-width: 680px; margin: 0 auto; padding: 30px 20px; width: 100%; box-sizing: border-box; }
@@ -838,17 +838,9 @@ function openPicksForFriend(senderTrainer,sectionName){
   var label=document.getElementById('friend-view-label');
   var content=document.getElementById('friend-view-content');
   label.innerText='Making picks for '+sectionName;
-  content.innerHTML='<div style="text-align:center;padding:40px 20px;color:#888;">Loading picks...</div>';
+  var url='https://lotto-locke-api.onrender.com/picks?trainer='+encodeURIComponent(senderTrainer)+'&section='+encodeURIComponent(sectionName);
+  content.innerHTML='<iframe src="'+url+'" style="width:100%;height:100%;border:none;display:block;" scrolling="no"></iframe>';
   overlay.classList.add('active');
-  apiGet('getPicksState',{trainer:senderTrainer,section:sectionName},function(state){
-    var picks=state.picks||[];
-    var mandate=state.mandate||null;
-    var exclude=state.exclude||null;
-    var senderDisplay=friendDisplayNames[senderTrainer]||senderTrainer;
-    content.innerHTML=buildInlinePicksHtml(senderTrainer,senderDisplay,sectionName,picks,mandate,exclude);
-  },function(){
-    content.innerHTML='<div style="text-align:center;padding:40px;color:#ff4757;">Could not load picks.</div>';
-  });
 }
 function buildInlinePicksHtml(senderTrainer,senderDisplay,sectionName,picks,mandate,exclude){
   var alreadyChosen=mandate&&exclude;
