@@ -2068,38 +2068,106 @@ function toggleRules(){
 // ============================================================
 function generateJourneyImage(){
   var msgEl=document.getElementById('journey-img-msg');
+  msgEl.style.color='#aaa';
   msgEl.innerText='Building your journey image...';
   apiGet('getJourneyImageData',{trainerName:trainerName},function(data){
     var sourceDiv=document.getElementById('journey-image-source');
     sourceDiv.innerHTML=buildJourneyImageHtml(data);
-    msgEl.innerText='Rendering image...';
-    setTimeout(function(){
-      html2canvas(sourceDiv,{
-        backgroundColor:'#1a1a1a',
-        scale:2,
-        useCORS:true,
-        allowTaint:false,
-        logging:false
-      }).then(function(canvas){
-        msgEl.innerText='';
-        var imgUrl=canvas.toDataURL('image/png');
-        var win=window.open();
-        if(win){
-          win.document.write('<html><head><title>'+data.displayName+' Lotto-Locke Journey</title></head><body style="margin:0;background:#1a1a1a;display:flex;justify-content:center;"><img src="'+imgUrl+'" style="max-width:100%;display:block;"></body></html>');
-          win.document.close();
-        }
-      }).catch(function(){msgEl.style.color='#ff4757';msgEl.innerText='Image generation failed. Try again.';});
-    },300);
+
+    // Collect all unique pokemon names needed
+    var allNames=[];
+    var sections=data.sections||[];
+    var spinMap=data.spinMap||{};
+    var catchesBySection=data.catchesBySection||{};
+    var bossTeams=data.bossTeams||{};
+    var graveyardNoSection=data.graveyardNoSection||[];
+    sections.forEach(function(sec){
+      var spins=spinMap[sec.shortName]||{};
+      if(spins.mandate)allNames.push(spins.mandate);
+      if(spins.exclude)allNames.push(spins.exclude);
+      (catchesBySection[sec.shortName]||[]).forEach(function(c){allNames.push(c.name);});
+      (bossTeams[sec.shortName]||[]).forEach(function(n){allNames.push(n);});
+    });
+    graveyardNoSection.forEach(function(c){allNames.push(c.name);});
+    var uniqueNames=allNames.filter(function(v,i,a){return a.indexOf(v)===i;});
+
+    msgEl.innerText='Loading Pok\u00e9mon sprites ('+uniqueNames.length+')...';
+
+    // Convert each sprite to base64 via a temporary canvas
+    var base64Map={};
+    var loaded=0;
+    var total=uniqueNames.length;
+    if(total===0){renderAndOpen(data,sourceDiv,msgEl,base64Map);return;}
+
+    function getPokemonImgUrl(name){
+      var n=name.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'');
+      if(name==='Nidoran\u2640')n='nidoran-f';
+      if(name==='Nidoran\u2642')n='nidoran-m';
+      return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+n+'.png';
+    }
+
+    uniqueNames.forEach(function(name){
+      var img=new Image();
+      img.crossOrigin='anonymous';
+      img.onload=function(){
+        try{
+          var c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+          var cx=c.getContext('2d');cx.drawImage(img,0,0);
+          base64Map[name]=c.toDataURL('image/png');
+        }catch(e){base64Map[name]='';}
+        loaded++;if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map);
+      };
+      img.onerror=function(){
+        base64Map[name]='';loaded++;
+        if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map);
+      };
+      img.src=getPokemonImgUrl(name);
+    });
   },function(){msgEl.style.color='#ff4757';msgEl.innerText='Failed to load journey data.';});
 }
 
-function buildJourneyImageHtml(data){
+function renderAndOpen(data,sourceDiv,msgEl,base64Map){
+  msgEl.innerText='Rendering image...';
+  sourceDiv.innerHTML=buildJourneyImageHtml(data,base64Map);
+  setTimeout(function(){
+    html2canvas(sourceDiv,{
+      backgroundColor:'#1a1a1a',
+      scale:2,
+      useCORS:false,
+      allowTaint:true,
+      logging:false
+    }).then(function(canvas){
+      msgEl.innerText='';
+      var imgUrl=canvas.toDataURL('image/png');
+      var fileName=data.displayName.replace(/[^a-zA-Z0-9]/g,'-')+'-lotto-locke.png';
+      var win=window.open();
+      if(win){
+        win.document.write(
+          '<html><head><title>'+data.displayName+' Lotto-Locke Journey</title>'
+          +'<style>body{margin:0;background:#111;display:flex;flex-direction:column;align-items:center;padding:20px;box-sizing:border-box;font-family:sans-serif;}'
+          +'img{max-width:100%;border-radius:8px;display:block;}'
+          +'a{display:inline-block;margin-top:16px;padding:12px 24px;background:#ff4757;color:white;text-decoration:none;border-radius:8px;font-weight:bold;font-size:14px;}'
+          +'</style></head>'
+          +'<body>'
+          +'<img src="'+imgUrl+'">'
+          +'<a href="'+imgUrl+'" download="'+fileName+'">&#11015; Download Image</a>'
+          +'</body></html>'
+        );
+        win.document.close();
+      }
+    }).catch(function(){msgEl.style.color='#ff4757';msgEl.innerText='Image generation failed. Try again.';});
+  },300);
+}
+
+function buildJourneyImageHtml(data,base64Map){
+  base64Map=base64Map||{};
   var displayName=data.displayName,version=data.version;
   var sections=data.sections||[],spinMap=data.spinMap||{};
   var catchesBySection=data.catchesBySection||{},bossTeams=data.bossTeams||{};
   var graveyardNoSection=data.graveyardNoSection||[];
 
   function pkmnImg(name){
+    if(base64Map[name])return base64Map[name];
     var n=name.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'');
     if(name==='Nidoran\u2640')n='nidoran-f';
     if(name==='Nidoran\u2642')n='nidoran-m';
