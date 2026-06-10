@@ -2158,6 +2158,7 @@ function buildJourneyImageHtml(data,base64Map){
   var catchesBySection=data.catchesBySection||{};
   var bossTeams=data.bossTeams||{};
   var graveyardNoSection=data.graveyardNoSection||[];
+  var punishmentsBySection=data.punishmentsBySection||{};
 
   function pkmnImg(name){
     if(base64Map[name])return base64Map[name];
@@ -2168,18 +2169,20 @@ function buildJourneyImageHtml(data,base64Map){
   }
   function pkmnChip(name,borderColor,grayscale){
     var filter=grayscale?'filter:grayscale(1) opacity(0.55);':'';
-    var src=pkmnImg(name);
     return'<div style="text-align:center;margin:3px;">'
-      +'<img src="'+src+'" style="width:52px;height:52px;display:block;margin:0 auto;border-radius:8px;border:2px solid '+borderColor+';background:#2a2a2a;'+filter+'">'
+      +'<img src="'+pkmnImg(name)+'" style="width:52px;height:52px;display:block;margin:0 auto;border-radius:8px;border:2px solid '+borderColor+';background:#2a2a2a;'+filter+'">'
       +'<div style="font-size:9px;color:#ccc;margin-top:2px;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+name+'</div>'
       +'</div>';
   }
 
   var html='<div style="width:900px;background:#1a1a1a;padding:24px;box-sizing:border-box;">';
 
+  // Header
   html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid #333;">';
-  html+='<div><div style="font-size:26px;font-weight:bold;color:#ff4757;">Pok\u00e9mon Lotto-Locke</div>';
-  html+='<div style="font-size:15px;color:#aaa;margin-top:4px;">'+displayName+'\'s Journey &mdash; '+version+'</div></div>';
+  html+='<div>';
+  html+='<div style="font-size:26px;font-weight:bold;color:#ff4757;">Pok\u00e9mon Lotto-Locke</div>';
+  html+='<div style="font-size:15px;color:#aaa;margin-top:4px;">'+displayName+'\'s journey through '+version+'</div>';
+  html+='</div>';
   html+='<div style="font-size:11px;color:#555;">lotto-locke.com</div>';
   html+='</div>';
 
@@ -2187,12 +2190,15 @@ function buildJourneyImageHtml(data,base64Map){
     var spins=spinMap[sec.shortName]||{};
     var catches=catchesBySection[sec.shortName]||[];
     var bossSlots=bossTeams[sec.shortName]||[];
+    var punishments=punishmentsBySection[sec.shortName]||[];
     var hasSomething=spins.mandate||spins.exclude||catches.length>0||bossSlots.length>0;
     if(!hasSomething)return;
     var isDefeated=bossSlots.length>0;
     var borderColor=isDefeated?'#2ed573':'#444';
 
     html+='<div style="background:#1e1e1e;border:2px solid '+borderColor+';border-radius:12px;margin-bottom:10px;overflow:hidden;">';
+
+    // Section header row
     html+='<div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#252525;">';
     html+='<div style="flex:1;"><div style="font-size:13px;font-weight:bold;color:#fff;">'+sec.shortName+'</div>';
     html+='<div style="font-size:10px;color:#777;">'+sec.fullName+'</div></div>';
@@ -2202,30 +2208,39 @@ function buildJourneyImageHtml(data,base64Map){
 
     html+='<div style="padding:10px 14px;display:flex;flex-wrap:wrap;gap:14px;">';
 
+    // Excluded
     if(spins.exclude){
       html+='<div><div style="font-size:9px;color:#ff4757;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Excluded</div>';
       html+='<div style="display:flex;">'+pkmnChip(spins.exclude,'#ff4757',false)+'</div></div>';
     }
+
+    // Mandated
     if(spins.mandate){
       html+='<div><div style="font-size:9px;color:#2ed573;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Mandated</div>';
       html+='<div style="display:flex;">'+pkmnChip(spins.mandate,'#2ed573',false)+'</div></div>';
     }
 
+    // Caught (alive only)
     var alive=catches.filter(function(c){return!c.fainted;});
-    var faintedHere=catches.filter(function(c){return c.fainted;});
-
     if(alive.length>0){
       html+='<div><div style="font-size:9px;color:#aaa;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Caught</div>';
       html+='<div style="display:flex;flex-wrap:wrap;">';
       alive.forEach(function(c){html+=pkmnChip(c.name,'#555',false);});
       html+='</div></div>';
     }
-    if(faintedHere.length>0){
-      html+='<div><div style="font-size:9px;color:#555;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Fainted</div>';
-      html+='<div style="display:flex;flex-wrap:wrap;">';
-      faintedHere.forEach(function(c){html+=pkmnChip(c.name,'#333',true);});
+
+    // Punishments active this section
+    if(punishments.length>0){
+      html+='<div style="display:flex;flex-direction:column;justify-content:center;">';
+      html+='<div style="font-size:9px;color:#9b59b6;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Punishments</div>';
+      html+='<div style="display:flex;flex-wrap:wrap;gap:4px;">';
+      punishments.forEach(function(p){
+        html+='<div style="background:#1a0030;border:1px solid #4b0082;border-radius:6px;padding:3px 7px;font-size:10px;color:#cc88ff;white-space:nowrap;">'+p+'</div>';
+      });
       html+='</div></div>';
     }
+
+    // Boss team
     if(bossSlots.length>0){
       html+='<div><div style="font-size:9px;color:#ffa500;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Boss Team</div>';
       html+='<div style="display:flex;flex-wrap:wrap;">';
@@ -2233,9 +2248,19 @@ function buildJourneyImageHtml(data,base64Map){
       html+='</div></div>';
     }
 
+    // Fainted this section (after boss team)
+    var faintedHere=catches.filter(function(c){return c.fainted;});
+    if(faintedHere.length>0){
+      html+='<div><div style="font-size:9px;color:#555;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">&#128128; Fainted</div>';
+      html+='<div style="display:flex;flex-wrap:wrap;">';
+      faintedHere.forEach(function(c){html+=pkmnChip(c.name,'#333',true);});
+      html+='</div></div>';
+    }
+
     html+='</div></div>';
   });
 
+  // Graveyard for pokemon with no section recorded
   if(graveyardNoSection.length>0){
     html+='<div style="background:#1e1e1e;border:2px solid #333;border-radius:12px;margin-bottom:10px;padding:10px 14px;">';
     html+='<div style="font-size:9px;color:#555;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Fainted (section unrecorded)</div>';
@@ -2249,6 +2274,7 @@ function buildJourneyImageHtml(data,base64Map){
   return html;
 }
 
-startTips();</script>
+startTips();
+</script>
 </body>
 </html>
