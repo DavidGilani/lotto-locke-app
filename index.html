@@ -384,31 +384,40 @@
         <button class="menu-btn" style="background:#333;border:1px solid #555;" onclick="loadDifferentSave()">Load a different save file</button>
       </div>
     </div>
-    <div class="rules-section">
-      <h2>Welcome to the Pok&#233;mon FireRed and LeafGreen Lotto-Locke</h2>
-      <p>A Nuzlocke variant that brings in some challenge and randomness.</p>
-      <h3>Lotto-Locke Rules</h3>
-      <ol>
-        <li>At the start of each game section, spin the wheel to randomly generate one Pok&#233;mon that is permanently excluded and one that becomes a mandatory team member.</li>
-        <li>Your most recent mandatory Pok&#233;mon must be used to start the next boss battle.</li>
-        <li>All mandatory Pok&#233;mon must be used in boss battles.</li>
-        <li>If a mandatory Pok&#233;mon ever faints, spin the wheel of punishment.</li>
-        <li>After each gym battle, also spin the wheel of punishment.</li>
-      </ol>
-      <h3>2-Player Variant!</h3>
-      <p>Spin the wheel three times to create a shortlist for your friend to choose from. They pick one to mandate and one to exclude.</p>
-      <h3>Nuzlocke Rules</h3>
-      <ol>
-        <li>You can only catch one Pok&#233;mon per route.</li>
-        <li>If a Pok&#233;mon faints, it must be permanently boxed.</li>
-        <li>You cannot catch more than one Pok&#233;mon from the same species.</li>
-      </ol>
-      <h3>Hardcore Rules</h3>
-      <ol>
-        <li>Pok&#233;mon can't go above the level cap.</li>
-        <li>Battle Mode on 'set'. No items in battle. No legendaries.</li>
-      </ol>
-      <p style="margin-top:24px;padding-top:16px;border-top:1px solid #333;font-style:italic;">Pok&#233;mon Lotto-Locke is currently in testing. If you have any issues or ideas, please get in touch with David.</p>
+<div style="text-align:center;margin-top:24px;padding-bottom:30px;">
+      <button onclick="toggleRules()" style="background:none;border:none;color:#555;font-size:13px;cursor:pointer;text-decoration:underline;">&#128cuốn Rules &amp; About the Site</button>
+    </div>
+    <div id="rules-panel" style="display:none;">
+      <div class="rules-section">
+        <h2>Welcome to the Pok&#233;mon FireRed and LeafGreen Lotto-Locke</h2>
+        <p>A Nuzlocke variant that brings in some challenge and randomness. In each section of the game, you spin two lottery wheels to give you a mandated and excluded Pok&#233;mon. Mandated Pok&#233;mon form a core part of your team for the rest of the run; whilst excluded Pok&#233;mon can never be caught or obtained.</p>
+        <h3>Lotto-Locke Rules</h3>
+        <ol>
+          <li>At the start of each game section, you spin the wheel to randomly generate one Pok&#233;mon that is permanently excluded from your run and then spin again to generate another that becomes a mandatory team member.</li>
+          <li>Your most recent mandatory Pok&#233;mon must be used to start the next boss battle (e.g. gym leaders / Elite Four).</li>
+          <li>After the next gym battle, you repeat the process, adding another excluded Pok&#233;mon and mandatory Pok&#233;mon.</li>
+          <li>All mandatory Pok&#233;mon must be used in boss battles - if you have more than 6 mandatory Pok&#233;mon, you can choose which ones to use.</li>
+          <li>If a mandatory Pok&#233;mon ever faints, you spin the wheel of punishment to add additional challenges to your run.</li>
+          <li>Oh, and after each gym battle... you also spin the wheel of punishment.</li>
+        </ol>
+        <h3>2-Player Variant!</h3>
+        <p>Rather than spinning one wheel for a mandated Pok&#233;mon and excluded Pok&#233;mon in each section, you spin the wheel three times to create a shortlist for your friend to choose from. They pick one Pok&#233;mon to be mandated and another to be excluded. You then return the favour.</p>
+        <h3>Nuzlocke Rules</h3>
+        <ol>
+          <li>The game only starts after you get access to Pok&#233;balls.</li>
+          <li>You can only catch or obtain one Pok&#233;mon per route / town / cave / city.</li>
+          <li>If a Pok&#233;mon faints, it must be permanently boxed after the battle.</li>
+          <li>You cannot catch more than one Pok&#233;mon from the same species across a run.</li>
+        </ol>
+        <h3>Hardcore Nuzlocke Rules</h3>
+        <ol>
+          <li>Your Pok&#233;mon can't go above the level cap.</li>
+          <li>Battle Mode should be on 'set' in the options menu.</li>
+          <li>You cannot use items in Battle from the Item menu.</li>
+          <li>You cannot use legendary Pok&#233;mon in battle.</li>
+        </ol>
+        <p style="margin-top:24px;padding-top:16px;border-top:1px solid #333;font-style:italic;">Pok&#233;mon Lotto-Locke is currently in testing. If you have any issues or ideas, please get in touch with David (the guy who asked you to test this thing, with the eyebrows).</p>
+      </div>
     </div>
   </div>
 </div>
@@ -531,7 +540,7 @@ var trainerModalMode='new',selectedVersion='FireRed',selectedModalMode='solo';
 var GAME_MODE='solo',GAME_VERSION='FireRed';
 var wheelSpinComplete=false,isPunishmentWheel=false,punishmentSectionName='';
 var elite4NoNewPokemon=false,dataLoaded=false;
-var faintedPunishmentSpun={},punishmentSpinIsForFainted=false,wheelCancelled=false;
+var faintedPunishmentSpun={},punishmentSpinIsForFainted=false,punishmentSpinFaintedKey='',wheelCancelled=false;
 var webAppUrl='';
 var twoPlayerSections={},twoPlayerPicks={},twoPlayerFullPool=[],twoPlayerRemainingPool=[];
 var twoPlayerWinners=[],twoPlayerSpinCount=0,twoPlayerTotalSpins=3,twoPlayerSectionName='';
@@ -1023,7 +1032,7 @@ function loadAllData(){
     if(!el){clearInterval(loadingTipInterval);return;}
     el.style.opacity='0';
     setTimeout(function(){var el2=document.getElementById('loading-tip-text');if(!el2)return;if(tipIndex>=tipsShuffled.length)shuffleTips();el2.innerText=tipsShuffled[tipIndex];tipIndex++;el2.style.opacity='1';},400);
-  },10000);
+  },7000);
 
   apiGet('getFullEvolutionMap',{},function(r){nextEvoMap=r||{};
     apiGet('getTradeData',{version:GAME_VERSION},function(r2){tradeData=r2||[];
@@ -1707,7 +1716,7 @@ function initPunishmentWheel(sectionName){
   },function(err){alert("Wheel error: "+err.message);modal.classList.remove('active');});
 }
 function initFaintedPunishmentWheelForPkmn(pkmnName,routeId){
-  var pk=pkmnName+'|'+routeId;faintedPunishmentSpun[pk]=true;punishmentSpinIsForFainted=true;renderTeam();
+  var pk=pkmnName+'|'+routeId;faintedPunishmentSpun[pk]=true;punishmentSpinIsForFainted=true;punishmentSpinFaintedKey=pk;renderTeam();
   if(!trainerName){openTrainerModal('new');return;}
   isPunishmentWheel=true;wheelCancelled=false;
   punishmentSectionName=sectionsData[currentSectionIndex]?sectionsData[currentSectionIndex].shortName:"Unknown";
@@ -1869,7 +1878,7 @@ function finishPunishmentSpin(){
       overlay.classList.remove('show');overlay.style.background='#2ed573';overlay.style.color='#000';
       document.getElementById('winner-text').innerText='';
       document.getElementById('wheel-modal').classList.remove('active');
-      wheelSpinComplete=false;isPunishmentWheel=false;punishmentSpinIsForFainted=false;renderAll();
+      wheelSpinComplete=false;isPunishmentWheel=false;punishmentSpinIsForFainted=false;punishmentSpinFaintedKey='';renderAll();
     },2500);
   },function(){});
 }
@@ -1889,6 +1898,13 @@ function refreshJourneyFromServer(){
   },function(){renderSections();});
 }
 
+function toggleRules(){
+  var panel=document.getElementById('rules-panel');
+  if(!panel)return;
+  var isHidden=panel.style.display==='none';
+  panel.style.display=isHidden?'block':'none';
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
 startTips();
 </script>
 </body>
