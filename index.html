@@ -15,7 +15,7 @@
     #friend-view-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 4000; background: #1a1a1a; flex-direction: column; }
     #friend-view-overlay.active { display: flex; }
     #friend-view-topbar { display: flex; flex-direction: row; align-items: center; background: #111; border-bottom: 1px solid #222; padding: 4px 12px; min-height: 44px; position: relative; flex-shrink: 0; }
-    #friend-view-label { font-size: 11px; color: #2ed573; text-align: center; flex: 1; padding: 0 80px; }
+    #friend-view-label { font-size: 11px; color: #2ed573; text-align: left; flex: 1; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #friend-view-back-btn { position: absolute; right: 8px; background: #333; border: 1px solid #2ed573; color: #2ed573; border-radius: 8px; padding: 5px 12px; font-size: 11px; font-weight: bold; cursor: pointer; }
     #friend-view-back-btn:hover { background: #2ed573; color: #000; }
     #friend-view-content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 16px; box-sizing: border-box; max-width: 780px; margin: 0 auto; width: 100%; }
@@ -834,13 +834,30 @@ function renderPickNotifications(){
 }
 function openPicksForFriend(senderTrainer,sectionName){
   closeFriendsModal();
-  var url='https://lotto-locke-api.onrender.com/picks?trainer='+encodeURIComponent(senderTrainer)+'&section='+encodeURIComponent(sectionName);
   var overlay=document.getElementById('friend-view-overlay');
   var label=document.getElementById('friend-view-label');
   var content=document.getElementById('friend-view-content');
   label.innerText='Making picks for '+sectionName;
-  content.innerHTML='<iframe src="'+url+'" style="width:100%;height:100%;border:none;background:#1a1a1a;" allowtransparency="true"></iframe>';
+  content.innerHTML='<div style="text-align:center;padding:40px 20px;color:#888;">Loading picks...</div>';
   overlay.classList.add('active');
+  var url='https://lotto-locke-api.onrender.com/picks?trainer='+encodeURIComponent(senderTrainer)+'&section='+encodeURIComponent(sectionName);
+  fetch(url)
+    .then(function(r){return r.text();})
+    .then(function(html){
+      var parser=new DOMParser();
+      var doc=parser.parseFromString(html,'text/html');
+      var body=doc.querySelector('body');
+      if(body){
+        content.innerHTML=body.innerHTML;
+        var scripts=body.querySelectorAll('script');
+        scripts.forEach(function(s){
+          var ns=document.createElement('script');
+          if(s.src){ns.src=s.src;}else{ns.textContent=s.textContent;}
+          content.appendChild(ns);
+        });
+      }
+    })
+    .catch(function(){content.innerHTML='<div style="text-align:center;padding:40px;color:#ff4757;">Could not load picks page.</div>';});
 }
 function renderFriendsList(){
   var el=document.getElementById('friends-list-section');
@@ -1070,6 +1087,7 @@ function onTrainerReady(isResume){
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];twoPlayerWinners=[];twoPlayerSpinCount=0;
   bossBattleState={};bossCache={};
   if(!isResume){currentSectionIndex=0;journeyResults=[];myTeam=[];punishments=[];}
+  else{punishments.forEach(function(p){if(p.faintedKey)faintedPunishmentSpun[p.faintedKey]=true;});}
   loadAllData();
 }
 
@@ -1961,7 +1979,7 @@ function finishPunishmentSpin(){
   overlay.classList.add('show');
   fireConfetti({particleCount:80,spread:60,colors:['#4b0082','#9b59b6','#cc88ff'],origin:{y:0.6}});
   var storeSectionName=punishmentSpinIsForFainted?punishmentSectionName+'-fainted-'+Date.now():punishmentSectionName;
-  apiPost('savePunishmentResult',{trainerName:trainerName,punishment:winner.name,fullText:winner.fullText||'',duration:duration,sectionSpun:storeSectionName,expiresAfterSection:expiresAfterSection},function(){
+  apiPost('savePunishmentResult',{trainerName:trainerName,punishment:winner.name,fullText:winner.fullText||'',duration:duration,sectionSpun:storeSectionName,expiresAfterSection:expiresAfterSection,faintedKey:punishmentSpinIsForFainted?punishmentSpinFaintedKey:''},function(){
     if(wheelCancelled)return;
     punishments.push({punishment:winner.name,fullText:winner.fullText||'',duration:duration,sectionSpun:storeSectionName,expiresAfterSection:expiresAfterSection});
     setTimeout(function(){
