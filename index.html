@@ -385,7 +385,7 @@
       </div>
     </div>
 <div style="text-align:center;margin-top:24px;padding-bottom:30px;">
-      <button onclick="toggleRules()" style="background:none;border:none;color:#555;font-size:13px;cursor:pointer;text-decoration:underline;">&#128cuốn Rules &amp; About the Site</button>
+      <button onclick="toggleRules()" style="background:none;border:none;color:#aaa;font-size:13px;cursor:pointer;text-decoration:underline;">&#128218; Rules &amp; About the Site</button>
     </div>
     <div id="rules-panel" style="display:none;">
       <div class="rules-section">
@@ -525,7 +525,7 @@ var tipsList=[
   "When you beat the gyms, you get the relevant badge. Neat!",
   "You can spin an extra punishment wheel inside any current section if you want an extra challenge."
 ];
-var tipsShuffled=[],tipIndex=0,tipInterval=null,loadingTipInterval=null;
+var tipsShuffled=[],tipIndex=0,tipInterval=null,loadingTipInterval=null,modalTipInterval=null;
 function shuffleTips(){tipsShuffled=tipsList.slice().sort(function(){return Math.random()-0.5;});tipIndex=0;}
 function cycleTip(){var box=document.getElementById('tip-text');if(!box)return;box.style.opacity='0';setTimeout(function(){if(tipIndex>=tipsShuffled.length)shuffleTips();box.innerText=tipsShuffled[tipIndex];tipIndex++;box.style.opacity='1';},400);}
 function startTips(){shuffleTips();var box=document.getElementById('tip-text');if(box){box.innerText=tipsShuffled[tipIndex];tipIndex++;box.style.opacity='1';}if(tipInterval)clearInterval(tipInterval);tipInterval=setInterval(cycleTip,6000);}
@@ -954,7 +954,7 @@ function openTrainerModal(mode){
   document.getElementById('trainer-modal').classList.add('active');
   setTimeout(function(){document.getElementById('trainer-name-input').focus();},100);
 }
-function closeTrainerModal(){document.getElementById('trainer-modal').classList.remove('active');var tipBox=document.getElementById('trainer-modal-tip');if(tipBox)tipBox.style.display='none';}
+function closeTrainerModal(){document.getElementById('trainer-modal').classList.remove('active');var tipBox=document.getElementById('trainer-modal-tip');if(tipBox)tipBox.style.display='none';if(modalTipInterval){clearInterval(modalTipInterval);modalTipInterval=null;}}
 
 function confirmTrainer(){
   var input=document.getElementById('trainer-name-input').value.trim();
@@ -967,7 +967,23 @@ function confirmTrainer(){
   document.getElementById('trainer-confirm-btn').disabled=true;
   var tipBox=document.getElementById('trainer-modal-tip');
   var tipTextEl=document.getElementById('trainer-modal-tip-text');
-  if(tipBox&&tipTextEl){tipBox.style.display='block';if(tipIndex>=tipsShuffled.length)shuffleTips();tipTextEl.innerText=tipsShuffled[tipIndex];tipIndex++;}
+  if(tipBox&&tipTextEl){
+    tipBox.style.display='block';
+    if(tipIndex>=tipsShuffled.length)shuffleTips();
+    tipTextEl.style.opacity='1';
+    tipTextEl.innerText=tipsShuffled[tipIndex];tipIndex++;
+    if(modalTipInterval)clearInterval(modalTipInterval);
+    modalTipInterval=setInterval(function(){
+      var el=document.getElementById('trainer-modal-tip-text');if(!el)return;
+      el.style.opacity='0';
+      setTimeout(function(){
+        var el2=document.getElementById('trainer-modal-tip-text');if(!el2)return;
+        if(tipIndex>=tipsShuffled.length)shuffleTips();
+        el2.innerText=tipsShuffled[tipIndex];tipIndex++;
+        el2.style.opacity='1';
+      },400);
+    },7000);
+  }
 
   if(trainerModalMode==='new'){
     apiPost('createTrainer',{trainerName:input,pin:pin,version:selectedVersion,gameMode:selectedModalMode},function(res){
