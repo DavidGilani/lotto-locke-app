@@ -344,6 +344,8 @@
     <div class="share-url-box" id="share-url-display"></div>
     <button class="share-copy-btn" onclick="copyJourneyLink()">Copy Link</button>
     <div id="share-copied-msg" style="color:#2ed573;font-size:12px;min-height:18px;margin-bottom:8px;"></div>
+    <button class="share-copy-btn" style="background:#f0a500;margin-bottom:6px;" onclick="generateJourneyImage()">&#127775; Create Journey Image</button>
+    <div id="journey-img-msg" style="color:#aaa;font-size:12px;min-height:18px;margin-bottom:8px;text-align:center;"></div>
     <button class="share-modal-close" onclick="closeShareModal()">Close</button>
   </div>
 </div>
@@ -459,7 +461,9 @@
   </div>
 </div>
 
+<div id="journey-image-source" style="position:fixed;left:-9999px;top:0;width:900px;background:#1a1a1a;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;color:white;padding:0;"></div>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script>
 // ============================================================
 // API HELPER - replaces all google.script.run calls
@@ -1311,7 +1315,10 @@ function buildTeamCard(pkmn,isMandatory){
 function toggleFainted(pkmnName,routeId,isMandatory){
   var p=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===pkmnName&&myTeam[i].route===routeId){p=myTeam[i];break;}}if(!p)return;
   p.fainted=!p.fainted;if(!p.fainted)delete faintedPunishmentSpun[pkmnName+'|'+routeId];
-  apiPost('saveFaintedPokemon',{trainerName:trainerName,routeId:routeId,pkmnName:pkmnName,fainted:p.fainted,version:GAME_VERSION},function(){renderTeam();refreshAllEncounterCards();renderSections();},function(){renderTeam();});
+  var currentSection=sectionsData[currentSectionIndex]?sectionsData[currentSectionIndex].shortName:'';
+  if(p.fainted&&currentSection)p.faintedInSection=currentSection;
+  else if(!p.fainted)p.faintedInSection='';
+  apiPost('saveFaintedPokemon',{trainerName:trainerName,routeId:routeId,pkmnName:pkmnName,fainted:p.fainted,faintedInSection:p.faintedInSection||'',version:GAME_VERSION},function(){renderTeam();refreshAllEncounterCards();renderSections();},function(){renderTeam();});
 }
 
 function startEvolve(currentName,routeId,newName){
@@ -2056,6 +2063,144 @@ function toggleRules(){
   panel.style.display=isHidden?'block':'none';
   panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
+// ============================================================
+// JOURNEY IMAGE GENERATION
+// ============================================================
+function generateJourneyImage(){
+  var msgEl=document.getElementById('journey-img-msg');
+  msgEl.innerText='Building your journey image...';
+  apiGet('getJourneyImageData',{trainerName:trainerName},function(data){
+    var sourceDiv=document.getElementById('journey-image-source');
+    sourceDiv.innerHTML=buildJourneyImageHtml(data);
+    msgEl.innerText='Rendering image...';
+    setTimeout(function(){
+      html2canvas(sourceDiv,{
+        backgroundColor:'#1a1a1a',
+        scale:2,
+        useCORS:true,
+        allowTaint:false,
+        logging:false
+      }).then(function(canvas){
+        msgEl.innerText='';
+        var imgUrl=canvas.toDataURL('image/png');
+        var win=window.open();
+        if(win){
+          win.document.write('<html><head><title>'+data.displayName+' Lotto-Locke Journey</title></head><body style="margin:0;background:#1a1a1a;display:flex;justify-content:center;"><img src="'+imgUrl+'" style="max-width:100%;display:block;"></body></html>');
+          win.document.close();
+        }
+      }).catch(function(){msgEl.style.color='#ff4757';msgEl.innerText='Image generation failed. Try again.';});
+    },300);
+  },function(){msgEl.style.color='#ff4757';msgEl.innerText='Failed to load journey data.';});
+}
+
+function buildJourneyImageHtml(data){
+  var displayName=data.displayName,version=data.version;
+  var sections=data.sections||[],spinMap=data.spinMap||{};
+  var catchesBySection=data.catchesBySection||{},bossTeams=data.bossTeams||{};
+  var graveyardNoSection=data.graveyardNoSection||[];
+
+  function pkmnImg(name){
+    var n=name.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'');
+    if(name==='Nidoran\u2640')n='nidoran-f';
+    if(name==='Nidoran\u2642')n='nidoran-m';
+    return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+n+'.png';
+  }
+  function pkmnChip(name,borderColor,grayscale,label){
+    var filter=grayscale?'filter:grayscale(1) opacity(0.6);':'';
+    var labelHtml=label?'<div style="font-size:9px;color:'+borderColor+';margin-top:2px;font-weight:bold;">'+label+'</div>':'';
+    return'<div style="text-align:center;margin:3px;"><img src="'+pkmnImg(name)+'" style="width:52px;height:52px;display:block;margin:0 auto;border-radius:8px;border:2px solid '+borderColor+';background:#2a2a2a;'+filter+'" onerror="this.onerror=null;"><div style="font-size:9px;color:#ccc;margin-top:2px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+name+'</div>'+labelHtml+'</div>';
+  }
+
+  var html='<div style="width:900px;background:#1a1a1a;padding:24px;box-sizing:border-box;">';
+
+  // Header
+  html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid #333;">';
+  html+='<div><div style="font-size:28px;font-weight:bold;color:#ff4757;">&#127918; Pok\u00e9mon Lotto-Locke</div>';
+  html+='<div style="font-size:16px;color:#aaa;margin-top:4px;">'+displayName+'\'s Journey &mdash; '+version+'</div></div>';
+  html+='<div style="font-size:11px;color:#555;text-align:right;">lotto-locke.com</div>';
+  html+='</div>';
+
+  // Sections
+  sections.forEach(function(sec){
+    var spins=spinMap[sec.shortName]||{};
+    var catches=catchesBySection[sec.shortName]||[];
+    var bossSlots=bossTeams[sec.shortName]||[];
+    var hasSomething=spins.mandate||spins.exclude||catches.length>0||bossSlots.length>0;
+    if(!hasSomething)return;
+
+    var isDefeated=!!bossSlots.length;
+    var borderColor=isDefeated?'#2ed573':'#444';
+
+    html+='<div style="background:#1e1e1e;border:2px solid '+borderColor+';border-radius:12px;margin-bottom:12px;overflow:hidden;">';
+
+    // Section header
+    html+='<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:#252525;">';
+    if(sec.bossImage)html+='<img src="'+sec.bossImage+'" style="width:44px;height:44px;border-radius:50%;background:#2a2a2a;object-fit:contain;" onerror="this.onerror=null;">';
+    html+='<div style="flex:1;"><div style="font-size:14px;font-weight:bold;color:#fff;">'+sec.shortName+'</div>';
+    html+='<div style="font-size:11px;color:#888;">'+sec.fullName+'</div></div>';
+    html+='<div style="background:#2a2a2a;padding:2px 8px;border-radius:10px;font-size:11px;color:#ffa500;font-weight:bold;">Lv.'+sec.levelCap+'</div>';
+    if(isDefeated)html+='<div style="font-size:11px;color:#2ed573;font-weight:bold;">&#10003; Defeated</div>';
+    html+='</div>';
+
+    html+='<div style="padding:10px 14px;">';
+    html+='<div style="display:flex;flex-wrap:wrap;gap:16px;">';
+
+    // Excluded
+    if(spins.exclude){
+      html+='<div><div style="font-size:10px;color:#ff4757;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Excluded</div>';
+      html+='<div style="display:flex;">'+pkmnChip(spins.exclude,'#ff4757',false,'')+'</div></div>';
+    }
+
+    // Mandated
+    if(spins.mandate){
+      html+='<div><div style="font-size:10px;color:#2ed573;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Mandated</div>';
+      html+='<div style="display:flex;">'+pkmnChip(spins.mandate,'#2ed573',false,'')+'</div></div>';
+    }
+
+    // Caught this section
+    var alive=catches.filter(function(c){return!c.fainted;});
+    var faintedHere=catches.filter(function(c){return c.fainted;});
+    if(alive.length>0){
+      html+='<div><div style="font-size:10px;color:#aaa;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Caught</div>';
+      html+='<div style="display:flex;flex-wrap:wrap;">';
+      alive.forEach(function(c){html+=pkmnChip(c.name,'#555',false,'');});
+      html+='</div></div>';
+    }
+
+    // Fainted this section
+    if(faintedHere.length>0){
+      html+='<div><div style="font-size:10px;color:#666;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">&#128128; Fainted</div>';
+      html+='<div style="display:flex;flex-wrap:wrap;">';
+      faintedHere.forEach(function(c){html+=pkmnChip(c.name,'#333',true,'');});
+      html+='</div></div>';
+    }
+
+    // Boss team
+    if(bossSlots.length>0){
+      html+='<div><div style="font-size:10px;color:#ffa500;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Boss Team</div>';
+      html+='<div style="display:flex;flex-wrap:wrap;">';
+      bossSlots.forEach(function(n){html+=pkmnChip(n,'#ffa500',false,'');});
+      html+='</div></div>';
+    }
+
+    html+='</div></div></div>';
+  });
+
+  // Graveyard for pokemon with no section recorded
+  if(graveyardNoSection.length>0){
+    html+='<div style="background:#1e1e1e;border:2px solid #333;border-radius:12px;margin-bottom:12px;padding:12px 14px;">';
+    html+='<div style="font-size:11px;color:#666;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">&#128128; Fainted (section unrecorded)</div>';
+    html+='<div style="display:flex;flex-wrap:wrap;">';
+    graveyardNoSection.forEach(function(c){html+=pkmnChip(c.name,'#333',true,'');});
+    html+='</div></div>';
+  }
+
+  // Footer
+  html+='<div style="text-align:center;margin-top:16px;font-size:11px;color:#444;">Generated at lotto-locke.com</div>';
+  html+='</div>';
+  return html;
+}
+
 startTips();
 </script>
 </body>
