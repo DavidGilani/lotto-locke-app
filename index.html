@@ -348,6 +348,16 @@
   </div>
 </div>
 
+<!-- SEND TO FRIEND PICKER MODAL -->
+<div id="send-to-friend-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.92);z-index:6500;flex-direction:column;align-items:center;justify-content:center;">
+  <div style="background:#222;border-radius:20px;padding:24px;max-width:360px;width:90%;border:2px solid #7ec8e3;box-sizing:border-box;max-height:80vh;overflow-y:auto;">
+    <h2 style="margin:0 0 14px 0;color:#7ec8e3;font-size:16px;">&#128101; Send Picks to a Friend</h2>
+    <div id="send-to-friend-list"></div>
+    <div id="send-to-friend-msg" style="font-size:12px;min-height:18px;margin-top:8px;text-align:center;"></div>
+    <button onclick="closeSendToFriendPicker()" style="width:100%;padding:10px;background:#333;color:#ccc;border:none;border-radius:10px;font-size:13px;cursor:pointer;margin-top:12px;">Cancel</button>
+  </div>
+</div>
+
 <!-- FRIENDS MODAL -->
 <div id="friends-modal">
   <div class="friends-modal-box">
@@ -358,6 +368,7 @@
     </div>
     <div class="friends-error" id="friends-error"></div>
     <div id="friends-search-results"></div>
+    <div id="friends-pick-notifications"></div>
     <div id="friends-pending-section"></div>
     <div id="friends-list-section"></div>
     <button class="friends-modal-close" onclick="closeFriendsModal()">Close</button>
@@ -550,6 +561,7 @@ var bossCache={};
 var myFriends=[];
 var myPendingRequests=[];
 var myNewAcceptances=[];
+var myPickNotifications=[];
 var pendingRequestsViewed=false;
 var sentRequests={};
 var friendDisplayNames={};
@@ -582,7 +594,7 @@ function resetState(){
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];
   twoPlayerWinners=[];twoPlayerSpinCount=0;GAME_MODE='solo';pendingTradeData=null;
   bossBattleState={};bossCache={};
-  myFriends=[];myPendingRequests=[];myNewAcceptances=[];pendingRequestsViewed=false;sentRequests={};friendDisplayNames={};
+  myFriends=[];myPendingRequests=[];myNewAcceptances=[];myPickNotifications=[];pendingRequestsViewed=false;sentRequests={};friendDisplayNames={};
   var banner=document.getElementById('journey-punishment-banner');if(banner)banner.innerHTML='';
 }
 
@@ -781,8 +793,11 @@ function openFriendsModal(){
   document.getElementById('friends-error').innerText='';
   document.getElementById('friends-search-input').value='';
   document.getElementById('friends-search-results').innerHTML='';
-  renderFriendsPending();renderFriendsList();
+  renderFriendsPending();renderPickNotifications();renderFriendsList();
   document.getElementById('friends-modal').classList.add('active');
+  if(myPickNotifications&&myPickNotifications.length>0){
+    apiPost('markPickNotificationsViewed',{trainerName:trainerName},function(){myPickNotifications=[];},function(){});
+  }
 }
 function closeFriendsModal(){document.getElementById('friends-modal').classList.remove('active');}
 function renderFriendsPending(){
@@ -804,6 +819,28 @@ function renderFriendsPending(){
     });
   }
   el.innerHTML=html;
+}
+function renderPickNotifications(){
+  var el=document.getElementById('friends-pick-notifications');
+  if(!el)return;
+  if(!myPickNotifications||myPickNotifications.length===0){el.innerHTML='';return;}
+  var html='<div class="friends-section-label">&#127918; Your Help is Needed!</div>';
+  myPickNotifications.forEach(function(n){
+    html+='<div class="friend-row"><div class="friend-name">'+(n.senderDisplayName||n.sender)+' needs you to pick for <strong>'+n.section+'</strong></div>';
+    html+='<button class="friend-btn friend-btn-view" onclick="openPicksForFriend(\''+esc(n.sender)+'\',\''+esc(n.section)+'\')">Make Picks</button>';
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+function openPicksForFriend(senderTrainer,sectionName){
+  closeFriendsModal();
+  var url='https://lotto-locke-api.onrender.com/picks?trainer='+encodeURIComponent(senderTrainer)+'&section='+encodeURIComponent(sectionName);
+  var overlay=document.getElementById('friend-view-overlay');
+  var label=document.getElementById('friend-view-label');
+  var content=document.getElementById('friend-view-content');
+  label.innerText='Making picks for '+sectionName;
+  content.innerHTML='<iframe src="'+url+'" style="width:100%;height:100%;border:none;background:#1a1a1a;" allowtransparency="true"></iframe>';
+  overlay.classList.add('active');
 }
 function renderFriendsList(){
   var el=document.getElementById('friends-list-section');
@@ -876,7 +913,7 @@ function viewFriendInApp(friendTrainer){
 }
 function updateFriendsBtnBadge(){
   var btn=document.getElementById('friends-btn');if(!btn)return;
-  var count=(myPendingRequests?myPendingRequests.length:0)+(myNewAcceptances?myNewAcceptances.length:0);
+  var count=(myPendingRequests?myPendingRequests.length:0)+(myNewAcceptances?myNewAcceptances.length:0)+(myPickNotifications?myPickNotifications.length:0);
   if(count>0&&!pendingRequestsViewed){btn.innerHTML='&#128101; ('+count+')';btn.style.borderColor='#f0a500';btn.style.color='#f0a500';}
   else{btn.innerHTML='&#128101;';btn.style.borderColor='';btn.style.color='';}
 }
@@ -1010,6 +1047,7 @@ function confirmTrainer(){
         myNewAcceptances=newAcceptances;
         apiPost('markAcceptancesNotified',{trainerName:res.trainerName},function(){},function(){});
       }else{pendingRequestsViewed=false;myNewAcceptances=[];}
+      myPickNotifications=res.pickNotifications||[];
       sentRequests={};
       updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(true);
     },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
@@ -1524,7 +1562,8 @@ function render2PlayerPicks(sectionName,picks,excludeResult,mandateResult,sectio
   });
   html+='</div><div class="picks-share-row">';
   var picksUrl='https://lotto-locke-api.onrender.com/picks?trainer='+encodeURIComponent(trainerName)+'&section='+encodeURIComponent(sectionName);
-  html+='<button class="share-btn" data-url="'+picksUrl.replace(/"/g,'&quot;')+'" data-copied="copied-'+sectionIndex+'" onclick="copyShareLinkFromBtn(this)">&#x1F517; Copy share link for friend</button><span class="share-copied" id="copied-'+sectionIndex+'">Copied!</span>';
+  html+='<button class="share-btn" data-url="'+picksUrl.replace(/"/g,'&quot;')+'" data-copied="copied-'+sectionIndex+'" onclick="copyShareLinkFromBtn(this)">&#x1F517; Copy share link</button><span class="share-copied" id="copied-'+sectionIndex+'">Copied!</span>';
+  html+='<button class="share-btn" style="border-color:#7ec8e3;color:#7ec8e3;" onclick="openSendToFriendPicker(\''+esc(sectionName)+'\')">&#128101; Send to a friend</button>';
   if(!excludeResult||!mandateResult)html+='<button class="picks-reset-btn" onclick="reset2PlayerSection(\''+esc(sectionName)+'\')">&#x21BA; Re-spin</button>';
   html+='<button class="picks-reset-btn" style="border-color:#2ed573;color:#2ed573;" onclick="refreshJourneyFromServer()">&#x21BA; Refresh (check friend\'s choices)</button>';
   html+='</div></div>';
@@ -1535,6 +1574,42 @@ function copyShareLinkFromBtn(btn){
   function showCopied(){var el=document.getElementById(copiedId);if(el){el.style.display='inline';setTimeout(function(){el.style.display='none';},2000);}}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(showCopied).catch(function(){fallbackCopy(url,showCopied);});
   else fallbackCopy(url,showCopied);
+}
+var pendingSendSection='';
+function openSendToFriendPicker(sectionName){
+  pendingSendSection=sectionName;
+  var modal=document.getElementById('send-to-friend-modal');
+  var listEl=document.getElementById('send-to-friend-list');
+  var msgEl=document.getElementById('send-to-friend-msg');
+  msgEl.innerText='';
+  if(myFriends.length===0){
+    listEl.innerHTML='<div style="color:#aaa;font-size:13px;text-align:center;padding:10px 0;">No friends added yet.</div>';
+  }else{
+    var html='<div style="font-size:11px;color:#aaa;margin-bottom:10px;">Choose which friend to send the picks to:</div>';
+    myFriends.forEach(function(f){
+      html+='<div style="display:flex;align-items:center;gap:10px;background:#2a2a2a;border-radius:10px;padding:10px 12px;margin-bottom:6px;">';
+      html+='<div style="flex:1;font-size:13px;color:#fff;font-weight:bold;">'+(friendDisplayNames[f]||f)+'</div>';
+      html+='<button onclick="sendPicksToFriend(\''+esc(f)+'\')" style="padding:6px 12px;background:#7ec8e3;color:#000;border:none;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer;">Send</button>';
+      html+='</div>';
+    });
+    listEl.innerHTML=html;
+  }
+  modal.style.display='flex';
+}
+function closeSendToFriendPicker(){
+  document.getElementById('send-to-friend-modal').style.display='none';
+  pendingSendSection='';
+}
+function sendPicksToFriend(friendTrainer){
+  var msgEl=document.getElementById('send-to-friend-msg');
+  msgEl.style.color='#aaa';msgEl.innerText='Sending...';
+  apiPost('sendPickNotification',{senderName:trainerName,recipientName:friendTrainer,sectionName:pendingSendSection},function(){
+    msgEl.style.color='#2ed573';
+    msgEl.innerText='Sent to '+(friendDisplayNames[friendTrainer]||friendTrainer)+'!';
+    setTimeout(function(){closeSendToFriendPicker();},1500);
+  },function(err){
+    msgEl.style.color='#ff4757';msgEl.innerText='Error: '+err.message;
+  });
 }
 function set2PlayerChoice(sectionName,pkmnName,spinType){
   twoPlayerSections[sectionName]=true;
