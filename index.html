@@ -339,6 +339,7 @@
 <!-- JOURNEY SHARE MODAL -->
 <div id="share-modal">
   <div class="share-modal-box">
+    <div id="share-modal-celebration"></div>
     <h2>&#128279; Share Your Journey</h2>
     <p>Anyone with this link can view your full run in read-only mode.</p>
     <div class="share-url-box" id="share-url-display"></div>
@@ -605,12 +606,32 @@ function resetState(){
 // ============================================================
 // SHARE MODAL
 // ============================================================
-function openShareModal(){
+function openShareModal(celebration){
   if(!trainerName||!trainerShareCode)return;
   var url='https://lotto-locke-api.onrender.com/friend?code='+encodeURIComponent(trainerName+'-'+trainerShareCode);
   document.getElementById('share-url-display').innerText=url;
   document.getElementById('share-copied-msg').innerText='';
+  renderShareModalCelebration(celebration);
   document.getElementById('share-modal').classList.add('active');
+}
+function renderShareModalCelebration(celebration){
+  var el=document.getElementById('share-modal-celebration');
+  if(!el)return;
+  if(celebration==='champion'){
+    el.innerHTML='<div style="background:#2a1f00;border:2px solid #ffd700;border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;">'
+      +'<div style="font-size:28px;margin-bottom:4px;">&#127942;</div>'
+      +'<div style="font-weight:bold;color:#ffd700;font-size:15px;margin-bottom:4px;">You are the Champion!</div>'
+      +'<div style="color:#ddd;font-size:12px;line-height:1.5;">You beat the Elite Four and the Champion. Create a journey image to celebrate, or will you go on to challenge the post-game? The journey isn\'t over yet!</div>'
+      +'</div>';
+  }else if(celebration==='postgame'){
+    el.innerHTML='<div style="background:#1a0030;border:2px solid #cc88ff;border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;">'
+      +'<div style="font-size:28px;margin-bottom:4px;">&#11088;</div>'
+      +'<div style="font-weight:bold;color:#cc88ff;font-size:15px;margin-bottom:4px;">Post-Game Complete!</div>'
+      +'<div style="color:#ddd;font-size:12px;line-height:1.5;">You beat the Elite Four and Champion rematch teams. Your Lotto-Locke journey is complete - create a journey image to celebrate everything you\'ve accomplished!</div>'
+      +'</div>';
+  }else{
+    el.innerHTML='';
+  }
 }
 function closeShareModal(){document.getElementById('share-modal').classList.remove('active');}
 function copyJourneyLink(){
@@ -1493,6 +1514,8 @@ function recordBossResult(sn,result,si){
     s.result='Defeated';
     apiPost('saveBossBattleLog',{trainerName:trainerName,sectionName:sn,slots:s.slots,result:'Defeated'},function(){},function(){});
     advanceSection(si);
+    if(sn==='Indigo Plateau'){openShareModal('champion');}
+    else if(sn==='Post-game'){openShareModal('postgame');}
   }
 }
 function resetBossTeam(sn,si){var s=getBossState(sn);s.slots=[];s.registered=false;s.result='';renderSections();}
