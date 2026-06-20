@@ -2102,13 +2102,25 @@ function writeToResultWin(win,bodyHtml){
     win.document.write('<html><head><title>Lotto-Locke Journey</title><style>body{margin:0;background:#111;color:#aaa;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;box-sizing:border-box;padding:20px;}</style></head><body>'+bodyHtml+'</body></html>');
   }catch(e){}
 }
+function initResultWinPlaceholder(win){
+  try{
+    win.document.write('<html><head><title>Lotto-Locke Journey</title><style>body{margin:0;background:#111;color:#aaa;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;box-sizing:border-box;padding:20px;}</style></head><body><div style="text-align:center;"><div style="font-size:15px;margin-bottom:8px;">Building your journey image&hellip;</div><div id="rw-progress" style="font-size:12px;color:#666;">This can take a few seconds, please keep this tab open.</div></div></body></html>');
+    win.document.close();
+  }catch(e){}
+}
+function updateResultWinProgress(win,text){
+  try{
+    var el=win.document.getElementById('rw-progress');
+    if(el)el.innerText=text;
+  }catch(e){}
+}
 function generateJourneyImage(){
   var msgEl=document.getElementById('journey-img-msg');
   msgEl.style.color='#aaa';
   msgEl.innerText='Building your journey image...';
   var resultWin=window.open('');
   if(resultWin){
-    writeToResultWin(resultWin,'<div style="text-align:center;"><div style="font-size:15px;margin-bottom:8px;">Building your journey image&hellip;</div><div style="font-size:12px;color:#666;">This can take a few seconds, please keep this tab open.</div></div>');
+    initResultWinPlaceholder(resultWin);
   }else{
     msgEl.style.color='#ff4757';
     msgEl.innerText='Pop-up blocked. Please allow pop-ups for lotto-locke.com.';
@@ -2151,7 +2163,7 @@ function generateJourneyImage(){
       loaded++;
       var progressMsg='Loading images ('+loaded+'/'+total+')...';
       msgEl.innerText=progressMsg;
-      if(resultWin&&!resultWin.closed)writeToResultWin(resultWin,'<div style="text-align:center;"><div style="font-size:15px;margin-bottom:8px;">Building your journey image&hellip;</div><div style="font-size:12px;color:#666;">'+progressMsg+'</div></div>');
+      if(resultWin&&!resultWin.closed)updateResultWinProgress(resultWin,progressMsg);
       if(loaded===total)buildGrayscaleVersionsThenRender(base64Map,faintedNeeded,function(){renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,grayBase64Map,resultWin);},grayBase64Map);
     }
     uniqueNames.forEach(function(name){
@@ -2200,7 +2212,7 @@ function buildGrayscaleVersionsThenRender(base64Map,faintedNeeded,callback,grayB
 
 function renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,grayBase64Map,resultWin){
   msgEl.innerText='Rendering image...';
-  if(resultWin&&!resultWin.closed)writeToResultWin(resultWin,'<div style="text-align:center;"><div style="font-size:15px;margin-bottom:8px;">Building your journey image&hellip;</div><div style="font-size:12px;color:#666;">Rendering image, almost done&hellip;</div></div>');
+  if(resultWin&&!resultWin.closed)updateResultWinProgress(resultWin,'Rendering image, almost done\u2026');
   sourceDiv.innerHTML=buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map);
   setTimeout(function(){
     html2canvas(sourceDiv,{
@@ -2334,9 +2346,11 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
       html+='<div style="display:flex;">'+pkmnChip(spins.mandate,'#2ed573',false)+'</div></div>';
     }
 
-    // Names fainted this section that are also in the boss team - shown once, grayed out, in Boss Team below
+    // Previous (losing) boss attempts, shown smaller/dimmer beneath the winning team
+    var priorLosses=allAttempts.filter(function(a){return a.result==='Whited Out';});
+    allAttempts.forEach(function(a){(a.slots||[]).forEach(function(n){if(allAttemptRosterNames.indexOf(n)<0)allAttemptRosterNames.push(n);});});
     var faintedNames=catches.filter(function(c){return c.fainted;}).map(function(c){return c.name;});
-    var faintedInBossTeam=bossSlots.filter(function(n){return faintedNames.indexOf(n)>=0;});
+    var faintedInBossTeam=allAttemptRosterNames.filter(function(n){return faintedNames.indexOf(n)>=0;});
 
     // A catch counts as "the mandate" if its evolutionary family includes the mandate name -
     // this stays correct even if the mandated Pokemon evolved before/during this section
