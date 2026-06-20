@@ -1062,7 +1062,9 @@ function selectModalMode(mode){
 function openTrainerModal(mode){
   trainerModalMode=mode;selectedModalMode='solo';
   document.getElementById('trainer-error').innerText='';
-  document.getElementById('trainer-name-input').value='';
+  var savedName='';
+  try{savedName=localStorage.getItem('lottoLockeTrainerName')||'';}catch(e){}
+  document.getElementById('trainer-name-input').value=savedName;
   document.getElementById('trainer-pin-input').value='';
   selectedVersion='FireRed';selectVersion('FireRed');
   var isNew=mode==='new';
@@ -1073,7 +1075,8 @@ function openTrainerModal(mode){
   document.getElementById('trainer-modal-desc').innerText=isNew?'Choose a trainer name, PIN and version.':'Enter your trainer name and PIN to resume.';
   document.getElementById('trainer-confirm-btn').innerText=isNew?"Let's Go!":'Resume!';
   document.getElementById('trainer-modal').classList.add('active');
-  setTimeout(function(){document.getElementById('trainer-name-input').focus();},100);
+  var focusField=(!isNew&&savedName)?'trainer-pin-input':'trainer-name-input';
+  setTimeout(function(){document.getElementById(focusField).focus();},100);
 }
 function closeTrainerModal(){document.getElementById('trainer-modal').classList.remove('active');var tipBox=document.getElementById('trainer-modal-tip');if(tipBox)tipBox.style.display='none';if(modalTipInterval){clearInterval(modalTipInterval);modalTipInterval=null;}}
 
@@ -1113,6 +1116,7 @@ function confirmTrainer(){
       trainerName=res.trainerName;trainerDisplayName=res.displayName||res.trainerName;
       GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';
       myFriends=[];myPendingRequests=[];pendingRequestsViewed=false;sentRequests={};
+      try{localStorage.setItem('lottoLockeTrainerName',res.trainerName);}catch(e){}
       updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(false);
     },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
   }else{
@@ -1133,12 +1137,17 @@ function confirmTrainer(){
       }else{pendingRequestsViewed=false;myNewAcceptances=[];}
       myPickNotifications=res.pickNotifications||[];
       sentRequests={};
+      try{localStorage.setItem('lottoLockeTrainerName',res.trainerName);}catch(e){}
       updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(true);
     },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
   }
 }
 
 document.addEventListener('DOMContentLoaded',function(){
+  try{
+    var urlTrainer=new URLSearchParams(window.location.search).get('trainer');
+    if(urlTrainer)localStorage.setItem('lottoLockeTrainerName',urlTrainer);
+  }catch(e){}
   var ni=document.getElementById('trainer-name-input'),pi=document.getElementById('trainer-pin-input');
   if(ni)ni.addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('trainer-pin-input').focus();});
   if(pi)pi.addEventListener('keydown',function(e){if(e.key==='Enter')confirmTrainer();});
