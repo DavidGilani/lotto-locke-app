@@ -2112,8 +2112,9 @@ function generateJourneyImage(){
   }
   apiGet('getJourneyImageData',{trainerName:trainerName},function(data){
     var sourceDiv=document.getElementById('journey-image-source');
-    sourceDiv.innerHTML=buildJourneyImageHtml(data,{});
+    sourceDiv.innerHTML=buildJourneyImageHtml(data,{},{});
     var allNames=[];
+    var allImageUrls=[];
     var sections=data.sections||[];
     var spinMap=data.spinMap||{};
     var catchesBySection=data.catchesBySection||{};
@@ -2125,25 +2126,29 @@ function generateJourneyImage(){
       if(spins.exclude)allNames.push(spins.exclude);
       (catchesBySection[sec.shortName]||[]).forEach(function(c){allNames.push(c.name);});
       (bossTeams[sec.shortName]||[]).forEach(function(n){allNames.push(n);});
+      if(sec.bossImage)allImageUrls.push(sec.bossImage);
+      var badgeInfo=BADGE_MAP[sec.shortName];
+      if(badgeInfo&&badgeInfo.url)allImageUrls.push(badgeInfo.url);
     });
     graveyardNoSection.forEach(function(c){allNames.push(c.name);});
     var uniqueNames=allNames.filter(function(v,i,a){return a.indexOf(v)===i;});
+    var uniqueUrls=allImageUrls.filter(function(v,i,a){return a.indexOf(v)===i;});
     var base64Map={};
+    var urlBase64Map={};
     var loaded=0;
-    var total=uniqueNames.length;
-    if(total===0){renderAndOpen(data,sourceDiv,msgEl,base64Map,resultWin);return;}
-    msgEl.innerText='Loading Pok\u00e9mon sprites (0/'+total+')...';
+    var total=uniqueNames.length+uniqueUrls.length;
+    if(total===0){renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,resultWin);return;}
+    msgEl.innerText='Loading images (0/'+total+')...';
+    function onOneLoaded(){
+      loaded++;
+      msgEl.innerText='Loading images ('+loaded+'/'+total+')...';
+      if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,resultWin);
+    }
     uniqueNames.forEach(function(name){
-      apiGet('getSpriteBase64',{name:name},function(res){
-        base64Map[name]=res.base64||'';
-        loaded++;
-        msgEl.innerText='Loading Pok\u00e9mon sprites ('+loaded+'/'+total+')...';
-        if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map,resultWin);
-      },function(){
-        base64Map[name]='';loaded++;
-        msgEl.innerText='Loading Pok\u00e9mon sprites ('+loaded+'/'+total+')...';
-        if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map,resultWin);
-      });
+      apiGet('getSpriteBase64',{name:name},function(res){base64Map[name]=res.base64||'';onOneLoaded();},function(){base64Map[name]='';onOneLoaded();});
+    });
+    uniqueUrls.forEach(function(url){
+      apiGet('getImageProxy',{url:url},function(res){urlBase64Map[url]=res.base64||'';onOneLoaded();},function(){urlBase64Map[url]='';onOneLoaded();});
     });
   },function(){
     msgEl.style.color='#ff4757';msgEl.innerText='Failed to load journey data.';
@@ -2151,9 +2156,9 @@ function generateJourneyImage(){
   });
 }
 
-function renderAndOpen(data,sourceDiv,msgEl,base64Map,resultWin){
+function renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,resultWin){
   msgEl.innerText='Rendering image...';
-  sourceDiv.innerHTML=buildJourneyImageHtml(data,base64Map);
+  sourceDiv.innerHTML=buildJourneyImageHtml(data,base64Map,urlBase64Map);
   setTimeout(function(){
     html2canvas(sourceDiv,{
       backgroundColor:'#1a1a1a',
@@ -2192,8 +2197,9 @@ function renderAndOpen(data,sourceDiv,msgEl,base64Map,resultWin){
   },500);
 }
 
-function buildJourneyImageHtml(data,base64Map){
+function buildJourneyImageHtml(data,base64Map,urlBase64Map){
   base64Map=base64Map||{};
+  urlBase64Map=urlBase64Map||{};
   var displayName=data.displayName||'Trainer';
   var version=data.version||'FireRed';
   var sections=data.sections||[];
@@ -2210,6 +2216,13 @@ function buildJourneyImageHtml(data,base64Map){
     if(name==='Nidoran\u2642')n='nidoran-m';
     return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+n+'.png';
   }
+  function proxiedImg(url){
+    if(!url)return'';
+    if(urlBase64Map[url])return urlBase64Map[url];
+    if(urlBase64Map[url]==='')return'';
+    return url;
+  }
+
   function pkmnChip(name,borderColor,grayscale){
     var filter=grayscale?'filter:grayscale(1) opacity(0.55);':'';
     var skull=grayscale?'<div style="position:absolute;top:-4px;right:-2px;font-size:13px;">&#128128;</div>':'';
@@ -2245,13 +2258,13 @@ function buildJourneyImageHtml(data,base64Map){
 
     // Section header row
     html+='<div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#252525;">';
-    if(sec.bossImage)html+='<img src="'+sec.bossImage+'" style="width:34px;height:34px;object-fit:contain;background:#2a2a2a;border-radius:50%;padding:2px;flex-shrink:0;">';
+    if(proxiedImg(sec.bossImage))html+='<img src="'+proxiedImg(sec.bossImage)+'" style="width:34px;height:34px;object-fit:contain;background:#2a2a2a;border-radius:50%;padding:2px;flex-shrink:0;">';
     html+='<div style="flex:1;"><div style="font-size:13px;font-weight:bold;color:#fff;">'+sec.shortName+'</div>';
     html+='<div style="font-size:10px;color:#777;">'+sec.fullName+'</div></div>';
     var badgeInfo=BADGE_MAP[sec.shortName];
     if(isDefeated&&badgeInfo){
       if(badgeInfo.emoji)html+='<span style="font-size:20px;line-height:1;flex-shrink:0;" title="'+badgeInfo.name+'">'+badgeInfo.emoji+'</span>';
-      else if(badgeInfo.url)html+='<img src="'+badgeInfo.url+'" style="width:26px;height:26px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 0 3px rgba(255,215,0,0.5));" title="'+badgeInfo.name+'">';
+      else if(proxiedImg(badgeInfo.url))html+='<img src="'+proxiedImg(badgeInfo.url)+'" style="width:26px;height:26px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 0 3px rgba(255,215,0,0.5));" title="'+badgeInfo.name+'">';
     }
     html+='<div style="background:#2a2a2a;padding:2px 8px;border-radius:10px;font-size:11px;color:#ffa500;font-weight:bold;flex-shrink:0;">Lv.'+sec.levelCap+'</div>';
     if(isDefeated)html+='<div style="font-size:11px;color:#2ed573;font-weight:bold;margin-left:8px;flex-shrink:0;">&#10003; Defeated</div>';
