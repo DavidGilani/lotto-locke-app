@@ -2078,6 +2078,15 @@ function generateJourneyImage(){
   var msgEl=document.getElementById('journey-img-msg');
   msgEl.style.color='#aaa';
   msgEl.innerText='Building your journey image...';
+  var resultWin=window.open('');
+  if(resultWin){
+    resultWin.document.write('<html><head><title>Generating Lotto-Locke Journey...</title><style>body{margin:0;background:#111;color:#aaa;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;font-size:14px;}</style></head><body>Building your journey image&hellip;</body></html>');
+    resultWin.document.close();
+  }else{
+    msgEl.style.color='#ff4757';
+    msgEl.innerText='Pop-up blocked. Please allow pop-ups for lotto-locke.com.';
+    return;
+  }
   apiGet('getJourneyImageData',{trainerName:trainerName},function(data){
     var sourceDiv=document.getElementById('journey-image-source');
     sourceDiv.innerHTML=buildJourneyImageHtml(data,{});
@@ -2099,24 +2108,27 @@ function generateJourneyImage(){
     var base64Map={};
     var loaded=0;
     var total=uniqueNames.length;
-    if(total===0){renderAndOpen(data,sourceDiv,msgEl,base64Map);return;}
+    if(total===0){renderAndOpen(data,sourceDiv,msgEl,base64Map,resultWin);return;}
     msgEl.innerText='Loading Pok\u00e9mon sprites (0/'+total+')...';
     uniqueNames.forEach(function(name){
       apiGet('getSpriteBase64',{name:name},function(res){
         base64Map[name]=res.base64||'';
         loaded++;
         msgEl.innerText='Loading Pok\u00e9mon sprites ('+loaded+'/'+total+')...';
-        if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map);
+        if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map,resultWin);
       },function(){
         base64Map[name]='';loaded++;
         msgEl.innerText='Loading Pok\u00e9mon sprites ('+loaded+'/'+total+')...';
-        if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map);
+        if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map,resultWin);
       });
     });
-  },function(){msgEl.style.color='#ff4757';msgEl.innerText='Failed to load journey data.';});
+  },function(){
+    msgEl.style.color='#ff4757';msgEl.innerText='Failed to load journey data.';
+    if(resultWin&&!resultWin.closed)resultWin.close();
+  });
 }
 
-function renderAndOpen(data,sourceDiv,msgEl,base64Map){
+function renderAndOpen(data,sourceDiv,msgEl,base64Map,resultWin){
   msgEl.innerText='Rendering image...';
   sourceDiv.innerHTML=buildJourneyImageHtml(data,base64Map);
   setTimeout(function(){
@@ -2130,9 +2142,9 @@ function renderAndOpen(data,sourceDiv,msgEl,base64Map){
       msgEl.innerText='';
       var imgUrl=canvas.toDataURL('image/png');
       var fileName=(data.displayName||'trainer').replace(/[^a-zA-Z0-9]/g,'-')+'-lotto-locke.png';
-      var win=window.open();
-      if(win){
-        win.document.write(
+      if(resultWin&&!resultWin.closed){
+        resultWin.document.open();
+        resultWin.document.write(
           '<html><head><title>'+(data.displayName||'Trainer')+' Lotto-Locke Journey</title>'
           +'<style>body{margin:0;background:#111;display:flex;flex-direction:column;align-items:center;padding:20px;box-sizing:border-box;font-family:sans-serif;}'
           +'img{max-width:100%;border-radius:8px;display:block;}'
@@ -2143,15 +2155,16 @@ function renderAndOpen(data,sourceDiv,msgEl,base64Map){
           +'<a href="'+imgUrl+'" download="'+fileName+'">&#11015; Download Image</a>'
           +'</body></html>'
         );
-        win.document.close();
+        resultWin.document.close();
       }else{
         msgEl.style.color='#ff4757';
-        msgEl.innerText='Pop-up blocked. Please allow pop-ups for lotto-locke.com.';
+        msgEl.innerText='Pop-up was closed before the image finished. Please try again and keep the tab open.';
       }
     }).catch(function(e){
       console.error('html2canvas error:',e);
       msgEl.style.color='#ff4757';
       msgEl.innerText='Image generation failed: '+(e&&e.message?e.message:'unknown error');
+      if(resultWin&&!resultWin.closed)resultWin.close();
     });
   },500);
 }
