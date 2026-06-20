@@ -2100,15 +2100,20 @@ function toggleRules(){
 function writeToResultWin(win,bodyHtml){
   try{
     win.document.write('<html><head><title>Lotto-Locke Journey</title><style>body{margin:0;background:#111;color:#aaa;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;box-sizing:border-box;padding:20px;}</style></head><body>'+bodyHtml+'</body></html>');
-  }catch(e){}
+  }catch(e){
+    console.error('Could not write to journey image pop-up tab:',e);
+  }
 }
 function initResultWinPlaceholder(win){
-  try{
-    win.document.write('<html><head><title>Lotto-Locke Journey</title><style>body{margin:0;background:#111;color:#aaa;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;box-sizing:border-box;padding:20px;}</style></head><body><div style="text-align:center;"><div style="font-size:15px;margin-bottom:8px;">Building your journey image&hellip;</div><div id="rw-progress" style="font-size:12px;color:#666;">This can take a few seconds, please keep this tab open.</div></div></body></html>');
-    win.document.close();
-  }catch(e){}
-}
-function updateResultWinProgress(win,text){
+  setTimeout(function(){
+    try{
+      win.document.write('<html><head><title>Lotto-Locke Journey</title><style>body{margin:0;background:#111;color:#aaa;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;box-sizing:border-box;padding:20px;}</style></head><body><div style="text-align:center;"><div style="font-size:15px;margin-bottom:8px;">Building your journey image&hellip;</div><div id="rw-progress" style="font-size:12px;color:#666;">This can take a few seconds, please keep this tab open.</div></div></body></html>');
+      win.document.close();
+    }catch(e){
+      console.error('Could not write to journey image pop-up tab:',e);
+    }
+  },0);
+}function updateResultWinProgress(win,text){
   try{
     var el=win.document.getElementById('rw-progress');
     if(el)el.innerText=text;
@@ -2285,13 +2290,17 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
     return url;
   }
 
-  function pkmnChip(name,borderColor,grayscale){
+  function pkmnChip(name,borderColor,grayscale,size,showName){
+    size=size||52;
+    showName=showName===undefined?true:showName;
     var filter=grayscale?'filter:grayscale(1) opacity(0.55);':'';
-    var skull=grayscale?'<div style="position:absolute;top:1px;right:2px;font-size:10px;line-height:1;">&#128128;</div>':'';
-    return'<div style="text-align:center;margin:3px;position:relative;width:52px;">'
+    var skullSize=Math.max(8,Math.round(size*0.19));
+    var skull=grayscale?'<div style="position:absolute;top:1px;right:2px;font-size:'+skullSize+'px;line-height:1;">&#128128;</div>':'';
+    var nameHtml=showName?'<div style="font-size:9px;color:#ccc;margin-top:2px;max-width:'+(size+6)+'px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+name+'</div>':'';
+    return'<div style="text-align:center;margin:3px;position:relative;width:'+size+'px;">'
       +skull
-      +'<img src="'+pkmnImg(name,grayscale)+'" style="width:52px;height:52px;display:block;margin:0 auto;border-radius:8px;border:2px solid '+borderColor+';background:#2a2a2a;'+filter+'">'
-      +'<div style="font-size:9px;color:#ccc;margin-top:2px;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+name+'</div>'
+      +'<img src="'+pkmnImg(name,grayscale)+'" style="width:'+size+'px;height:'+size+'px;display:block;margin:0 auto;border-radius:8px;border:2px solid '+borderColor+';background:#2a2a2a;'+filter+'">'
+      +nameHtml
       +'</div>';
   }
 
@@ -2402,15 +2411,15 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
       html+='</div></div>';
     }
 
-    // Previous (losing) boss attempts - sit inline next to Boss Team, wrapping to a new row only if they don't fit
+    // Previous (losing) boss attempts - sit inline next to Boss Team, wrapping to a new row only if they don't fit.
+    // Members who fainted in this section are shown grayed out with a skull, like Boss Team above.
     lossRosters.forEach(function(slots,ai){
       var label=lossRosters.length>1?'Previous Attempt '+(ai+1):'Previous Attempt';
-      html+='<div style="opacity:0.6;"><div style="font-size:9px;color:#666;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">'+label+'</div>';
-      html+='<div style="display:flex;flex-wrap:wrap;gap:4px;">';
+      html+='<div><div style="font-size:9px;color:#666;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">'+label+'</div>';
+      html+='<div style="display:flex;flex-wrap:wrap;opacity:0.75;">';
       slots.forEach(function(n){
-        html+='<div style="text-align:center;">'
-          +'<img src="'+pkmnImg(n,false)+'" style="width:32px;height:32px;display:block;margin:0 auto;border-radius:6px;border:1px solid #ff4757;background:#2a2a2a;filter:grayscale(0.4);">'
-          +'</div>';
+        var isFainted=faintedNames.indexOf(n)>=0;
+        html+=pkmnChip(n,'#ff4757',isFainted,36,false);
       });
       html+='</div></div>';
     });
