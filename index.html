@@ -2112,9 +2112,10 @@ function generateJourneyImage(){
   }
   apiGet('getJourneyImageData',{trainerName:trainerName},function(data){
     var sourceDiv=document.getElementById('journey-image-source');
-    sourceDiv.innerHTML=buildJourneyImageHtml(data,{},{});
+    sourceDiv.innerHTML=buildJourneyImageHtml(data,{},{},{});
     var allNames=[];
     var allImageUrls=[];
+    var faintedNeeded={};
     var sections=data.sections||[];
     var spinMap=data.spinMap||{};
     var catchesBySection=data.catchesBySection||{};
@@ -2124,25 +2125,28 @@ function generateJourneyImage(){
       var spins=spinMap[sec.shortName]||{};
       if(spins.mandate)allNames.push(spins.mandate);
       if(spins.exclude)allNames.push(spins.exclude);
-      (catchesBySection[sec.shortName]||[]).forEach(function(c){allNames.push(c.name);});
-      (bossTeams[sec.shortName]||[]).forEach(function(n){allNames.push(n);});
+      var catchesHere=catchesBySection[sec.shortName]||[];
+      var faintedNamesHere=catchesHere.filter(function(c){return c.fainted;}).map(function(c){return c.name;});
+      catchesHere.forEach(function(c){allNames.push(c.name);if(c.fainted)faintedNeeded[c.name]=true;});
+      (bossTeams[sec.shortName]||[]).forEach(function(n){allNames.push(n);if(faintedNamesHere.indexOf(n)>=0)faintedNeeded[n]=true;});
       if(sec.bossImage)allImageUrls.push(sec.bossImage);
       var badgeInfo=BADGE_MAP[sec.shortName];
       if(badgeInfo&&badgeInfo.url)allImageUrls.push(badgeInfo.url);
     });
-    graveyardNoSection.forEach(function(c){allNames.push(c.name);});
+    graveyardNoSection.forEach(function(c){allNames.push(c.name);faintedNeeded[c.name]=true;});
     var uniqueNames=allNames.filter(function(v,i,a){return a.indexOf(v)===i;});
     var uniqueUrls=allImageUrls.filter(function(v,i,a){return a.indexOf(v)===i;});
     var base64Map={};
     var urlBase64Map={};
+    var grayBase64Map={};
     var loaded=0;
     var total=uniqueNames.length+uniqueUrls.length;
-    if(total===0){renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,resultWin);return;}
+    if(total===0){renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,grayBase64Map,resultWin);return;}
     msgEl.innerText='Loading images (0/'+total+')...';
     function onOneLoaded(){
       loaded++;
       msgEl.innerText='Loading images ('+loaded+'/'+total+')...';
-      if(loaded===total)renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,resultWin);
+      if(loaded===total)buildGrayscaleVersionsThenRender(base64Map,faintedNeeded,function(){renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,grayBase64Map,resultWin);},grayBase64Map);
     }
     uniqueNames.forEach(function(name){
       apiGet('getSpriteBase64',{name:name},function(res){base64Map[name]=res.base64||'';onOneLoaded();},function(){base64Map[name]='';onOneLoaded();});
@@ -2156,9 +2160,41 @@ function generateJourneyImage(){
   });
 }
 
-function renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,resultWin){
+// html2canvas does not reliably export CSS filter:grayscale() on <img> elements,
+// so fainted Pokemon need a genuinely desaturated PNG built pixel-by-pixel instead.
+function buildGrayscaleVersionsThenRender(base64Map,faintedNeeded,callback,grayBase64Map){
+  var names=Object.keys(faintedNeeded).filter(function(n){return base64Map[n];});
+  if(names.length===0){callback();return;}
+  var remaining=names.length;
+  names.forEach(function(name){
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var c=document.createElement('canvas');
+        c.width=img.naturalWidth||52;c.height=img.naturalHeight||52;
+        var cctx=c.getContext('2d');
+        cctx.drawImage(img,0,0,c.width,c.height);
+        var imgData=cctx.getImageData(0,0,c.width,c.height);
+        var px=imgData.data;
+        for(var i=0;i<px.length;i+=4){
+          var gray=px[i]*0.3+px[i+1]*0.59+px[i+2]*0.11;
+          px[i]=gray;px[i+1]=gray;px[i+2]=gray;
+          px[i+3]=px[i+3]*0.55;
+        }
+        cctx.putImageData(imgData,0,0);
+        grayBase64Map[name]=c.toDataURL('image/png');
+      }catch(e){grayBase64Map[name]='';}
+      remaining--;
+      if(remaining===0)callback();
+    };
+    img.onerror=function(){grayBase64Map[name]='';remaining--;if(remaining===0)callback();};
+    img.src=base64Map[name];
+  });
+}
+
+function renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,grayBase64Map,resultWin){
   msgEl.innerText='Rendering image...';
-  sourceDiv.innerHTML=buildJourneyImageHtml(data,base64Map,urlBase64Map);
+  sourceDiv.innerHTML=buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map);
   setTimeout(function(){
     html2canvas(sourceDiv,{
       backgroundColor:'#1a1a1a',
@@ -2197,9 +2233,10 @@ function renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,resultWin){
   },500);
 }
 
-function buildJourneyImageHtml(data,base64Map,urlBase64Map){
+function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
   base64Map=base64Map||{};
   urlBase64Map=urlBase64Map||{};
+  grayBase64Map=grayBase64Map||{};
   var displayName=data.displayName||'Trainer';
   var version=data.version||'FireRed';
   var sections=data.sections||[];
@@ -2209,13 +2246,15 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map){
   var graveyardNoSection=data.graveyardNoSection||[];
   var punishmentsBySection=data.punishmentsBySection||{};
 
-  function pkmnImg(name){
+  function pkmnImg(name,grayscale){
+    if(grayscale&&grayBase64Map[name])return grayBase64Map[name];
     if(base64Map[name])return base64Map[name];
     var n=name.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'');
     if(name==='Nidoran\u2640')n='nidoran-f';
     if(name==='Nidoran\u2642')n='nidoran-m';
     return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+n+'.png';
   }
+
   function proxiedImg(url){
     if(!url)return'';
     if(urlBase64Map[url])return urlBase64Map[url];
@@ -2228,7 +2267,7 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map){
     var skull=grayscale?'<div style="position:absolute;top:1px;right:2px;font-size:10px;line-height:1;">&#128128;</div>':'';
     return'<div style="text-align:center;margin:3px;position:relative;width:52px;">'
       +skull
-      +'<img src="'+pkmnImg(name)+'" style="width:52px;height:52px;display:block;margin:0 auto;border-radius:8px;border:2px solid '+borderColor+';background:#2a2a2a;'+filter+'">'
+      +'<img src="'+pkmnImg(name,grayscale)+'" style="width:52px;height:52px;display:block;margin:0 auto;border-radius:8px;border:2px solid '+borderColor+';background:#2a2a2a;'+filter+'">'
       +'<div style="font-size:9px;color:#ccc;margin-top:2px;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+name+'</div>'
       +'</div>';
   }
