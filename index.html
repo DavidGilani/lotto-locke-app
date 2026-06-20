@@ -2243,6 +2243,7 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
   var spinMap=data.spinMap||{};
   var catchesBySection=data.catchesBySection||{};
   var bossTeams=data.bossTeams||{};
+  var bossAttemptsBySection=data.bossAttemptsBySection||{};
   var graveyardNoSection=data.graveyardNoSection||[];
   var punishmentsBySection=data.punishmentsBySection||{};
 
@@ -2327,20 +2328,29 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
     var faintedNames=catches.filter(function(c){return c.fainted;}).map(function(c){return c.name;});
     var faintedInBossTeam=bossSlots.filter(function(n){return faintedNames.indexOf(n)>=0;});
 
-    // Caught (alive only, excluding the section's own mandated Pokemon and anyone fainted who's shown in Boss Team instead)
-    var alive=catches.filter(function(c){return c.name!==spins.mandate&&faintedInBossTeam.indexOf(c.name)<0;});
+    // A catch counts as "the mandate" if its evolutionary family includes the mandate name -
+    // this stays correct even if the mandated Pokemon evolved before/during this section
+    function matchesMandate(c){
+      if(!spins.mandate)return false;
+      if(c.family&&c.family.indexOf(spins.mandate)>=0)return true;
+      return c.name===spins.mandate;
+    }
+
+    // Caught this section, alive, excluding the section's own mandate (by family) and anyone shown in Boss Team
+    var alive=catches.filter(function(c){return!c.fainted&&!matchesMandate(c)&&faintedInBossTeam.indexOf(c.name)<0&&c.caughtInSection===sec.shortName;});
     if(alive.length>0){
       html+='<div><div style="font-size:9px;color:#aaa;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Caught</div>';
       html+='<div style="display:flex;flex-wrap:wrap;">';
-      alive.forEach(function(c){html+=pkmnChip(c.name,'#555',c.fainted);});
+      alive.forEach(function(c){html+=pkmnChip(c.name,'#555',false);});
       html+='</div></div>';
     }
 
-    // Punishments active this section
+    // Punishments active this section - stacked vertically, centered; 2 columns if more than 3
     if(punishments.length>0){
-      html+='<div style="display:flex;flex-direction:column;justify-content:center;">';
+      var punTwoCol=punishments.length>3;
+      html+='<div style="display:flex;flex-direction:column;justify-content:center;align-items:center;">';
       html+='<div style="font-size:9px;color:#9b59b6;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Punishments</div>';
-      html+='<div style="display:flex;flex-wrap:wrap;gap:4px;">';
+      html+='<div style="display:flex;flex-direction:column;flex-wrap:wrap;gap:4px;'+(punTwoCol?'max-height:54px;':'')+'align-items:center;">';
       punishments.forEach(function(p){
         html+='<div style="background:#1a0030;border:1px solid #4b0082;border-radius:6px;padding:3px 7px;font-size:10px;color:#cc88ff;white-space:nowrap;">'+p+'</div>';
       });
@@ -2352,6 +2362,33 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
       html+='<div><div style="font-size:9px;color:#ffa500;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Boss Team</div>';
       html+='<div style="display:flex;flex-wrap:wrap;">';
       bossSlots.forEach(function(n){var isFainted=faintedNames.indexOf(n)>=0;html+=pkmnChip(n,'#ffa500',isFainted);});
+      html+='</div></div>';
+    }
+
+    // Previous (losing) boss attempts, shown smaller/dimmer beneath the winning team
+    var allAttempts=bossAttemptsBySection[sec.shortName]||[];
+    var priorLosses=allAttempts.filter(function(a){return a.result==='Whited Out';});
+    if(priorLosses.length>0){
+      html+='<div style="width:100%;margin-top:6px;">';
+      html+='<div style="font-size:9px;color:#666;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Previous Attempt'+(priorLosses.length>1?'s':'')+' ('+priorLosses.length+' &#x2717;)</div>';
+      priorLosses.forEach(function(attempt,ai){
+        html+='<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px;opacity:0.6;">';
+        attempt.slots.forEach(function(n){
+          html+='<div style="text-align:center;">'
+            +'<img src="'+pkmnImg(n,false)+'" style="width:32px;height:32px;display:block;margin:0 auto;border-radius:6px;border:1px solid #ff4757;background:#2a2a2a;filter:grayscale(0.4);">'
+            +'</div>';
+        });
+        html+='</div>';
+      });
+      html+='</div>';
+    }
+
+    // Fainted this section, not on the boss team above - died here without it being a registered boss-fight loss
+    var faintedHereNotBoss=catches.filter(function(c){return c.fainted&&faintedInBossTeam.indexOf(c.name)<0;});
+    if(faintedHereNotBoss.length>0){
+      html+='<div><div style="font-size:9px;color:#777;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">&#128128; Fainted</div>';
+      html+='<div style="display:flex;flex-wrap:wrap;">';
+      faintedHereNotBoss.forEach(function(c){html+=pkmnChip(c.name,'#555',true);});
       html+='</div></div>';
     }
 
