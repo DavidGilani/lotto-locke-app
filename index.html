@@ -2225,8 +2225,8 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map){
 
   function pkmnChip(name,borderColor,grayscale){
     var filter=grayscale?'filter:grayscale(1) opacity(0.55);':'';
-    var skull=grayscale?'<div style="position:absolute;top:-4px;right:-2px;font-size:13px;">&#128128;</div>':'';
-    return'<div style="text-align:center;margin:3px;position:relative;">'
+    var skull=grayscale?'<div style="position:absolute;top:1px;right:2px;font-size:10px;line-height:1;">&#128128;</div>':'';
+    return'<div style="text-align:center;margin:3px;position:relative;width:52px;">'
       +skull
       +'<img src="'+pkmnImg(name)+'" style="width:52px;height:52px;display:block;margin:0 auto;border-radius:8px;border:2px solid '+borderColor+';background:#2a2a2a;'+filter+'">'
       +'<div style="font-size:9px;color:#ccc;margin-top:2px;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+name+'</div>'
@@ -2293,7 +2293,7 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map){
     if(alive.length>0){
       html+='<div><div style="font-size:9px;color:#aaa;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Caught</div>';
       html+='<div style="display:flex;flex-wrap:wrap;">';
-      alive.forEach(function(c){html+=pkmnChip(c.name,c.fainted?'#333':'#555',c.fainted);});
+      alive.forEach(function(c){html+=pkmnChip(c.name,'#555',c.fainted);});
       html+='</div></div>';
     }
 
@@ -2312,7 +2312,7 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map){
     if(bossSlots.length>0){
       html+='<div><div style="font-size:9px;color:#ffa500;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Boss Team</div>';
       html+='<div style="display:flex;flex-wrap:wrap;">';
-      bossSlots.forEach(function(n){var isFainted=faintedNames.indexOf(n)>=0;html+=pkmnChip(n,isFainted?'#333':'#ffa500',isFainted);});
+      bossSlots.forEach(function(n){var isFainted=faintedNames.indexOf(n)>=0;html+=pkmnChip(n,'#ffa500',isFainted);});
       html+='</div></div>';
     }
 
