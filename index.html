@@ -2097,14 +2097,18 @@ function toggleRules(){
 // ============================================================
 // JOURNEY IMAGE GENERATION
 // ============================================================
+function writeToResultWin(win,bodyHtml){
+  try{
+    win.document.write('<html><head><title>Lotto-Locke Journey</title><style>body{margin:0;background:#111;color:#aaa;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;box-sizing:border-box;padding:20px;}</style></head><body>'+bodyHtml+'</body></html>');
+  }catch(e){}
+}
 function generateJourneyImage(){
   var msgEl=document.getElementById('journey-img-msg');
   msgEl.style.color='#aaa';
   msgEl.innerText='Building your journey image...';
   var resultWin=window.open('');
   if(resultWin){
-    resultWin.document.write('<html><head><title>Generating Lotto-Locke Journey...</title><style>body{margin:0;background:#111;color:#aaa;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;font-size:14px;}</style></head><body>Building your journey image&hellip;</body></html>');
-    resultWin.document.close();
+    writeToResultWin(resultWin,'<div style="text-align:center;"><div style="font-size:15px;margin-bottom:8px;">Building your journey image&hellip;</div><div style="font-size:12px;color:#666;">This can take a few seconds, please keep this tab open.</div></div>');
   }else{
     msgEl.style.color='#ff4757';
     msgEl.innerText='Pop-up blocked. Please allow pop-ups for lotto-locke.com.';
@@ -2145,7 +2149,9 @@ function generateJourneyImage(){
     msgEl.innerText='Loading images (0/'+total+')...';
     function onOneLoaded(){
       loaded++;
-      msgEl.innerText='Loading images ('+loaded+'/'+total+')...';
+      var progressMsg='Loading images ('+loaded+'/'+total+')...';
+      msgEl.innerText=progressMsg;
+      if(resultWin&&!resultWin.closed)writeToResultWin(resultWin,'<div style="text-align:center;"><div style="font-size:15px;margin-bottom:8px;">Building your journey image&hellip;</div><div style="font-size:12px;color:#666;">'+progressMsg+'</div></div>');
       if(loaded===total)buildGrayscaleVersionsThenRender(base64Map,faintedNeeded,function(){renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,grayBase64Map,resultWin);},grayBase64Map);
     }
     uniqueNames.forEach(function(name){
@@ -2156,7 +2162,7 @@ function generateJourneyImage(){
     });
   },function(){
     msgEl.style.color='#ff4757';msgEl.innerText='Failed to load journey data.';
-    if(resultWin&&!resultWin.closed)resultWin.close();
+    if(resultWin&&!resultWin.closed)writeToResultWin(resultWin,'<div style="text-align:center;color:#ff4757;">Failed to load journey data.<br><span style="color:#888;font-size:12px;">Please close this tab and try again.</span></div>');
   });
 }
 
@@ -2194,6 +2200,7 @@ function buildGrayscaleVersionsThenRender(base64Map,faintedNeeded,callback,grayB
 
 function renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,grayBase64Map,resultWin){
   msgEl.innerText='Rendering image...';
+  if(resultWin&&!resultWin.closed)writeToResultWin(resultWin,'<div style="text-align:center;"><div style="font-size:15px;margin-bottom:8px;">Building your journey image&hellip;</div><div style="font-size:12px;color:#666;">Rendering image, almost done&hellip;</div></div>');
   sourceDiv.innerHTML=buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map);
   setTimeout(function(){
     html2canvas(sourceDiv,{
@@ -2207,19 +2214,22 @@ function renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,grayBase64Map
       var imgUrl=canvas.toDataURL('image/png');
       var fileName=(data.displayName||'trainer').replace(/[^a-zA-Z0-9]/g,'-')+'-lotto-locke.png';
       if(resultWin&&!resultWin.closed){
-        resultWin.document.open();
-        resultWin.document.write(
-          '<html><head><title>'+(data.displayName||'Trainer')+' Lotto-Locke Journey</title>'
-          +'<style>body{margin:0;background:#111;display:flex;flex-direction:column;align-items:center;padding:20px;box-sizing:border-box;font-family:sans-serif;}'
-          +'img{max-width:100%;border-radius:8px;display:block;}'
-          +'a{display:inline-block;margin-top:16px;padding:12px 24px;background:#ff4757;color:white;text-decoration:none;border-radius:8px;font-weight:bold;font-size:14px;}'
-          +'</style></head>'
-          +'<body>'
-          +'<img src="'+imgUrl+'">'
-          +'<a href="'+imgUrl+'" download="'+fileName+'">&#11015; Download Image</a>'
-          +'</body></html>'
-        );
-        resultWin.document.close();
+        try{
+          resultWin.document.write(
+            '<html><head><title>'+(data.displayName||'Trainer')+' Lotto-Locke Journey</title>'
+            +'<style>body{margin:0;background:#111;display:flex;flex-direction:column;align-items:center;padding:20px;box-sizing:border-box;font-family:sans-serif;}'
+            +'img{max-width:100%;border-radius:8px;display:block;}'
+            +'a{display:inline-block;margin-top:16px;padding:12px 24px;background:#ff4757;color:white;text-decoration:none;border-radius:8px;font-weight:bold;font-size:14px;}'
+            +'</style></head>'
+            +'<body>'
+            +'<img src="'+imgUrl+'">'
+            +'<a href="'+imgUrl+'" download="'+fileName+'">&#11015; Download Image</a>'
+            +'</body></html>'
+          );
+        }catch(e){
+          msgEl.style.color='#ff4757';
+          msgEl.innerText='Image ready, but the pop-up tab could not be updated. Please try again.';
+        }
       }else{
         msgEl.style.color='#ff4757';
         msgEl.innerText='Pop-up was closed before the image finished. Please try again and keep the tab open.';
@@ -2228,7 +2238,7 @@ function renderAndOpen(data,sourceDiv,msgEl,base64Map,urlBase64Map,grayBase64Map
       console.error('html2canvas error:',e);
       msgEl.style.color='#ff4757';
       msgEl.innerText='Image generation failed: '+(e&&e.message?e.message:'unknown error');
-      if(resultWin&&!resultWin.closed)resultWin.close();
+      if(resultWin&&!resultWin.closed)writeToResultWin(resultWin,'<div style="text-align:center;color:#ff4757;">Image generation failed.<br><span style="color:#888;font-size:12px;">Please close this tab and try again.</span></div>');
     });
   },500);
 }
@@ -2365,23 +2375,20 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
       html+='</div></div>';
     }
 
-    // Previous (losing) boss attempts, shown smaller/dimmer beneath the winning team
+    // Previous (losing) boss attempts - sit inline next to Boss Team, wrapping to a new row only if they don't fit
     var allAttempts=bossAttemptsBySection[sec.shortName]||[];
     var priorLosses=allAttempts.filter(function(a){return a.result==='Whited Out';});
-    if(priorLosses.length>0){
-      html+='<div style="width:100%;margin-top:6px;">';
-      html+='<div style="font-size:9px;color:#666;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Previous Attempt'+(priorLosses.length>1?'s':'')+' ('+priorLosses.length+' &#x2717;)</div>';
-      priorLosses.forEach(function(attempt,ai){
-        html+='<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px;opacity:0.6;">';
-        attempt.slots.forEach(function(n){
-          html+='<div style="text-align:center;">'
-            +'<img src="'+pkmnImg(n,false)+'" style="width:32px;height:32px;display:block;margin:0 auto;border-radius:6px;border:1px solid #ff4757;background:#2a2a2a;filter:grayscale(0.4);">'
-            +'</div>';
-        });
-        html+='</div>';
+    priorLosses.forEach(function(attempt,ai){
+      var label=priorLosses.length>1?'Previous Attempt '+(ai+1):'Previous Attempt';
+      html+='<div style="opacity:0.6;"><div style="font-size:9px;color:#666;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">'+label+'</div>';
+      html+='<div style="display:flex;flex-wrap:wrap;gap:4px;">';
+      attempt.slots.forEach(function(n){
+        html+='<div style="text-align:center;">'
+          +'<img src="'+pkmnImg(n,false)+'" style="width:32px;height:32px;display:block;margin:0 auto;border-radius:6px;border:1px solid #ff4757;background:#2a2a2a;filter:grayscale(0.4);">'
+          +'</div>';
       });
-      html+='</div>';
-    }
+      html+='</div></div>';
+    });
 
     // Fainted this section, not on the boss team above - died here without it being a registered boss-fight loss
     var faintedHereNotBoss=catches.filter(function(c){return c.fainted&&faintedInBossTeam.indexOf(c.name)<0;});
