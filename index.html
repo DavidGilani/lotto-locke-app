@@ -2346,9 +2346,22 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
       html+='<div style="display:flex;">'+pkmnChip(spins.mandate,'#2ed573',false)+'</div></div>';
     }
 
-    // Previous (losing) boss attempts, shown smaller/dimmer beneath the winning team
-    var priorLosses=allAttempts.filter(function(a){return a.result==='Whited Out';});
+    // All boss attempts this section, in order. "Whited Out" rows are saved with empty slots -
+    // the actual losing roster is the "Registered" team that was on the field right before that loss.
+    var allAttempts=bossAttemptsBySection[sec.shortName]||[];
+    var lossRosters=[];
+    for(var ai2=0;ai2<allAttempts.length;ai2++){
+      if(allAttempts[ai2].result==='Whited Out'){
+        var prevRegistered=null;
+        for(var bi=ai2-1;bi>=0;bi--){
+          if(allAttempts[bi].result==='Registered'||allAttempts[bi].result==='Defeated'){prevRegistered=allAttempts[bi];break;}
+        }
+        if(prevRegistered&&prevRegistered.slots&&prevRegistered.slots.length>0)lossRosters.push(prevRegistered.slots);
+      }
+    }
+    var allAttemptRosterNames=[];
     allAttempts.forEach(function(a){(a.slots||[]).forEach(function(n){if(allAttemptRosterNames.indexOf(n)<0)allAttemptRosterNames.push(n);});});
+    lossRosters.forEach(function(slots){slots.forEach(function(n){if(allAttemptRosterNames.indexOf(n)<0)allAttemptRosterNames.push(n);});});
     var faintedNames=catches.filter(function(c){return c.fainted;}).map(function(c){return c.name;});
     var faintedInBossTeam=allAttemptRosterNames.filter(function(n){return faintedNames.indexOf(n)>=0;});
 
@@ -2390,13 +2403,11 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
     }
 
     // Previous (losing) boss attempts - sit inline next to Boss Team, wrapping to a new row only if they don't fit
-    var allAttempts=bossAttemptsBySection[sec.shortName]||[];
-    var priorLosses=allAttempts.filter(function(a){return a.result==='Whited Out';});
-    priorLosses.forEach(function(attempt,ai){
-      var label=priorLosses.length>1?'Previous Attempt '+(ai+1):'Previous Attempt';
+    lossRosters.forEach(function(slots,ai){
+      var label=lossRosters.length>1?'Previous Attempt '+(ai+1):'Previous Attempt';
       html+='<div style="opacity:0.6;"><div style="font-size:9px;color:#666;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">'+label+'</div>';
       html+='<div style="display:flex;flex-wrap:wrap;gap:4px;">';
-      attempt.slots.forEach(function(n){
+      slots.forEach(function(n){
         html+='<div style="text-align:center;">'
           +'<img src="'+pkmnImg(n,false)+'" style="width:32px;height:32px;display:block;margin:0 auto;border-radius:6px;border:1px solid #ff4757;background:#2a2a2a;filter:grayscale(0.4);">'
           +'</div>';
@@ -2404,7 +2415,7 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
       html+='</div></div>';
     });
 
-    // Fainted this section, not on the boss team above - died here without it being a registered boss-fight loss
+    // Fainted this section, not in any boss attempt roster above - died here without it being a registered boss-fight loss
     var faintedHereNotBoss=catches.filter(function(c){return c.fainted&&faintedInBossTeam.indexOf(c.name)<0;});
     if(faintedHereNotBoss.length>0){
       html+='<div><div style="font-size:9px;color:#777;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">&#128128; Fainted</div>';
