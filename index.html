@@ -256,6 +256,21 @@
       #canvas-container { width: 90vw !important; height: 90vw !important; max-width: 90vw !important; max-height: 90vw !important; }
   .top-bar-btn { padding: 5px 6px; font-size: 11px; }
 }
+#onboarding-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.93);z-index:9000;flex-direction:column;align-items:center;justify-content:center;}
+    #onboarding-modal.active{display:flex;}
+    .onboarding-box{background:#1e1e1e;border:2px solid #ff4757;border-radius:20px;padding:32px 28px 24px 28px;max-width:400px;width:92%;text-align:center;box-sizing:border-box;position:relative;}
+    .onboarding-icon{font-size:42px;margin-bottom:12px;line-height:1;}
+    .onboarding-title{font-size:18px;font-weight:bold;color:#ff4757;margin:0 0 12px 0;}
+    .onboarding-body{font-size:13px;color:#ccc;line-height:1.65;margin:0 0 20px 0;}
+    .onboarding-dots{display:flex;justify-content:center;gap:7px;margin-bottom:20px;}
+    .onboarding-dot{width:8px;height:8px;border-radius:50%;background:#444;transition:background 0.2s;}
+    .onboarding-dot.active{background:#ff4757;}
+    .onboarding-nav{display:flex;gap:10px;justify-content:center;}
+    .onboarding-btn{padding:10px 22px;border:none;border-radius:10px;font-weight:bold;font-size:13px;cursor:pointer;}
+    .onboarding-btn-prev{background:#333;color:#ccc;}
+    .onboarding-btn-next{background:#ff4757;color:#fff;}
+    .onboarding-skip{position:absolute;top:14px;right:16px;background:none;border:none;color:#555;font-size:12px;cursor:pointer;padding:4px 6px;}
+    .onboarding-skip:hover{color:#aaa;}
 </style>
 </head>
 <body>
@@ -432,6 +447,21 @@
         </ol>
         <p style="margin-top:24px;padding-top:16px;border-top:1px solid #333;font-style:italic;">Pok&#233;mon Lotto-Locke is currently in testing. If you have any issues or ideas, please get in touch with David (the guy who asked you to test this thing, with the eyebrows).</p>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ONBOARDING MODAL -->
+<div id="onboarding-modal">
+  <div class="onboarding-box">
+    <button class="onboarding-skip" onclick="closeOnboarding()">Skip ✕</button>
+    <div class="onboarding-icon" id="onboarding-icon"></div>
+    <div class="onboarding-title" id="onboarding-title"></div>
+    <div class="onboarding-body" id="onboarding-body"></div>
+    <div class="onboarding-dots" id="onboarding-dots"></div>
+    <div class="onboarding-nav">
+      <button class="onboarding-btn onboarding-btn-prev" id="onboarding-prev" onclick="onboardingNav(-1)">&#8592; Back</button>
+      <button class="onboarding-btn onboarding-btn-next" id="onboarding-next" onclick="onboardingNav(1)">Next &#8594;</button>
     </div>
   </div>
 </div>
@@ -1117,7 +1147,7 @@ function confirmTrainer(){
       GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';
       myFriends=[];myPendingRequests=[];pendingRequestsViewed=false;sentRequests={};
       try{localStorage.setItem('lottoLockeTrainerName',res.trainerName);}catch(e){}
-      updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(false);
+      updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(false);startOnboarding();
     },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
   }else{
     apiPost('loadTrainer',{trainerName:input,pin:pin},function(res){
@@ -1902,7 +1932,8 @@ function initPunishmentWheel(sectionName){
   document.getElementById('wheel-loading').style.display='block';
   document.getElementById('wheel-status-label').innerText='';
   document.getElementById('canvas-container').style.visibility='hidden';
-  apiGet('getPunishmentData',{trainerName:trainerName},function(res){
+  var curSec=sectionsData[currentSectionIndex]?sectionsData[currentSectionIndex].shortName:'';
+  apiGet('getPunishmentData',{trainerName:trainerName,currentSection:curSec},function(res){
     if(wheelCancelled)return;
     if(!res||res.error){alert("Failed to load punishment data");modal.classList.remove('active');return;}
     wheelData=Array.isArray(res)?res:[];
@@ -1920,7 +1951,8 @@ function initFaintedPunishmentWheelForPkmn(pkmnName,routeId){
   document.getElementById('wheel-loading').style.display='block';
   document.getElementById('wheel-status-label').innerText='';
   document.getElementById('canvas-container').style.visibility='hidden';
-  apiGet('getPunishmentData',{trainerName:trainerName},function(res){
+  var curSec2=sectionsData[currentSectionIndex]?sectionsData[currentSectionIndex].shortName:'';
+  apiGet('getPunishmentData',{trainerName:trainerName,currentSection:curSec2},function(res){
     if(wheelCancelled){faintedPunishmentSpun[pk]=false;renderTeam();return;}
     if(!res||res.error){alert("Failed to load punishment data");modal.classList.remove('active');return;}
     wheelData=Array.isArray(res)?res:[];
@@ -2303,6 +2335,46 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
 }
 
 startTips();
+
+// ============================================================
+// ONBOARDING SLIDESHOW
+// ============================================================
+var onboardingSlides=[
+  {icon:'🎰',title:'Welcome to the Pokémon Lotto-Locke',body:'A Nuzlocke variant that brings in some challenge and randomness. In each section of the game, you spin two lottery wheels to give you a mandated and excluded Pokémon. Mandated Pokémon form a core part of your team for the rest of the run; whilst excluded Pokémon can never be caught or obtained.'},
+  {icon:'👥',title:'Playing with a friend?',body:'Lotto-Locke can be played as a 1-player or 2-player challenge. In 1-player mode, you spin a separate wheel for your mandated and excluded Pokémon in each section. In 2-player mode, you spin three wheels and send the results to your friend who picks one mandated and one excluded. You can toggle modes and add friends in the top-right of the site.'},
+  {icon:'⚔️',title:'Your team evolves through the playthrough',body:'Update which Pokémon you catch throughout each route and area of the game. You can mark when Pokémon evolve, faint, or get traded through the \'My Team\' section at the top of the page. All actions are reversible, so don\'t worry if you ever make a mistake.'},
+  {icon:'🎡',title:'The punishment wheel',body:'It\'s not just catch options which are randomised in a Lotto-Locke... your fate is decided by the punishment wheel! After each game section, you spin the wheel. If a mandated Pokémon faints, you spin the wheel. If you just want some extra challenge, why not spin again?!'},
+  {icon:'🏆',title:'Facing the bosses',body:'The Lotto-Locke breaks the game into sections with a boss at the end. You MUST take your mandated Pokémon into each boss fight, with the most recently caught one starting the battle (unless punishments say otherwise). Log your team for each boss fight, and if you win, move on to the next section.'},
+  {icon:'🔗',title:'Sharing your journey',body:'In the top-right of the site, the link button lets you share your journey with friends. You can also create a journey image to show your progress so far through the Lotto-Locke.'}
+];
+var onboardingIndex=0;
+function startOnboarding(){
+  onboardingIndex=0;
+  renderOnboardingSlide();
+  document.getElementById('onboarding-modal').classList.add('active');
+}
+function closeOnboarding(){
+  document.getElementById('onboarding-modal').classList.remove('active');
+}
+function onboardingNav(dir){
+  onboardingIndex+=dir;
+  if(onboardingIndex<0)onboardingIndex=0;
+  if(onboardingIndex>=onboardingSlides.length){closeOnboarding();return;}
+  renderOnboardingSlide();
+}
+function renderOnboardingSlide(){
+  var s=onboardingSlides[onboardingIndex];
+  document.getElementById('onboarding-icon').innerText=s.icon;
+  document.getElementById('onboarding-title').innerText=s.title;
+  document.getElementById('onboarding-body').innerText=s.body;
+  var dots='';
+  for(var i=0;i<onboardingSlides.length;i++)dots+='<div class="onboarding-dot'+(i===onboardingIndex?' active':'')+'"></div>';
+  document.getElementById('onboarding-dots').innerHTML=dots;
+  var isFirst=onboardingIndex===0;
+  var isLast=onboardingIndex===onboardingSlides.length-1;
+  document.getElementById('onboarding-prev').style.visibility=isFirst?'hidden':'visible';
+  document.getElementById('onboarding-next').innerText=isLast?'Done ✓':'Next →';
+}
 </script>
 </body>
 </html>
