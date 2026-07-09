@@ -295,11 +295,9 @@
     <p id="trainer-modal-desc">Enter your trainer name and choose a PIN.</p>
     <input type="text" id="trainer-name-input" class="trainer-input" placeholder="Trainer name..." maxlength="30">
     <input type="text" id="trainer-pin-input" class="trainer-input" placeholder="PIN (4-6 digits)..." maxlength="6" inputmode="numeric" pattern="[0-9]*">
-    <div id="version-selector" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-      <button id="btn-firered" onclick="selectVersion('FireRed')" style="flex:1 1 45%;padding:10px;border:2px solid #ff4757;background:#ff4757;color:white;border-radius:10px;font-weight:bold;cursor:pointer;">FireRed</button>
-      <button id="btn-leafgreen" onclick="selectVersion('LeafGreen')" style="flex:1 1 45%;padding:10px;border:2px solid #444;background:transparent;color:#888;border-radius:10px;font-weight:bold;cursor:pointer;">LeafGreen</button>
-      <button id="btn-heartgold" onclick="selectVersion('HeartGold')" style="flex:1 1 45%;padding:10px;border:2px solid #444;background:transparent;color:#888;border-radius:10px;font-weight:bold;cursor:pointer;">HeartGold</button>
-      <button id="btn-soulsilver" onclick="selectVersion('SoulSilver')" style="flex:1 1 45%;padding:10px;border:2px solid #444;background:transparent;color:#888;border-radius:10px;font-weight:bold;cursor:pointer;">SoulSilver</button>
+    <div id="version-selector" style="display:flex;gap:10px;margin-bottom:12px;">
+      <button id="btn-firered" onclick="selectVersion('FireRed')" style="flex:1;padding:12px;border:2px solid #ff4757;background:#ff4757;color:white;border-radius:10px;font-weight:bold;cursor:pointer;">FireRed</button>
+      <button id="btn-leafgreen" onclick="selectVersion('LeafGreen')" style="flex:1;padding:12px;border:2px solid #444;background:transparent;color:#888;border-radius:10px;font-weight:bold;cursor:pointer;">LeafGreen</button>
     </div>
     <div id="mode-selector" style="display:none;margin-bottom:12px;">
       <div style="font-size:12px;color:#aaa;margin-bottom:8px;">Game Mode</div>
@@ -420,7 +418,7 @@
     </div>
     <div id="rules-panel" style="display:none;">
       <div class="rules-section">
-        <h2>Welcome to the Pok&#233;mon Lotto-Locke</h2>
+        <h2>Welcome to the Pok&#233;mon FireRed and LeafGreen Lotto-Locke</h2>
         <p>A Nuzlocke variant that brings in some challenge and randomness. In each section of the game, you spin two lottery wheels to give you a mandated and excluded Pok&#233;mon. Mandated Pok&#233;mon form a core part of your team for the rest of the run; whilst excluded Pok&#233;mon can never be caught or obtained.</p>
         <h3>Lotto-Locke Rules</h3>
         <ol>
@@ -939,7 +937,7 @@ function buildInlinePicksHtml(senderTrainer,senderDisplay,sectionName,picks,mand
 function inlineChoose(senderTrainer,sectionName,pkmnName,spinType){
   var statusEl=document.getElementById('inline-picks-status');
   if(statusEl)statusEl.innerText='Saving...';
-  apiPost('saveJourneyResult',{trainerName:senderTrainer,sectionName:sectionName,spinType:spinType,pokemon:pkmnName,version:GAME_VERSION},function(){
+  apiPost('saveJourneyResult',{trainerName:senderTrainer,sectionName:sectionName,spinType:spinType,pokemon:pkmnName,version:'FireRed'},function(){
     apiGet('getPicksState',{trainer:senderTrainer,section:sectionName},function(state){
       var senderDisplay=friendDisplayNames[senderTrainer]||senderTrainer;
       var content=document.getElementById('friend-view-content');
@@ -1077,15 +1075,12 @@ function closeWheel(){
 // ============================================================
 function selectVersion(v){
   selectedVersion=v;
-  var VER={FireRed:['#ff4757','white'],LeafGreen:['#2ed573','black'],HeartGold:['#f5b301','black'],SoulSilver:['#9aa7b3','black']};
-  var IDS={FireRed:'btn-firered',LeafGreen:'btn-leafgreen',HeartGold:'btn-heartgold',SoulSilver:'btn-soulsilver'};
-  for(var k in IDS){
-    var b=document.getElementById(IDS[k]); if(!b)continue;
-    var on=(k===v);
-    b.style.background=on?VER[k][0]:'transparent';
-    b.style.color=on?VER[k][1]:'#888';
-    b.style.borderColor=on?VER[k][0]:'#444';
-  }
+  document.getElementById('btn-firered').style.background=v==='FireRed'?'#ff4757':'transparent';
+  document.getElementById('btn-firered').style.color=v==='FireRed'?'white':'#888';
+  document.getElementById('btn-firered').style.borderColor=v==='FireRed'?'#ff4757':'#444';
+  document.getElementById('btn-leafgreen').style.background=v==='LeafGreen'?'#2ed573':'transparent';
+  document.getElementById('btn-leafgreen').style.color=v==='LeafGreen'?'black':'#888';
+  document.getElementById('btn-leafgreen').style.borderColor=v==='LeafGreen'?'#2ed573':'#444';
 }
 function selectModalMode(mode){
   selectedModalMode=mode;
@@ -1224,7 +1219,7 @@ function loadAllData(){
   apiGet('getFullEvolutionMap',{},function(r){nextEvoMap=r||{};
     apiGet('getTradeData',{version:GAME_VERSION},function(r2){tradeData=r2||[];
       apiGet('getEvolutionData',{},function(r3){evoMap=r3||{};
-        apiGet('getSectionData',{version:GAME_VERSION},function(sections){
+        apiGet('getSectionData',{},function(sections){
           sectionsData=sections;
           if(journeyResults.length>0){
             var seen={};
@@ -1287,6 +1282,8 @@ function getStarterCatch(){for(var i=0;i<myTeam.length;i++){if(myTeam[i].route==
 function inferStarterFamily(){var s=getStarterCatch();if(!s)return null;var n=s.name;if(BULBASAUR_FAMILY.indexOf(n)>=0)return'Bulbasaur';if(CHARMANDER_FAMILY.indexOf(n)>=0)return'Charmander';if(SQUIRTLE_FAMILY.indexOf(n)>=0)return'Squirtle';return null;}
 function esc(str){return(str||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
 function getPokemonImgName(pkmnName){
+  var SPECIAL={'Nidoran-F':'nidoran-f','Nidoran-M':'nidoran-m','Farfetch'd':'farfetchd'};
+  if(SPECIAL[pkmnName])return SPECIAL[pkmnName];
   if(pkmnName==='Nidoran\u2640')return'nidoran-f';
   if(pkmnName==='Nidoran\u2642')return'nidoran-m';
   return pkmnName.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'');
@@ -1938,7 +1935,7 @@ function initPunishmentWheel(sectionName){
   document.getElementById('wheel-status-label').innerText='';
   document.getElementById('canvas-container').style.visibility='hidden';
   var curSec=sectionsData[currentSectionIndex]?sectionsData[currentSectionIndex].shortName:'';
-  apiGet('getPunishmentData',{trainerName:trainerName,currentSection:curSec,version:GAME_VERSION},function(res){
+  apiGet('getPunishmentData',{trainerName:trainerName,currentSection:curSec},function(res){
     if(wheelCancelled)return;
     if(!res||res.error){alert("Failed to load punishment data");modal.classList.remove('active');return;}
     wheelData=Array.isArray(res)?res:[];
@@ -1957,7 +1954,7 @@ function initFaintedPunishmentWheelForPkmn(pkmnName,routeId){
   document.getElementById('wheel-status-label').innerText='';
   document.getElementById('canvas-container').style.visibility='hidden';
   var curSec2=sectionsData[currentSectionIndex]?sectionsData[currentSectionIndex].shortName:'';
-  apiGet('getPunishmentData',{trainerName:trainerName,currentSection:curSec2,version:GAME_VERSION},function(res){
+  apiGet('getPunishmentData',{trainerName:trainerName,currentSection:curSec2},function(res){
     if(wheelCancelled){faintedPunishmentSpun[pk]=false;renderTeam();return;}
     if(!res||res.error){alert("Failed to load punishment data");modal.classList.remove('active');return;}
     wheelData=Array.isArray(res)?res:[];
