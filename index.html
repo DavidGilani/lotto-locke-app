@@ -66,7 +66,9 @@
     .team-member { background: #2a2a2a; border-radius: 10px; padding: 8px; text-align: center; border: 2px solid #444; position: relative; width: 80px; box-sizing: border-box; flex-shrink: 0; }
     .team-member img { width: 56px; height: 56px; }
     .team-member.mandatory { border-color: #2ed573; background: #1a2e21; }
-    .team-member.fainted img { filter: grayscale(100%); opacity: 0.55; }
+    .team-member.fainted img { filter: grayscale(100%); opacity: 0.55; }
+    .team-member.culled img { filter: grayscale(100%) sepia(40%); opacity: 0.45; }
+    .culled-overlay { position: absolute; top: 3px; right: 5px; font-size: 14px; cursor: default; pointer-events: none; line-height: 1; }
     .fainted-overlay { position: absolute; top: 3px; right: 5px; font-size: 14px; cursor: pointer; line-height: 1; }
     .faint-btn { margin-top: 3px; background: none; border: 1px solid #444; color: #888; border-radius: 4px; padding: 2px 4px; font-size: 9px; cursor: pointer; width: 100%; }
     .faint-btn:hover { border-color: #ff4757; color: #ff4757; }
@@ -585,7 +587,7 @@ var trainerName='',trainerDisplayName='',trainerShareCode='';
 var trainerModalMode='new',selectedVersion='FireRed',selectedModalMode='solo';
 var GAME_MODE='solo',GAME_VERSION='FireRed';
 var wheelSpinComplete=false,isPunishmentWheel=false,punishmentSectionName='';
-var elite4NoNewPokemon=false,dataLoaded=false;
+var elite4NoNewPokemon=false,dataLoaded=false,bonusWheelData={};
 var faintedPunishmentSpun={},punishmentSpinIsForFainted=false,punishmentSpinFaintedKey='',wheelCancelled=false;
 var webAppUrl='';
 var twoPlayerSections={},twoPlayerPicks={},twoPlayerFullPool=[],twoPlayerRemainingPool=[];
@@ -625,7 +627,7 @@ function loadDifferentSave(){resetState();document.getElementById('top-bar').sty
 function resetState(){
   trainerName='';trainerDisplayName='';trainerShareCode='';
   journeyResults=[];myTeam=[];punishments=[];sectionsData=[];encounterData={};
-  dataLoaded=false;elite4NoNewPokemon=false;faintedPunishmentSpun={};punishmentSpinIsForFainted=false;
+  dataLoaded=false;elite4NoNewPokemon=false;bonusWheelData={};faintedPunishmentSpun={};punishmentSpinIsForFainted=false;
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];
   twoPlayerWinners=[];twoPlayerSpinCount=0;GAME_MODE='solo';pendingTradeData=null;
   bossBattleState={};bossCache={};
@@ -727,8 +729,9 @@ function buildInAppFriendViewHtml(data){
   var starterCatch=catchMap['route-oaks-lab']||null;
   function buildTeamCard(p){
     var routeLabel=p.traded?'Trade':p.route.replace('route-','').replace(/-/g,' ');
-    var html='<div class="team-member'+(p.isMand?' mandatory':'')+(p.fainted?' fainted':'')+'">';
-    if(p.fainted)html+='<div class="fainted-overlay" style="cursor:default;pointer-events:none;">&#128128;</div>';
+    var html='<div class="team-member'+(p.isMand?' mandatory':'')+(p.fainted?' fainted':'')+(p.culled?' culled':'')+'">';
+    if(p.fainted)html+='<div class="fainted-overlay" style="cursor:default;pointer-events:none;">&#128128;</div>';
+    if(p.culled)html+='<div class="culled-overlay">&#10060;</div>';
     html+='<img src="'+pkmnImgF(p.name)+'" style="width:56px;height:56px;" onerror="this.onerror=null;">';
     html+='<div style="font-weight:bold;margin-top:4px;font-size:10px;color:#fff;">'+p.name+'</div>';
     html+='<div style="font-size:9px;color:'+(p.traded?'#f0a500':'#bbb')+';">'+routeLabel+'</div>';
@@ -1155,7 +1158,9 @@ function confirmTrainer(){
       if(res.error){errorEl.innerText=res.error;return;}
       trainerName=res.trainerName;trainerDisplayName=res.displayName||res.trainerName;
       GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';
-      journeyResults=res.journeyResults||[];myTeam=res.catches||[];punishments=res.punishments||[];
+      journeyResults=res.journeyResults||[];myTeam=res.catches||[];punishments=res.punishments||[];
+      var culledNames=new Set(journeyResults.filter(function(r){return r.spinType==='BonusCull';}).map(function(r){return r.pokemon;}));
+      myTeam.forEach(function(p){p.culled=culledNames.has(p.name);});
       myFriends=res.friends||[];myPendingRequests=res.pendingRequests||[];
       var dnMap=res.friendDisplayNames||{};
       Object.keys(dnMap).forEach(function(k){friendDisplayNames[k]=dnMap[k];});
@@ -1271,19 +1276,17 @@ function restoreTwoPlayerPicksFromResults(){
     }
   });
 }
-function renderAll(){restoreEvolvedFrom();renderTeam();renderPunishmentBanner();renderSections();}
+function renderAll(){restoreEvolvedFrom();renderTeam();renderPunishmentBanner();renderSections();prefetchBonusWheels();}
 
 // ============================================================
 // HELPERS
 // ============================================================
-function getMandateResultForSection(sectionName){for(var i=0;i<journeyResults.length;i++){if(journeyResults[i].section===sectionName&&journeyResults[i].spinType==='Mandate')return journeyResults[i];}return null;}
+function getMandateResultForSection(sectionName){for(var i=0;i<journeyResults.length;i++){if(journeyResults[i].section===sectionName&&(journeyResults[i].spinType==='Mandate'||journeyResults[i].spinType==='BonusMandate'))return journeyResults[i];}return null;}
 function getMandateInPartyEvenFainted(sectionName){var r=getMandateResultForSection(sectionName);if(!r)return false;var family=getPokemonFamily(r.pokemon);return myTeam.some(function(p){return family.has(p.name);});}
 function getStarterCatch(){for(var i=0;i<myTeam.length;i++){if(myTeam[i].route==='route-oaks-lab')return myTeam[i];}return null;}
 function inferStarterFamily(){var s=getStarterCatch();if(!s)return null;var n=s.name;if(BULBASAUR_FAMILY.indexOf(n)>=0)return'Bulbasaur';if(CHARMANDER_FAMILY.indexOf(n)>=0)return'Charmander';if(SQUIRTLE_FAMILY.indexOf(n)>=0)return'Squirtle';return null;}
 function esc(str){return(str||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
 function getPokemonImgName(pkmnName){
-  var SPECIAL={'Nidoran-F':'nidoran-f','Nidoran-M':'nidoran-m','Farfetch'd':'farfetchd'};
-  if(SPECIAL[pkmnName])return SPECIAL[pkmnName];
   if(pkmnName==='Nidoran\u2640')return'nidoran-f';
   if(pkmnName==='Nidoran\u2642')return'nidoran-m';
   return pkmnName.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'');
@@ -1312,8 +1315,10 @@ function isPokemonUnavailable(pkmnName){
 function getTradeForPokemon(pkmnName){for(var i=0;i<tradeData.length;i++){if(tradeData[i].give===pkmnName)return tradeData[i];}return null;}
 function getPokemonMandateStatus(pkmnName){
   var family=getPokemonFamily(pkmnName);
-  for(var i=0;i<journeyResults.length;i++){if(journeyResults[i].spinType==='Mandate'&&family.has(journeyResults[i].pokemon))return'mandate';}
-  for(var j=0;j<journeyResults.length;j++){if(journeyResults[j].spinType==='Exclude'&&family.has(journeyResults[j].pokemon))return'exclude';}
+  for(var i=0;i<journeyResults.length;i++){if((journeyResults[i].spinType==='Mandate'||journeyResults[i].spinType==='BonusMandate')&&family.has(journeyResults[i].pokemon))return'mandate';}
+  for(var j=0;j<journeyResults.length;j++){if((journeyResults[j].spinType==='Exclude'||journeyResults[j].spinType==='BonusCull')&&family.has(journeyResults[j].pokemon))return'exclude';}
+  var culledSet=new Set(journeyResults.filter(function(r){return r.spinType==='BonusCull';}).map(function(r){return r.pokemon;}));
+  if(culledSet.has(pkmnName))return'culled';
   return null;
 }
 function savingDotsHtml(lightClass){var cls=lightClass?'saving-text light':'saving-text';return'<div class="'+cls+'">Saving result<span class="saving-dot">.</span><span class="saving-dot">.</span><span class="saving-dot">.</span></div>';}
@@ -1499,12 +1504,12 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
   var state=getBossState(sectionName);
   var hasMandateResult=getMandateResultForSection(sectionName)!==null;
   var mandateCaught=getMandateInPartyEvenFainted(sectionName);
-  var available=myTeam.filter(function(p){return!p.fainted;});
+  var available=myTeam.filter(function(p){return!p.fainted&&!p.culled;});
   if(state.result==='Defeated'){return'<div class="boss-challenge-area"><div class="boss-challenge-title">&#x2713; Boss Defeated</div><div style="font-size:11px;color:#2ed573;margin-bottom:6px;">Section complete!</div><button class="boss-reset-btn" onclick="resetBossResult(\''+esc(sectionName)+'\')">Undo</button></div>';}
   var html='<div class="boss-challenge-area"><div class="boss-challenge-title">&#9876; Challenge the Boss</div>';
   if(!hasMandateResult||(!mandateCaught&&hasMandateResult)){var msg=!hasMandateResult?'Spin the mandate wheel first.':'Catch your mandated Pok\u00e9mon before challenging the boss.';return html+'<div class="boss-not-ready-msg">'+msg+'</div></div>';}
   if(!state.registered){
-    var allMandateNames=journeyResults.filter(function(r){return r.spinType==='Mandate';}).map(function(r){return r.pokemon;});
+    var allMandateNames=journeyResults.filter(function(r){return r.spinType==='Mandate'||r.spinType==='BonusMandate';}).map(function(r){return r.pokemon;});
     var mandatoryAvailable=available.filter(function(p){var fam=getPokemonFamily(p.name);var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();return allMandateNames.some(function(mn){return fam.has(mn)||famOrig.has(mn);});});
     var regularAvailable=available.filter(function(p){var fam=getPokemonFamily(p.name);var famOrig=p.originalName?getPokemonFamily(p.originalName):new Set();return!allMandateNames.some(function(mn){return fam.has(mn)||famOrig.has(mn);});});
     if(state.slots.length===0&&!state.overrideMode){
@@ -1592,7 +1597,13 @@ function renderSections(){
     var stepNum=1;
     var wasFriendChoice=twoPlayerSections[section.shortName]?true:false;
     var friendLabel=' <span style="font-size:9px;color:#f0a500;">(friend\'s choice)</span>';
-    var isIndigoNoNew=(section.shortName==='Indigo Plateau'&&elite4NoNewPokemon);
+    var isIndigoNoNew=(section.shortName==='Indigo Plateau'&&elite4NoNewPokemon);
+    var sectionNoNew=bonusWheelData[section.shortName]||null;
+    var bonusPool=sectionNoNew?sectionNoNew.bonusPool||[]:[];
+    var cullPool=sectionNoNew?sectionNoNew.cullPool||[]:[];
+    var bonusMandateResult=null,bonusCullResult=null;
+    for(var jrx=0;jrx<journeyResults.length;jrx++){if(journeyResults[jrx].section===section.shortName){if(journeyResults[jrx].spinType==='BonusMandate')bonusMandateResult=journeyResults[jrx];if(journeyResults[jrx].spinType==='BonusCull')bonusCullResult=journeyResults[jrx];}}
+    var effectiveNoNew=isIndigoNoNew||(sectionNoNew&&(sectionNoNew.noBonus||bonusPool.length>0||cullPool.length>0));
     if(index>0){
       card+='<div class="step-label">Step '+stepNum+': Spin Punishment Wheel</div>';stepNum++;
       if(sectionPun){card+='<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">Punishment: '+sectionPun.punishment+'</div><div style="color:#ccc;font-size:11px;margin-top:2px;">'+sectionPun.fullText+'</div><div style="font-size:10px;color:#ccc;margin-top:2px;">Until after: '+sectionPun.expiresAfterSection+'</div></div><button class="spin-result-remove" onclick="removeSectionPunishment(\''+esc(section.shortName)+'\',\''+esc(sectionPun.punishment)+'\')">&#x2715;</button></div>';}
@@ -1601,7 +1612,7 @@ function renderSections(){
     }
     if(GAME_MODE==='solo'){
       card+='<div class="step-label">Step '+stepNum+': Spin Exclude Wheel</div>';stepNum++;
-      if(isIndigoNoNew){card+='<div class="elite4-notice">No new Pok\u00e9mon available. Enter with your previous mandated Pok\u00e9mon as your lead.</div>';}
+      if(effectiveNoNew){if(bonusPool.length>0||bonusMandateResult){card+='<div class="step-label">Bonus Encounter</div>';if(bonusMandateResult){card+='<div class="spin-result" style="border-left:4px solid #f5b301;">'+getPokemonSpriteTag(bonusMandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Bonus Mandated</div><div class="spin-result-name">'+bonusMandateResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'BonusMandate\')">&#x2715;</button></div>';}else{card+='<div class="journey-spin-row"><button class="spin-btn" style="background:#f5b301;color:#000;" onclick="initBonusWheel(\''+esc(section.shortName)+'\',\'BonusMandate\','+index+')">&#127381; Spin Bonus Encounter</button></div>';}}else{card+='<div class="elite4-notice">No new Pok\u00e9mon available on these routes &#8212; press on to the boss!</div>';}if(cullPool.length>0||bonusCullResult){card+='<div class="step-label">Team Cull</div>';if(bonusCullResult){card+='<div class="spin-result" style="border-left:4px solid #ff6b6b;">'+getPokemonSpriteTag(bonusCullResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Culled &#10060;</div><div class="spin-result-name">'+bonusCullResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'BonusCull\')">&#x2715;</button></div>';}else{card+='<div class="journey-spin-row"><button class="spin-btn" style="background:#c0392b;color:#fff;" onclick="initBonusWheel(\''+esc(section.shortName)+'\',\'BonusCull\','+index+')">&#10060; Team Cull Spin</button></div>';}}}
       else if(excludeResult){card+='<div class="spin-result" style="border-left:4px solid #ff4757;">'+getPokemonSpriteTag(excludeResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Excluded'+(wasFriendChoice?friendLabel:'')+'</div><div class="spin-result-name">'+excludeResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'Exclude\')">&#x2715;</button></div>';}
       else{card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-exclude" onclick="initJourneyWheel(\''+esc(section.shortName)+'\',\'Exclude\','+index+')">Spin Exclude Wheel</button></div>';}
       card+='<div class="step-label">Step '+stepNum+': Spin Mandate Wheel</div>';stepNum++;
@@ -1611,7 +1622,7 @@ function renderSections(){
       }
     }else{
       card+='<div class="step-label">Step '+stepNum+': Generate Picks for Your Friend</div>';stepNum++;
-      if(isIndigoNoNew){card+='<div class="elite4-notice">No new Pok\u00e9mon available.</div>';}
+      if(effectiveNoNew){if(bonusPool.length>0||bonusMandateResult){card+='<div class="step-label">Bonus Encounter</div>';if(bonusMandateResult){card+='<div class="spin-result" style="border-left:4px solid #f5b301;">'+getPokemonSpriteTag(bonusMandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Bonus Mandated (friend\'s pick)</div><div class="spin-result-name">'+bonusMandateResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'BonusMandate\')">&#x2715;</button></div>';}else{card+='<div class="journey-spin-row"><button class="spin-btn" style="background:#f5b301;color:#000;" onclick="initBonusWheel(\''+esc(section.shortName)+'\',\'BonusMandate\','+index+')">&#127381; Spin Bonus Encounter (3 picks)</button></div>';}}else{card+='<div class="elite4-notice">No new Pok\u00e9mon available on these routes.</div>';}if(cullPool.length>0||bonusCullResult){card+='<div class="step-label">Team Cull</div>';if(bonusCullResult){card+='<div class="spin-result" style="border-left:4px solid #ff6b6b;">'+getPokemonSpriteTag(bonusCullResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Culled &#10060; (friend\'s pick)</div><div class="spin-result-name">'+bonusCullResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'BonusCull\')">&#x2715;</button></div>';}else{card+='<div class="journey-spin-row"><button class="spin-btn" style="background:#c0392b;color:#fff;" onclick="initBonusWheel(\''+esc(section.shortName)+'\',\'BonusCull\','+index+')">&#10060; Team Cull (3 picks)</button></div>';}}}
       else if(excludeResult&&mandateResult){
         card+='<div class="spin-result" style="border-left:4px solid #ff4757;margin-bottom:4px;">'+getPokemonSpriteTag(excludeResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Excluded (friend\'s choice)</div><div class="spin-result-name">'+excludeResult.pokemon+'</div></div><button class="spin-result-remove" onclick="reset2PlayerSection(\''+esc(section.shortName)+'\')">&#x2715;</button></div>';
         card+='<div class="spin-result" style="border-left:4px solid #2ed573;">'+getPokemonSpriteTag(mandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Mandated (friend\'s choice)</div><div class="spin-result-name">'+mandateResult.pokemon+'</div></div></div>';
@@ -1750,8 +1761,15 @@ function sendPicksToFriend(friendTrainer){
 }
 function set2PlayerChoice(sectionName,pkmnName,spinType){
   twoPlayerSections[sectionName]=true;
-  journeyResults.push({section:sectionName,spinType:spinType,pokemon:pkmnName,version:GAME_VERSION});
-  apiPost('saveJourneyResult',{trainerName:trainerName,sectionName:sectionName,spinType:spinType,pokemon:pkmnName,version:GAME_VERSION},function(){renderSections();},function(){renderSections();});
+  if(window._bonusContext){
+    var bc=window._bonusContext;window._bonusContext=null;
+    if(bc.spinType==='BonusCull'){myTeam.forEach(function(p){if(p.name===pkmnName)p.culled=true;});renderTeam();}
+    journeyResults.push({section:bc.sectionName,spinType:bc.spinType,pokemon:pkmnName,version:GAME_VERSION});
+    apiPost('saveJourneyResult',{trainerName:trainerName,sectionName:bc.sectionName,spinType:bc.spinType,pokemon:pkmnName,version:GAME_VERSION},function(){prefetchBonusWheels();renderSections();},function(){renderSections();});
+  }else{
+    journeyResults.push({section:sectionName,spinType:spinType,pokemon:pkmnName,version:GAME_VERSION});
+    apiPost('saveJourneyResult',{trainerName:trainerName,sectionName:sectionName,spinType:spinType,pokemon:pkmnName,version:GAME_VERSION},function(){renderSections();},function(){renderSections();});
+  }
 }
 function reset2PlayerSection(sectionName){
   delete twoPlayerSections[sectionName];
@@ -1926,6 +1944,26 @@ function initJourneyWheel(sectionName,spinType,sectionIndex){
 // ============================================================
 // PUNISHMENT WHEEL
 // ============================================================
+function prefetchBonusWheels(){
+  if(!sectionsData.length||!trainerName)return;
+  sectionsData.forEach(function(sec){
+    apiGet('getBonusWheelData',{trainerName:trainerName,sectionName:sec.shortName,version:GAME_VERSION},function(res){
+      if(res&&!res.error&&res.sectionName){bonusWheelData[res.sectionName]=res;renderSections();}
+    },function(){});
+  });
+}
+function initBonusWheel(sectionName,spinType,sectionIndex){
+  var data=bonusWheelData[sectionName];
+  if(!data){alert('Loading... please try again in a moment.');return;}
+  var pool=spinType==='BonusCull'?data.cullPool:data.bonusPool;
+  if(!pool||pool.length===0){alert('No options available for this spin.');return;}
+  document.getElementById('wheel-modal').classList.add('active');
+  document.getElementById('wheel-loading').style.display='none';
+  document.getElementById('canvas-container').style.visibility='visible';
+  wheelCancelled=false;wheelData=pool;
+  window._bonusContext={sectionName:sectionName,spinType:spinType};
+  startWheelProcess(true);
+}
 function initPunishmentWheel(sectionName){
   if(!trainerName){openTrainerModal('new');return;}
   isPunishmentWheel=true;punishmentSpinIsForFainted=false;wheelCancelled=false;
