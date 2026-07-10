@@ -1225,37 +1225,44 @@ function loadAllData(){
     setTimeout(function(){var el2=document.getElementById('loading-tip-text');if(!el2)return;if(tipIndex>=tipsShuffled.length)shuffleTips();el2.innerText=tipsShuffled[tipIndex];tipIndex++;el2.style.opacity='1';},400);
   },7000);
 
+  function _loadEncounters(){
+    apiGet('getEncounterData',{version:GAME_VERSION},function(enc){
+      encounterData={};if(Array.isArray(enc))enc.forEach(function(s){encounterData[s.name]=s.routes;});
+      dataLoaded=true;if(loadingTipInterval){clearInterval(loadingTipInterval);loadingTipInterval=null;}renderAll();
+    },function(){dataLoaded=true;if(loadingTipInterval){clearInterval(loadingTipInterval);loadingTipInterval=null;}renderAll();});
+  }
+  function _loadDefeated(){
+    apiGet('getDefeatedSections',{trainerName:trainerName},function(defeatedSections){
+      if(Array.isArray(defeatedSections)){
+        defeatedSections.forEach(function(sn){
+          if(!bossBattleState[sn])bossBattleState[sn]={slots:[],registered:false,result:'',previousAttempts:[]};
+          bossBattleState[sn].result='Defeated';
+        });
+        var highestDefeated=-1;
+        sectionsData.forEach(function(sec,idx){if(bossBattleState[sec.shortName]&&bossBattleState[sec.shortName].result==='Defeated'){if(idx>highestDefeated)highestDefeated=idx;}});
+        if(highestDefeated>=0&&highestDefeated+1>currentSectionIndex)currentSectionIndex=highestDefeated+1;
+      }
+      _loadEncounters();
+    },function(){_loadEncounters();});
+  }
+  function _loadSections(){
+    apiGet('getSectionData',{version:GAME_VERSION},function(sections){
+      sectionsData=sections;
+      if(journeyResults.length>0){
+        var seen={};
+        var spinned=journeyResults.map(function(r){return r.section;}).filter(function(v){if(seen[v])return false;seen[v]=true;return true;});
+        var lastSpun=spinned[spinned.length-1];
+        for(var i=0;i<sectionsData.length;i++){if(sectionsData[i].shortName===lastSpun){currentSectionIndex=i;break;}}
+      }
+      restoreTwoPlayerPicksFromResults();
+      _loadDefeated();
+    },function(e){document.getElementById('sections-container').innerHTML='<p style="color:red;">Error loading sections: '+e.message+'</p>';});
+  }
   apiGet('getFullEvolutionMap',{},function(r){nextEvoMap=r||{};
     apiGet('getTradeData',{version:GAME_VERSION},function(r2){tradeData=r2||[];
-      apiGet('getEvolutionData',{},function(r3){evoMap=r3||{};
-        apiGet('getSectionData',{version:GAME_VERSION},function(sections){
-          sectionsData=sections;
-          if(journeyResults.length>0){
-            var seen={};
-            var spinned=journeyResults.map(function(r){return r.section;}).filter(function(v){if(seen[v])return false;seen[v]=true;return true;});
-            var lastSpun=spinned[spinned.length-1];
-            for(var i=0;i<sectionsData.length;i++){if(sectionsData[i].shortName===lastSpun){currentSectionIndex=i;break;}}
-          }
-          restoreTwoPlayerPicksFromResults();
-          apiGet('getDefeatedSections',{trainerName:trainerName},function(defeatedSections){
-            if(Array.isArray(defeatedSections)){
-              defeatedSections.forEach(function(sn){
-                if(!bossBattleState[sn])bossBattleState[sn]={slots:[],registered:false,result:'',previousAttempts:[]};
-                bossBattleState[sn].result='Defeated';
-              });
-              var highestDefeated=-1;
-              sectionsData.forEach(function(sec,idx){if(bossBattleState[sec.shortName]&&bossBattleState[sec.shortName].result==='Defeated'){if(idx>highestDefeated)highestDefeated=idx;}});
-              if(highestDefeated>=0&&highestDefeated+1>currentSectionIndex)currentSectionIndex=highestDefeated+1;
-            }
-            apiGet('getEncounterData',{version:GAME_VERSION},function(enc){
-              encounterData={};if(Array.isArray(enc))enc.forEach(function(s){encounterData[s.name]=s.routes;});
-              dataLoaded=true;if(loadingTipInterval){clearInterval(loadingTipInterval);loadingTipInterval=null;}renderAll();
-            },function(){dataLoaded=true;if(loadingTipInterval){clearInterval(loadingTipInterval);loadingTipInterval=null;}renderAll();});
-          },function(){});
-        },function(err){document.getElementById('sections-container').innerHTML='<p style="color:red;">Error: '+err.message+'</p>';});
-      },function(){evoMap={};});
-    },function(){tradeData=[];});
-  },function(){nextEvoMap={};});
+      apiGet('getEvolutionData',{},function(r3){evoMap=r3||{};_loadSections();},function(){evoMap={};_loadSections();});
+    },function(){tradeData=[];_loadSections();});
+  },function(){nextEvoMap={};_loadSections();});
 }
 
 function restoreEvolvedFrom(){
