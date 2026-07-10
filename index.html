@@ -1613,7 +1613,7 @@ function renderSections(){
 
     for(var jrx=0;jrx<journeyResults.length;jrx++){if(journeyResults[jrx].section===section.shortName){if(journeyResults[jrx].spinType==='BonusMandate')bonusMandateResult=journeyResults[jrx];if(journeyResults[jrx].spinType==='BonusCull')bonusCullResult=journeyResults[jrx];}}
 
-    var effectiveNoNew=isIndigoNoNew||(sectionNoNew&&(sectionNoNew.noBonus||bonusPool.length>0||cullPool.length>0));
+    var effectiveNoNew=isIndigoNoNew||(sectionNoNew&&!sectionNoNew.hasNormalWheel&&(sectionNoNew.noBonus||bonusPool.length>0||cullPool.length>0));
     if(index>0){
       card+='<div class="step-label">Step '+stepNum+': Spin Punishment Wheel</div>';stepNum++;
       if(sectionPun){card+='<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">Punishment: '+sectionPun.punishment+'</div><div style="color:#ccc;font-size:11px;margin-top:2px;">'+sectionPun.fullText+'</div><div style="font-size:10px;color:#ccc;margin-top:2px;">Until after: '+sectionPun.expiresAfterSection+'</div></div><button class="spin-result-remove" onclick="removeSectionPunishment(\''+esc(section.shortName)+'\',\''+esc(sectionPun.punishment)+'\')">&#x2715;</button></div>';}
