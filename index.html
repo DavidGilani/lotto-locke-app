@@ -541,16 +541,33 @@ function apiPost(action, body, callback, errCallback) {
 // CONSTANTS
 // ============================================================
 var BADGE_MAP = {
+  // FRLG \u2014 Kanto gyms
   'Brock':{'url':'https://archives.bulbagarden.net/media/upload/d/dd/Boulder_Badge.png',name:'Boulder Badge'},
-  'Misty':{'url':'https://archives.bulbagarden.net/media/upload/9/9c/Cascade_Badge.png',name:'Cascade Badge'},
+  'Misty':{'url':'https://archives.bulbagarden.net/media/upload/a/a7/Cascade_Badge.png',name:'Cascade Badge'},
   'Surge':{'url':'https://archives.bulbagarden.net/media/upload/a/a6/Thunder_Badge.png',name:'Thunder Badge'},
-  'Erika':{'url':'https://archives.bulbagarden.net/media/upload/b/b5/Rainbow_Badge.png',name:'Rainbow Badge'},
+  'Erika':{'url':'https://archives.bulbagarden.net/media/upload/1/1b/Rainbow_Badge.png',name:'Rainbow Badge'},
   'Koga':{'url':'https://archives.bulbagarden.net/media/upload/7/7d/Soul_Badge.png',name:'Soul Badge'},
   'Sabrina':{'url':'https://archives.bulbagarden.net/media/upload/6/6b/Marsh_Badge.png',name:'Marsh Badge'},
   'Blaine':{'url':'https://archives.bulbagarden.net/media/upload/1/12/Volcano_Badge.png',name:'Volcano Badge'},
   'Giovanni':{'url':'https://archives.bulbagarden.net/media/upload/7/78/Earth_Badge.png',name:'Earth Badge'},
   'Indigo Plateau':{emoji:'\u{1F3C6}',name:'Kanto Champion'},
-  'Post-game':{emoji:'\u2B50',name:'Complete!'}
+  'Post-game':{emoji:'\u2B50',name:'Complete!'},
+  // HGSS \u2014 Johto gyms
+  'Falkner':{'url':'https://archives.bulbagarden.net/media/upload/9/90/Zephyr_Badge.png',name:'Zephyr Badge'},
+  'Bugsy':{'url':'https://archives.bulbagarden.net/media/upload/2/24/Hive_Badge.png',name:'Hive Badge'},
+  'Whitney':{'url':'https://archives.bulbagarden.net/media/upload/8/80/Plain_Badge.png',name:'Plain Badge'},
+  'Morty':{'url':'https://archives.bulbagarden.net/media/upload/6/6f/Fog_Badge.png',name:'Fog Badge'},
+  'Chuck':{'url':'https://archives.bulbagarden.net/media/upload/9/9d/Storm_Badge.png',name:'Storm Badge'},
+  'Jasmine':{'url':'https://archives.bulbagarden.net/media/upload/1/11/Mineral_Badge.png',name:'Mineral Badge'},
+  'Pryce':{'url':'https://archives.bulbagarden.net/media/upload/3/35/Glacier_Badge.png',name:'Glacier Badge'},
+  'Clair':{'url':'https://archives.bulbagarden.net/media/upload/6/6b/Rising_Badge.png',name:'Rising Badge'},
+  // HGSS \u2014 Kanto gyms (shared short names, same badges)
+  'Janine':{'url':'https://archives.bulbagarden.net/media/upload/7/7d/Soul_Badge.png',name:'Soul Badge'},
+  'Blue':{'url':'https://archives.bulbagarden.net/media/upload/7/78/Earth_Badge.png',name:'Earth Badge'},
+  // HGSS \u2014 endgame
+  'Lance':{emoji:'\u{1F3C6}',name:'Johto Champion'},
+  'E4Rematch':{emoji:'\u2B50',name:'Complete!'},
+  'Red':{emoji:'\u{1F525}',name:'Defeated Red!'}
 };
 var STARTERS=['Bulbasaur','Charmander','Squirtle'];
 var BULBASAUR_FAMILY=['Bulbasaur','Ivysaur','Venusaur'];
