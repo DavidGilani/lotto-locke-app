@@ -604,7 +604,7 @@ function startTips(){shuffleTips();var box=document.getElementById('tip-text');i
 // ============================================================
 var myTeam=[],evoMap={},nextEvoMap={},tradeData=[],sectionsData=[];
 var encounterData={},journeyResults=[],punishments=[],currentSectionIndex=0;
-var trainerName='',trainerDisplayName='',trainerShareCode='';
+var trainerName='',trainerDisplayName='',trainerShareCode='',sessionToken='';
 var trainerModalMode='new',selectedVersion='FireRed',selectedModalMode='solo';
 var GAME_MODE='solo',GAME_VERSION='FireRed';
 var wheelSpinComplete=false,isPunishmentWheel=false,punishmentSectionName='';
@@ -646,7 +646,7 @@ function startNewAdventureFromHome(){resetState();document.getElementById('top-b
 function loadDifferentSave(){resetState();document.getElementById('top-bar').style.display='none';document.getElementById('team-section').style.display='none';document.getElementById('sections-container').innerHTML='<p style="color:#888;padding:10px 0;">Loading...</p>';openTrainerModal('resume');}
 
 function resetState(){
-  trainerName='';trainerDisplayName='';trainerShareCode='';
+  trainerName='';trainerDisplayName='';trainerShareCode='';sessionToken='';
   journeyResults=[];myTeam=[];punishments=[];sectionsData=[];encounterData={};
   dataLoaded=false;elite4NoNewPokemon=false;bonusWheelData={};faintedPunishmentSpun={};punishmentSpinIsForFainted=false;
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];
@@ -918,9 +918,13 @@ function openPicksForFriend(senderTrainer,sectionName){
   var label=document.getElementById('friend-view-label');
   var content=document.getElementById('friend-view-content');
   label.innerText='Making picks for '+sectionName;
-  var url='https://lotto-locke-api.onrender.com/picks?trainer='+encodeURIComponent(senderTrainer)+'&section='+encodeURIComponent(sectionName);
-  content.innerHTML='<iframe src="'+url+'" style="width:100%;height:100%;border:none;display:block;" scrolling="no"></iframe>';
+  content.innerHTML='<div style="text-align:center;padding:40px 20px;color:#888;font-size:14px;">Loading picks...</div>';
   overlay.classList.add('active');
+  apiGet('getPicksState',{trainer:senderTrainer,section:sectionName},function(state){
+    if(!state||state.error){content.innerHTML='<div style="text-align:center;padding:40px 20px;color:#ff4757;">Could not load picks.</div>';return;}
+    var senderDisplay=friendDisplayNames[senderTrainer]||senderTrainer;
+    content.innerHTML=buildInlinePicksHtml(senderTrainer,senderDisplay,sectionName,state.picks||[],state.mandate||null,state.exclude||null);
+  },function(){content.innerHTML='<div style="text-align:center;padding:40px 20px;color:#ff4757;">Error loading picks.</div>';});
 }
 function buildInlinePicksHtml(senderTrainer,senderDisplay,sectionName,picks,mandate,exclude){
   var alreadyChosen=mandate&&exclude;
@@ -1166,7 +1170,7 @@ function confirmTrainer(){
       document.getElementById('trainer-confirm-btn').disabled=false;document.getElementById('trainer-confirm-btn').innerText="Let's Go!";
       if(res.error){errorEl.innerText=res.error;return;}
       trainerName=res.trainerName;trainerDisplayName=res.displayName||res.trainerName;
-      GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';
+      GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';sessionToken=res.token||'';
       myFriends=[];myPendingRequests=[];pendingRequestsViewed=false;sentRequests={};
       try{localStorage.setItem('lottoLockeTrainerName',res.trainerName);}catch(e){}
       updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(false);startOnboarding();
@@ -1176,7 +1180,7 @@ function confirmTrainer(){
       document.getElementById('trainer-confirm-btn').disabled=false;document.getElementById('trainer-confirm-btn').innerText='Resume!';
       if(res.error){errorEl.innerText=res.error;return;}
       trainerName=res.trainerName;trainerDisplayName=res.displayName||res.trainerName;
-      GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';
+      GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';sessionToken=res.token||'';
       journeyResults=res.journeyResults||[];myTeam=res.catches||[];punishments=res.punishments||[];
 
       var culledNames=new Set(journeyResults.filter(function(r){return r.spinType==='BonusCull';}).map(function(r){return r.pokemon;}));
@@ -1203,6 +1207,18 @@ document.addEventListener('DOMContentLoaded',function(){
   try{
     var urlTrainer=new URLSearchParams(window.location.search).get('trainer');
     if(urlTrainer)localStorage.setItem('lottoLockeTrainerName',urlTrainer);
+  }catch(e){}
+  // Shared links: ?friend=<trainer> (from /friend share links) and ?picks=<trainer>&section=<name>
+  try{
+    var qp=new URLSearchParams(window.location.search);
+    var friendParam=qp.get('friend'),picksParam=qp.get('picks');
+    if(friendParam==='invalid'){
+      var ov=document.getElementById('friend-view-overlay');
+      document.getElementById('friend-view-label').innerText='Journey not found';
+      document.getElementById('friend-view-content').innerHTML='<div style="text-align:center;padding:40px 20px;color:#aaa;">This link may be invalid or expired.</div>';
+      ov.classList.add('active');
+    }else if(friendParam){openInAppFriendView(friendParam);}
+    else if(picksParam&&qp.get('section')){openPicksForFriend(picksParam,qp.get('section'));}
   }catch(e){}
   var ni=document.getElementById('trainer-name-input'),pi=document.getElementById('trainer-pin-input');
   if(ni)ni.addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('trainer-pin-input').focus();});
@@ -1743,7 +1759,7 @@ function render2PlayerPicks(sectionName,picks,excludeResult,mandateResult,sectio
     html+='</div>';
   });
   html+='</div><div class="picks-share-row">';
-  var picksUrl='https://lotto-locke-api.onrender.com/picks?trainer='+encodeURIComponent(trainerName)+'&section='+encodeURIComponent(sectionName);
+  var picksUrl='https://lotto-locke.com/?picks='+encodeURIComponent(trainerName)+'&section='+encodeURIComponent(sectionName);
   html+='<button class="share-btn" data-url="'+picksUrl.replace(/"/g,'&quot;')+'" data-copied="copied-'+sectionIndex+'" onclick="copyShareLinkFromBtn(this)">&#x1F517; Copy share link</button><span class="share-copied" id="copied-'+sectionIndex+'">Copied!</span>';
   html+='<button class="share-btn" style="border-color:#7ec8e3;color:#7ec8e3;" onclick="openSendToFriendPicker(\''+esc(sectionName)+'\')">&#128101; Send to a friend</button>';
   if(!excludeResult||!mandateResult)html+='<button class="picks-reset-btn" onclick="reset2PlayerSection(\''+esc(sectionName)+'\')">&#x21BA; Re-spin</button>';
@@ -1994,19 +2010,13 @@ function initJourneyWheel(sectionName,spinType,sectionIndex){
 // PUNISHMENT WHEEL
 // ============================================================
 function prefetchBonusWheels(){
-
   if(!sectionsData.length||!trainerName)return;
-
-  sectionsData.forEach(function(sec){
-
-    apiGet('getBonusWheelData',{trainerName:trainerName,sectionName:sec.shortName,version:GAME_VERSION},function(res){
-
-      if(res&&!res.error&&res.sectionName){bonusWheelData[res.sectionName]=res;renderSections();}
-
-    },function(){});
-
-  });
-
+  // One request for every section's bonus/cull wheel
+  apiGet('getAllBonusWheelData',{trainerName:trainerName,version:GAME_VERSION},function(res){
+    if(!res||res.error)return;
+    Object.keys(res).forEach(function(k){if(res[k]&&res[k].sectionName)bonusWheelData[k]=res[k];});
+    renderSections();
+  },function(){});
 }
 
 function initBonusWheel(sectionName,spinType,sectionIndex){
@@ -2221,7 +2231,7 @@ function finishPunishmentSpin(){
 }
 
 function refreshJourneyFromServer(){
-  apiPost('loadTrainer',{trainerName:trainerName,pin:'__skip_pin__'},function(res){
+  apiPost('loadTrainer',{trainerName:trainerName,token:sessionToken},function(res){
     if(res&&!res.error){
       journeyResults=res.journeyResults||[];
       myTeam=res.catches||[];
