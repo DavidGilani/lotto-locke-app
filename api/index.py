@@ -488,10 +488,27 @@ def get_all_bonus_wheel_data(params):
         return err(str(e))
 
 
+class _Rows:
+    def __init__(self, data):
+        self.data = data
+
+def encounter_rows(version, cols="*"):
+    """All master_encounters rows for a game. Supabase returns at most 1000
+    rows per request, so page through them."""
+    out, start, page = [], 0, 1000
+    while True:
+        q = db().table("master_encounters").select(cols).in_("version", version_filter(version)).order("id")
+        q = q.range(start, start + page - 1) if hasattr(q, "range") else q
+        rows = q.execute().data or []
+        out.extend(rows)
+        if len(rows) < page or not hasattr(q, "range"):
+            return _Rows(out)
+        start += page
+
 def get_encounter_data(params):
     try:
         version = params.get("version", ["FireRed"])[0]
-        result = db().table("master_encounters").select("*").in_("version", version_filter(version)).order("id").execute()
+        result = encounter_rows(version)
         section_order = []
         section_map = {}
         for r in result.data:
@@ -1067,7 +1084,7 @@ def get_friend_view_data(params):
 
         evo_map = evo_family_map(version)
 
-        enc_result = db().table("master_encounters").select("*").in_("version", version_filter(version)).order("id").execute()
+        enc_result = encounter_rows(version)
         encounter_data = {}
         encounter_route_map = {}
         for r in enc_result.data:
@@ -1334,7 +1351,7 @@ def get_journey_image_data(params):
             return family
 
         catches_data = db().table("trainer_catches").select("*").eq("trainer", trainer).order("id").execute()
-        enc_result = db().table("master_encounters").select("id,section,route,pokemon").in_("version", version_filter(version)).order("id").execute()
+        enc_result = encounter_rows(version, "id,section,route,pokemon")
         route_to_section = {}
         for r in enc_result.data:
             route_id = "route-" + r["route"].replace(" ", "-").replace("'", "")
