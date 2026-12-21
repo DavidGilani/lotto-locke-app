@@ -58,11 +58,11 @@
     #confetti-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; }
     #team-section { margin-bottom: 16px; display: none; }
     #team-section-title { font-size: 13px; font-weight: bold; color: #2ed573; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #2ed573; padding-bottom: 6px; }
-    #team-content { display: flex; flex-direction: row; gap: 12px; flex-wrap: wrap; }
-    #team-mandatory-box { border: 2px solid #2ed573; border-radius: 12px; padding: 10px; flex-shrink: 0; width: 100%; box-sizing: border-box; }
-    #team-mandatory-box h3 { margin: 0 0 8px 0; color: #2ed573; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
-    #team-mandatory-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-    #team-regular-grid { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
+    .team-content { display: flex; flex-direction: row; gap: 12px; flex-wrap: wrap; }
+    .team-mandatory-box { border: 2px solid #2ed573; border-radius: 12px; padding: 10px; flex-shrink: 0; width: 100%; box-sizing: border-box; }
+    .team-mandatory-box h3 { margin: 0 0 8px 0; color: #2ed573; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    .team-mandatory-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .team-regular-grid { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
     .team-member { background: #2a2a2a; border-radius: 10px; padding: 8px; text-align: center; border: 2px solid #444; position: relative; width: 80px; box-sizing: border-box; flex-shrink: 0; }
     .team-member img { width: 56px; height: 56px; }
     .team-member.mandatory { border-color: #2ed573; background: #1a2e21; }
@@ -250,8 +250,8 @@
     .untrade-btn:hover { border-color: #f0a500; color: #f0a500; }
     #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; }
     @media (min-width: 600px) {
-      #team-mandatory-box { width: auto; flex-shrink: 0; min-width: 160px; }
-      #team-content { flex-wrap: nowrap; align-items: flex-start; }
+      .team-mandatory-box { width: auto; flex-shrink: 0; min-width: 160px; }
+      .team-content { flex-wrap: nowrap; align-items: flex-start; }
       .team-member { width: 90px; } .team-member img { width: 64px; height: 64px; }
       .pkmn-card { width: 76px; font-size: 11px; } .pkmn-card img { width: 60px; height: 60px; }
       .route-label { width: 110px; min-width: 110px; font-size: 12px; padding: 10px; }
@@ -275,6 +275,16 @@
     .onboarding-btn-next{background:#ff4757;color:#fff;}
     .onboarding-skip{position:absolute;top:14px;right:16px;background:none;border:none;color:#555;font-size:12px;cursor:pointer;padding:4px 6px;}
     .onboarding-skip:hover{color:#aaa;}
+    /* Site-wide "this is clickable" feedback */
+    button:not(:disabled), [onclick], .pkmn-card, .boss-party-card { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    button:not(:disabled), .pkmn-card, .boss-party-card, .fainted-overlay { transition: filter .15s, box-shadow .15s, transform .1s, background-color .15s; }
+    button:not(:disabled):hover { filter: brightness(1.2); box-shadow: 0 0 0 2px rgba(255,255,255,.22); }
+    button:not(:disabled):active { transform: scale(.97); }
+    .pkmn-card:hover, .boss-party-card:hover { filter: brightness(1.25); box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+    .fainted-overlay:hover { transform: scale(1.15); }
+    .section-card-header { transition: background-color .15s; }
+    .section-card-header:hover { background-color: rgba(255,255,255,.05); }
 </style>
 </head>
 <body>
@@ -484,9 +494,9 @@
   <div id="main-view">
     <div id="team-section">
       <div id="team-section-title">My Team</div>
-      <div id="team-content">
-        <div id="team-mandatory-box" style="display:none;"><h3>Mandated</h3><div id="team-mandatory-grid"></div></div>
-        <div id="team-regular-grid"></div>
+      <div id="team-content" class="team-content">
+        <div id="team-mandatory-box" class="team-mandatory-box" style="display:none;"><h3>Mandated</h3><div id="team-mandatory-grid" class="team-mandatory-grid"></div></div>
+        <div id="team-regular-grid" class="team-regular-grid"></div>
       </div>
       <div id="team-graveyard-box" style="display:none;margin-top:10px;border-top:1px solid #333;padding-top:10px;">
         <div style="font-size:11px;font-weight:bold;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">&#128128; Graveyard</div>
@@ -718,7 +728,7 @@ function openInAppFriendView(friendTrainerName,friendDisplayName){
     content.innerHTML='<div style="text-align:center;padding:40px 20px;color:#ff4757;">Error loading run: '+err.message+'</div>';
   });
 }
-function closeInAppFriendView(){document.getElementById('friend-view-overlay').classList.remove('active');}
+function closeInAppFriendView(){document.getElementById('friend-view-overlay').classList.remove('active');document.getElementById('friend-view-content').innerHTML='';}
 
 function buildInAppFriendViewHtml(data){
   var displayName=data.displayName,version=data.version,gameMode=data.gameMode;
@@ -762,9 +772,9 @@ function buildInAppFriendViewHtml(data){
   }
   var teamHtml='';
   if(teamMandatory.length>0||teamRegular.length>0||teamGraveyard.length>0){
-    teamHtml='<div style="margin-bottom:16px;"><div style="font-size:13px;font-weight:bold;color:#2ed573;margin:0 0 10px 0;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #2ed573;padding-bottom:6px;">My Team</div><div id="team-content">';
-    if(teamMandatory.length>0){teamHtml+='<div id="team-mandatory-box"><h3>Mandated</h3><div id="team-mandatory-grid">';teamMandatory.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';}
-    teamHtml+='<div id="team-regular-grid">';teamRegular.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';
+    teamHtml='<div style="margin-bottom:16px;"><div style="font-size:13px;font-weight:bold;color:#2ed573;margin:0 0 10px 0;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #2ed573;padding-bottom:6px;">My Team</div><div class="team-content">';
+    if(teamMandatory.length>0){teamHtml+='<div class="team-mandatory-box"><h3>Mandated</h3><div class="team-mandatory-grid">';teamMandatory.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';}
+    teamHtml+='<div class="team-regular-grid">';teamRegular.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';
     if(teamGraveyard.length>0){teamHtml+='<div style="margin-top:10px;border-top:1px solid #333;padding-top:10px;"><div style="font-size:11px;font-weight:bold;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">&#128128; Graveyard</div><div style="display:flex;flex-wrap:wrap;gap:8px;">';teamGraveyard.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';}
     teamHtml+='</div>';
   }
