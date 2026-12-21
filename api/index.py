@@ -503,10 +503,11 @@ def get_encounter_data(params):
                 section_order.append(section_name)
             sec = section_map[section_name]
             if route_name not in sec["route_map"]:
-                route_entry = {"name": route_name, "pokemon": []}
+                route_entry = {"name": route_name, "pokemon": [], "methods": []}
                 sec["routes"].append(route_entry)
                 sec["route_map"][route_name] = route_entry
             sec["route_map"][route_name]["pokemon"].append(pkmn_name)
+            sec["route_map"][route_name]["methods"].append(r.get("method") or "")
         structured = [{"name": s["name"], "routes": s["routes"]} for s in [section_map[n] for n in section_order]]
         return ok(structured)
     except Exception as e:
@@ -1077,10 +1078,11 @@ def get_friend_view_data(params):
                 encounter_data[sec] = []
                 encounter_route_map[sec] = {}
             if route_name not in encounter_route_map[sec]:
-                route_entry = {"name": route_name, "pokemon": []}
+                route_entry = {"name": route_name, "pokemon": [], "methods": []}
                 encounter_data[sec].append(route_entry)
                 encounter_route_map[sec][route_name] = route_entry
             encounter_route_map[sec][route_name]["pokemon"].append(pkmn_name)
+            encounter_route_map[sec][route_name]["methods"].append(r.get("method") or "")
 
         bbl_result = db().table("boss_battle_log").select("section").eq("trainer", friend_name).eq("result", "Defeated").execute()
         defeated_sections = []
@@ -1332,11 +1334,12 @@ def get_journey_image_data(params):
             return family
 
         catches_data = db().table("trainer_catches").select("*").eq("trainer", trainer).order("id").execute()
-        enc_result = db().table("master_encounters").select("section,route,pokemon").in_("version", version_filter(version)).execute()
+        enc_result = db().table("master_encounters").select("id,section,route,pokemon").in_("version", version_filter(version)).order("id").execute()
         route_to_section = {}
         for r in enc_result.data:
             route_id = "route-" + r["route"].replace(" ", "-").replace("'", "")
-            route_to_section[route_id] = r["section"]
+            # a route can now span sections (later unlocks) - it belongs to the first one
+            route_to_section.setdefault(route_id, r["section"])
         route_to_section["route-oaks-lab"] = "Brock"
 
         catches_by_section = {}

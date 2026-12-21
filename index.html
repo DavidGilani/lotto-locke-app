@@ -286,21 +286,40 @@
       #canvas-container { width: 90vw !important; height: 90vw !important; max-width: 90vw !important; max-height: 90vw !important; }
   .top-bar-btn { padding: 5px 6px; font-size:12.5px; }
 }
-#onboarding-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:var(--overlay);z-index:9000;flex-direction:column;align-items:center;justify-content:center;}
+#onboarding-modal{display:none;position:fixed;inset:0;background:var(--overlay);z-index:9000;flex-direction:column;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;}
     #onboarding-modal.active{display:flex;}
-    .onboarding-box{background:var(--surface);border:2px solid #ff4757;border-radius:20px;padding:32px 28px 24px 28px;max-width:400px;width:92%;text-align:center;box-sizing:border-box;position:relative;}
-    .onboarding-icon{font-size:42px;margin-bottom:12px;line-height:1;}
-    .onboarding-title{font-size:20px;font-weight:bold;color:var(--c-red);margin:0 0 12px 0;}
-    .onboarding-body{font-size:14.5px;color:var(--text-2);line-height:1.65;margin:0 0 20px 0;}
-    .onboarding-dots{display:flex;justify-content:center;gap:7px;margin-bottom:20px;}
-    .onboarding-dot{width:8px;height:8px;border-radius:50%;background:var(--surface-4);transition:background 0.2s;}
-    .onboarding-dot.active{background:#ff4757;}
-    .onboarding-nav{display:flex;gap:10px;justify-content:center;}
-    .onboarding-btn{padding:10px 22px;border:none;border-radius:10px;font-weight:bold;font-size:14.5px;cursor:pointer;}
+    .onboarding-box{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:26px 24px 20px;max-width:460px;width:100%;text-align:left;box-sizing:border-box;position:relative;max-height:92vh;overflow:auto;box-shadow:var(--shadow-lg);}
+    .onboarding-icon{margin-bottom:6px;line-height:1;}
+    .ob-kicker{font-size:11.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--c-red);}
+    .onboarding-title{font-size:22px;font-weight:900;color:var(--text);margin:0 0 12px 0;letter-spacing:-.01em;}
+    .onboarding-body{font-size:14.5px;color:var(--text-2);line-height:1.6;margin:0 0 18px 0;}
+    .onboarding-body p{margin:0 0 10px;}
+    .ob-small{font-size:13px;color:var(--text-3);}
+    .ob-loop{display:flex;align-items:stretch;gap:4px;margin:14px 0 4px;}
+    .ob-step{flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:10px 4px;text-align:center;display:flex;flex-direction:column;gap:2px;}
+    .ob-step span{font-size:24px;} .ob-step b{font-size:13.5px;color:var(--text);} .ob-step i{font-style:normal;font-size:11px;color:var(--text-3);}
+    .ob-arrow{align-self:center;color:var(--text-4);font-size:20px;}
+    .ob-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px;}
+    .ob-card{border-radius:14px;padding:12px;font-size:13px;line-height:1.45;border:1px solid var(--border);}
+    .ob-card b{display:block;font-size:14px;margin-bottom:4px;}
+    .ob-good{background:var(--tint-green);} .ob-good b{color:var(--c-green);}
+    .ob-bad{background:var(--tint-red);} .ob-bad b{color:var(--c-red);}
+    .ob-list{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+    .ob-list>div{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:9px 12px;font-size:13.5px;}
+    .ob-summary>div{display:flex;gap:10px;align-items:flex-start;}
+    .ob-si{font-size:20px;line-height:1.2;}
+    .onboarding-dots{display:flex;justify-content:center;gap:7px;margin-bottom:16px;}
+    .onboarding-dot{width:8px;height:8px;border-radius:50%;background:var(--surface-4);transition:all 0.2s;}
+    .onboarding-dot.active{background:#ff4757;width:22px;border-radius:4px;}
+    .onboarding-nav{display:flex;gap:10px;justify-content:space-between;}
+    .onboarding-btn{padding:11px 22px;border:none;border-radius:12px;font-weight:800;font-size:14.5px;cursor:pointer;}
     .onboarding-btn-prev{background:var(--surface-3);color:var(--text-2);}
-    .onboarding-btn-next{background:#ff4757;color:#fff;}
+    .onboarding-btn-next{background:#ff4757;color:#fff;flex:1;}
     .onboarding-skip{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--text-4);font-size:13.5px;cursor:pointer;padding:4px 6px;}
     .onboarding-skip:hover{color:var(--text-3);}
+    .rev-odds{font-size:12px;color:var(--text-3);margin-top:4px;}
+    .rs-edit.rs-help{margin-left:6px;background:transparent;border:1px solid var(--border-strong);color:var(--text-2);}
+    @media (max-width:420px){.ob-step b{font-size:12px;}.ob-step span{font-size:20px;}.ob-pair{grid-template-columns:1fr;}}
     /* Site-wide "this is clickable" feedback */
     button:not(:disabled), [onclick], .pkmn-card, .boss-party-card { cursor: pointer; }
     button:disabled { cursor: not-allowed; }
@@ -397,11 +416,10 @@
     .rt-progress { font-size:13px; font-weight:800; color:var(--text-3); }
     .rt-toggle { font-size:13px; font-weight:800; color:var(--text-2); display:inline-flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
     .rt-toggle input { width:16px; height:16px; accent-color:#2ed573; cursor:pointer; }
-    .encounter-section[data-filter="land"] .route-row:not([data-cat="land"]):not([data-cat="starter"]),
-    .encounter-section[data-filter="water"] .route-row:not([data-cat="water"]):not([data-cat="starter"]),
-    .encounter-section[data-filter="underground"] .route-row:not([data-cat="underground"]):not([data-cat="starter"]),
-    .encounter-section[data-filter="special"] .route-row:not([data-cat="special"]):not([data-cat="starter"]),
-    .encounter-section.hide-done .route-row.completed { display:none; }
+    .encounter-section[data-filter="open"] .route-row:not([data-status="open"]),
+    .encounter-section[data-filter="later"] .route-row:not([data-status="later"]),
+    .encounter-section[data-filter="done"] .route-row:not([data-status="done"]),
+    .encounter-section[data-filter="ug"] .route-row:not([data-ug]) { display:none; }
     .rt-empty { display:none; color:var(--text-4); font-style:italic; font-size:13.5px; padding:6px 2px 10px; }
 
     /* Spin results, picks, boss */
@@ -595,6 +613,40 @@
     .boss-reg-card.lead { border:2px solid #2ed573; }
     .boss-reg-name { font-size:11.5px; font-weight:800; color:var(--text-2); }
     @media (max-width: 520px) { .rm-presets, .rm-faint { grid-template-columns:1fr; } .rules-modal-box { padding:16px; } .rs-edit { margin-left:0; } }
+
+    /* ---------- Routes: unlocks, abilities, routes left ---------- */
+    .pkmn-card { position:relative; }
+    .mtag { position:absolute; top:3px; right:4px; font-size:12px; line-height:1; filter:drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+    .pkmn-card.later { opacity:.45; cursor:help; }
+    .pkmn-card.later img { filter:grayscale(1) brightness(1.1); }
+    .pkmn-card.later:hover { opacity:.75; }
+    .later-why { font-size:9.5px; font-weight:800; color:var(--text-3); line-height:1.2; margin-top:2px; }
+    .route-icons { font-size:13px; margin-top:4px; letter-spacing:2px; }
+    .route-row.flash { animation:rowflash 1.6s ease; }
+    @keyframes rowflash { 0%,60% { box-shadow:0 0 0 4px #ffa502; } 100% { box-shadow:0 0 0 0 transparent; } }
+    .new-unlocks { background:var(--tint-blue); border:1px solid color-mix(in srgb, var(--c-blue) 35%, transparent); border-radius:14px; padding:10px 12px; margin:4px 0 10px; }
+    .nu-title { font-weight:900; font-size:13.5px; color:var(--text); margin-bottom:6px; }
+    .nu-list { display:flex; flex-wrap:wrap; gap:6px; }
+    .nu-chip { border:1px solid var(--border); background:var(--surface); color:var(--text); font-weight:800; font-size:13px; border-radius:999px; padding:5px 11px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+    .nu-chip .rt-n { font-size:11.5px; background:var(--surface-3); color:var(--text-3); border-radius:999px; padding:0 7px; }
+    .nu-chip.later { opacity:.65; }
+    .where-catch { margin-top:6px; font-size:12.5px; font-weight:800; color:var(--text-3); display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+    .where-catch .nu-chip { font-size:12px; padding:3px 9px; }
+    #abilities-bar { max-width:980px; margin:0 auto; }
+    .abilities-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:-4px 0 14px; }
+    .ab-title { font-size:12px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:var(--text-4); margin:0 2px 0 8px; }
+    .ab-chip { border:1px dashed var(--border-strong); background:transparent; color:var(--text-3); font-weight:800; font-size:12.5px; border-radius:999px; padding:5px 11px; cursor:pointer; }
+    .ab-chip.on { border-style:solid; border-color:#2ed573; background:var(--tint-green); color:var(--text); }
+    .ab-chip.future { opacity:.5; }
+    .routes-left-btn { border:none; background:#ff4757; color:#fff; font-weight:900; font-size:13.5px; border-radius:999px; padding:7px 14px; cursor:pointer; box-shadow:0 4px 12px rgba(255,71,87,.25); }
+    .routes-left-btn b { background:rgba(255,255,255,.25); border-radius:999px; padding:0 7px; margin-left:3px; }
+    .rl-later { opacity:.85; font-weight:800; font-size:12px; }
+    #routes-left-modal { display:none; position:fixed; inset:0; background:var(--overlay); z-index:3000; overflow-y:auto; padding:24px 12px; }
+    #routes-left-modal.active { display:block; }
+    .rl-sec { margin-top:14px; }
+    .ico { width:1.25em; height:1.25em; fill:currentColor; vertical-align:-0.22em; }
+    .mode-btn .ico { width:22px; height:22px; display:block; margin:0 auto 4px; }
+    #friends-btn .ico { width:18px; height:18px; vertical-align:-4px; }
 </style>
 </head>
 <body>
@@ -630,8 +682,8 @@
     <div id="mode-selector" style="display:none;margin-bottom:12px;">
       <div style="font-size:13.5px;color:var(--text-3);margin-bottom:8px;">Game Mode</div>
       <div class="mode-selector">
-        <button class="mode-btn active" id="mode-btn-solo" onclick="selectModalMode('solo')">&#127918; Solo</button>
-        <button class="mode-btn" id="mode-btn-2player" onclick="selectModalMode('2player')">&#128101; 2-Player</button>
+        <button class="mode-btn active" id="mode-btn-solo" onclick="selectModalMode('solo')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg> Solo</button>
+        <button class="mode-btn" id="mode-btn-2player" onclick="selectModalMode('2player')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20.5c0-3.8 3.1-6.2 7-6.2s7 2.4 7 6.2z"/><path d="M15.8 14.4c3.6-.2 6.7 1.9 6.7 5.6h-5.3c0-2.2-.5-4-1.4-5.6z"/></svg> 2-Player</button>
       </div>
     </div>
     <div class="trainer-error" id="trainer-error"></div>
@@ -697,7 +749,7 @@
 <!-- SEND TO FRIEND PICKER MODAL -->
 <div id="send-to-friend-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:var(--overlay);z-index:6500;flex-direction:column;align-items:center;justify-content:center;">
   <div style="background:var(--surface);border-radius:20px;padding:24px;max-width:360px;width:90%;border:2px solid #7ec8e3;box-sizing:border-box;max-height:80vh;overflow-y:auto;">
-    <h2 style="margin:0 0 14px 0;color:var(--c-blue);font-size:17.5px;">&#128101; Send Picks to a Friend</h2>
+    <h2 style="margin:0 0 14px 0;color:var(--c-blue);font-size:17.5px;"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20.5c0-3.8 3.1-6.2 7-6.2s7 2.4 7 6.2z"/><path d="M15.8 14.4c3.6-.2 6.7 1.9 6.7 5.6h-5.3c0-2.2-.5-4-1.4-5.6z"/></svg> Send Picks to a Friend</h2>
     <div id="send-to-friend-list"></div>
     <div id="send-to-friend-msg" style="font-size:13.5px;min-height:18px;margin-top:8px;text-align:center;"></div>
     <button onclick="closeSendToFriendPicker()" style="width:100%;padding:10px;background:var(--surface-3);color:var(--text-2);border:none;border-radius:10px;font-size:14.5px;cursor:pointer;margin-top:12px;">Cancel</button>
@@ -707,7 +759,7 @@
 <!-- FRIENDS MODAL -->
 <div id="friends-modal">
   <div class="friends-modal-box">
-    <h2>&#128101; Friends</h2>
+    <h2><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20.5c0-3.8 3.1-6.2 7-6.2s7 2.4 7 6.2z"/><path d="M15.8 14.4c3.6-.2 6.7 1.9 6.7 5.6h-5.3c0-2.2-.5-4-1.4-5.6z"/></svg> Friends</h2>
     <div class="friends-search-row">
       <input type="text" id="friends-search-input" class="friends-search-input" placeholder="Search trainer name..." maxlength="30">
       <button class="friends-search-btn" onclick="searchFriends()">Search</button>
@@ -823,6 +875,7 @@
 </div>
 
 <!-- ONBOARDING MODAL -->
+<div id="routes-left-modal" onclick="if(event.target===this)closeRoutesLeft()"><div class="rules-modal-box" id="routes-left-body"></div></div>
 <div id="rules-modal" onclick="if(event.target===this)closeRulesModal()"><div class="rules-modal-box" id="rules-modal-body"></div></div>
 
 <div id="onboarding-modal">
@@ -845,7 +898,7 @@
     <button class="brand brand-btn" onclick="openHomeOverlay()" title="Home"><span class="brand-ball"></span><span class="brand-word">Lotto-Locke</span></button>
     <span id="trainer-badge-text"><span class="badge-dot"></span><span id="trainer-badge-name"></span></span>
     <button class="top-bar-btn" id="mode-toggle-btn" onclick="toggleGameMode()" title="Switch game mode"><span class="mt-long">Switch to </span>2P</button>
-    <button class="top-bar-btn" id="friends-btn" onclick="openFriendsModal()" title="Friends">&#128101;</button>
+    <button class="top-bar-btn" id="friends-btn" onclick="openFriendsModal()" title="Friends"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20.5c0-3.8 3.1-6.2 7-6.2s7 2.4 7 6.2z"/><path d="M15.8 14.4c3.6-.2 6.7 1.9 6.7 5.6h-5.3c0-2.2-.5-4-1.4-5.6z"/></svg></button>
     <button class="top-bar-btn" id="journey-share-btn" onclick="openShareModal()" title="Share your journey">&#128279;</button>
     <button class="top-bar-btn" id="rules-btn" onclick="openRulesModal()" title="Run rules">&#128220;</button>
     <button class="top-bar-btn theme-toggle" onclick="toggleTheme()" title="Switch light / dark mode" aria-label="Switch light or dark mode"><span class="theme-icon"></span></button>
@@ -853,6 +906,7 @@
   </div>
   <div id="main-view">
     <div id="rules-summary"></div>
+    <div id="abilities-bar"></div>
     <div id="team-section">
       <div id="team-section-title">My Team</div>
       <div id="team-content" class="team-content">
@@ -1144,6 +1198,7 @@ function closeInAppFriendView(){document.getElementById('friend-view-overlay').c
 
 function buildInAppFriendViewHtml(data){
   var displayName=data.displayName,version=data.version,gameMode=data.gameMode;
+  var fModel=null;
   var sectionsDataF=data.sectionsData||[],spinMap=data.spinMap||{},catchMap=data.catchMap||{};
   var encounterDataF=data.encounterData||{},defeatedSections=data.defeatedSections||[];
   var currentSectionIndexF=data.currentSectionIndex||0;
@@ -1257,8 +1312,8 @@ function buildInAppFriendViewHtml(data){
       card+='</div></div>';
     }
     card+='<div class="step-label">Step '+stepNum+': Pok\u00e9mon Caught</div>';stepNum++;
-    var routes=encounterDataF[section.shortName]||[];
-    var catchRoutes=section.shortName==='Brock'?routes.filter(function(r){return r.name!=="Oak's Lab";}):routes;
+    if(!fModel)fModel=mergeRoutes(encounterDataF,sectionsDataF.map(function(s){return s.shortName;}),data.rules&&data.rules.giftsCount===false);
+    var catchRoutes=(fModel.bySection[index]||[]).map(function(r){return{name:r.name,pokemon:r.entries.map(function(e){return e.p;})};}).filter(function(r){return!(section.shortName==='Brock'&&r.name==="Oak's Lab");});
     if(catchRoutes.length>0){
       card+='<div class="encounter-section">';
       catchRoutes.forEach(function(route){
@@ -1481,8 +1536,9 @@ function viewFriendInApp(friendTrainer){
 function updateFriendsBtnBadge(){
   var btn=document.getElementById('friends-btn');if(!btn)return;
   var count=(myPendingRequests?myPendingRequests.length:0)+(myNewAcceptances?myNewAcceptances.length:0)+(myPickNotifications?myPickNotifications.length:0);
-  if(count>0&&!pendingRequestsViewed){btn.innerHTML='&#128101; ('+count+')';btn.style.borderColor='#f0a500';btn.style.color='var(--c-amber)';}
-  else{btn.innerHTML='&#128101;';btn.style.borderColor='';btn.style.color='';}
+  var FICO='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20.5c0-3.8 3.1-6.2 7-6.2s7 2.4 7 6.2z"/><path d="M15.8 14.4c3.6-.2 6.7 1.9 6.7 5.6h-5.3c0-2.2-.5-4-1.4-5.6z"/></svg>';
+  if(count>0&&!pendingRequestsViewed){btn.innerHTML=FICO+' ('+count+')';btn.style.borderColor='#f0a500';btn.style.color='var(--c-amber)';}
+  else{btn.innerHTML=FICO;btn.style.borderColor='';btn.style.color='';}
 }
 
 // ============================================================
@@ -1746,7 +1802,7 @@ function restoreTwoPlayerPicksFromResults(){
     }
   });
 }
-function renderAll(){restoreEvolvedFrom();renderRulesSummary();renderTeam();renderPunishmentBanner();renderSections();prefetchBonusWheels();}
+function renderAll(){resetRouteModel();restoreEvolvedFrom();renderRulesSummary();renderTeam();renderPunishmentBanner();renderSections();prefetchBonusWheels();}
 
 // ============================================================
 // HELPERS
@@ -1843,7 +1899,7 @@ function buildTeamCard(pkmn,isMandatory){
   var routeLabel=pkmn.traded?'Trade':pkmn.route.replace('route-','').replace(/-/g,' ');
   html+='<div style="font-size:11px;color:'+(pkmn.traded?'#f0a500':'#bbb')+';">'+routeLabel+'</div>';
   if(!fainted){
-    if(rev&&rev!=='gone')html+='<div class="revived-tag">&#10024; Revived</div>';
+    if(rev&&REVIVE_AGAIN[rev])html+='<div class="revived-tag">&#10024; Revived</div>';
     html+=faintButtonHtml(pkmn,isMandatory,false);
     var nextEvos=nextEvoMap[pkmn.name]||[];
     if(nextEvos.length&&hasPunNow('No evolving'))html+='<div class="pun-block-tag" title="No evolving punishment is active">&#128683; No evolving</div>';
@@ -1853,7 +1909,7 @@ function buildTeamCard(pkmn,isMandatory){
     if(!pkmn.traded){var et=getTradeForPokemon(pkmn.name);if(et)html+='<button class="trade-btn" onclick="openTradeModal(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\',\''+esc(et.receive)+'\')">&#x1F91D; Trade: '+et.receive+'</button>';}
     else html+='<button class="untrade-btn" onclick="undoTrade(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\',\''+esc(pkmn.originalName||pkmn.name)+'\')">&#x21A9; Undo trade</button>';
   }
-  if(fainted&&R('faintRule')==='revival'){if(!rev)html+='<button class="revival-btn" onclick="openRevivalWheel(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\')">&#127905; Spin Revival Wheel</button>';else if(rev==='gone')html+='<div class="revival-failed">Revival failed</div>';}
+  if(fainted&&R('faintRule')==='revival'){if(!rev||REVIVE_AGAIN[rev])html+='<button class="revival-btn" onclick="openRevivalWheel(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\')">&#127905; Spin Revival Wheel</button>';else html+='<div class="revival-failed">Revival failed</div>';}
   if(fainted&&isMandatory&&R('faintPunishment')&&(R('faintRule')!=='revival'||rev==='gone')&&!faintedPunishmentSpun[pkmnKey])html+='<button class="faint-mandatory-btn" onclick="initFaintedPunishmentWheelForPkmn(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\')">Spin punishment wheel</button>';
   html+='</div>';
   return html;
@@ -1866,8 +1922,8 @@ function toggleFainted(pkmnName,routeId,isMandatory){
   if(p.fainted&&currentSection)p.faintedInSection=currentSection;
   else if(!p.fainted)p.faintedInSection='';
   var rk=pkmnName+'|'+routeId;
-  if(!p.fainted&&rulesExtra.revivals[rk]){delete rulesExtra.revivals[rk];persistRules();}
-  var spinRevival=p.fainted&&R('faintRule')==='revival'&&!rulesExtra.revivals[rk];
+  if(!p.fainted&&rulesExtra.revivals[rk]&&!REVIVE_AGAIN[rulesExtra.revivals[rk]]){rulesExtra.revivalSpins=Math.max(0,(rulesExtra.revivalSpins||0)-1);delete rulesExtra.revivals[rk];persistRules();}
+  var spinRevival=p.fainted&&R('faintRule')==='revival'&&(!rulesExtra.revivals[rk]||!!REVIVE_AGAIN[rulesExtra.revivals[rk]]);
   if(spinRevival){renderTeam();renderSections();openRevivalWheel(pkmnName,routeId);}
   apiPost('saveFaintedPokemon',{trainerName:trainerName,routeId:routeId,pkmnName:pkmnName,fainted:p.fainted,faintedInSection:p.faintedInSection||'',version:GAME_VERSION},function(){if(wheelMode==='revival')return;renderTeam();refreshAllEncounterCards();renderSections();},function(){renderTeam();});
 }
@@ -2117,29 +2173,30 @@ function setBossOverride(sn,si){var s=getBossState(sn);s.overrideMode=true;s.slo
 // ============================================================
 // RUN RULES (chosen per run, saved on the trainer)
 // ============================================================
-var RULE_DEFAULTS={excludeWheel:true,sectionPunishment:true,mandatoryInBoss:true,mandatoryLeads:true,levelCaps:true,faintRule:'nuzlocke',faintPunishment:true,dupesClause:true,setMode:true,noBattleItems:true,noLegendaries:true,shinyClause:true,giftsCount:false,nicknames:false};
-var runRules={},rulesExtra={revivals:{}},rulesConfigured=false,rulesDraft=null,rulesFirstSetup=false;
+var RULE_DEFAULTS={excludeWheel:true,sectionPunishment:true,mandatoryInBoss:true,mandatoryLeads:true,levelCaps:true,faintRule:'nuzlocke',faintPunishment:true,dupesClause:true,setMode:true,noBattleItems:true,noLegendaries:true,shinyClause:true,giftsCount:true,nicknames:true};
+var runRules={},rulesExtra={revivals:{},revivalSpins:0},rulesConfigured=false,rulesDraft=null,rulesFirstSetup=false;
 function rv(obj,k){return(obj&&Object.prototype.hasOwnProperty.call(obj,k))?obj[k]:RULE_DEFAULTS[k];}
 function R(k){return rv(runRules,k);}
 function loadRules(obj){
-  runRules={};rulesExtra={revivals:{}};rulesConfigured=false;
+  runRules={};rulesExtra={revivals:{},revivalSpins:0};rulesConfigured=false;
   if(obj&&typeof obj==='object'){
+    if(typeof obj.revivalSpins==='number')rulesExtra.revivalSpins=obj.revivalSpins;
     for(var k in RULE_DEFAULTS){if(Object.prototype.hasOwnProperty.call(obj,k))runRules[k]=obj[k];}
     if(obj.revivals&&typeof obj.revivals==='object')rulesExtra.revivals=obj.revivals;
     rulesConfigured=!!obj.configured;
   }
 }
-function rulesPayload(){var o={configured:true};for(var k in RULE_DEFAULTS)o[k]=R(k);o.revivals=rulesExtra.revivals||{};return o;}
+function rulesPayload(){var o={configured:true};for(var k in RULE_DEFAULTS)o[k]=R(k);o.revivals=rulesExtra.revivals||{};o.revivalSpins=rulesExtra.revivalSpins||0;return o;}
 function persistRules(cb){rulesConfigured=true;apiPost('saveRules',{trainerName:trainerName,rules:rulesPayload()},function(){if(cb)cb();},function(){if(cb)cb();});}
 
 var RULE_PRESETS=[
   {id:'classic',icon:'\uD83C\uDFB0',name:'Classic',desc:'The original Lotto-Locke: both wheels, punishments, Nuzlocke fainting and level caps.',vals:{}},
-  {id:'revival',icon:'\uD83C\uDFA1',name:'Second chances',desc:'Classic rules, but every fainted Pok\u00e9mon gets one spin of the Revival Wheel.',vals:{faintRule:'revival'}},
+  {id:'revival',icon:'\uD83C\uDFA1',name:'Second chances',desc:'Classic rules, but fainted Pok\u00e9mon spin the Revival Wheel. It starts kind and gets harsher every time you use it.',vals:{faintRule:'revival'}},
   {id:'chill',icon:'\uD83E\uDE79',name:'Chill',desc:'All of the lottery, none of the permadeath. Fainted Pok\u00e9mon stay and there are no level caps.',vals:{faintRule:'casual',levelCaps:false,setMode:false,noBattleItems:false,noLegendaries:false}}
 ];
 var FAINT_OPTIONS=[
   {v:'nuzlocke',icon:'\u26B0\uFE0F',t:'Nuzlocke',d:'Fainted Pok\u00e9mon are gone for good: box or release them.'},
-  {v:'revival',icon:'\uD83C\uDFA1',t:'Chance revival',d:'Each fainted Pok\u00e9mon gets one spin of the Revival Wheel: revived, revived with a punishment, or gone for good.'},
+  {v:'revival',icon:'\uD83C\uDFA1',t:'Chance revival',d:'Spin the Revival Wheel when a Pok\u00e9mon faints. Early spins nearly always revive. Every spin you use makes the next one harsher: first punishments, then "gone for good", then gone and a punishment.'},
   {v:'casual',icon:'\uD83E\uDE79',t:'Casual',d:'Fainted Pok\u00e9mon stay in your team. A mandatory Pok\u00e9mon fainting can still cost you a punishment.'}
 ];
 var RULE_GROUPS=[
@@ -2153,13 +2210,13 @@ var RULE_GROUPS=[
   {title:'Fainting',icon:'\uD83D\uDC80',faint:true,items:[
     {k:'faintPunishment',t:'Losing a mandatory = punishment',d:'When a mandatory Pok\u00e9mon faints for good, spin the punishment wheel.'}]},
   {title:'Catching',icon:'\uD83C\uDFAF',items:[
-    {k:'dupesClause',t:'Dupes clause',d:'One Pok\u00e9mon per evolution family. Once you have one, the rest of its family is locked.'}]},
+    {k:'dupesClause',t:'Dupes clause',d:'One Pok\u00e9mon per evolution family. Once you have one, the rest of its family is locked.'},
+    {k:'giftsCount',t:'Gifts count as encounters',d:'A gift Pok\u00e9mon (eggs, fossils, Eevee\u2026) uses up that area\'s one catch. Turn off to track gifts as a separate catch.'}]},
   {title:'Honour rules',icon:'\uD83E\uDD1D',note:'The site can\'t check these. They\'re listed so friends can see how you\'re playing.',items:[
     {k:'setMode',t:'Set battle style',d:'Battle Style is "Set" in the options, so no free switch after a KO.'},
     {k:'noBattleItems',t:'No items in battle',d:'No potions, revives or X items from the bag during battles.'},
     {k:'noLegendaries',t:'No legendaries',d:'Legendary Pok\u00e9mon can\'t be used in battle.'},
     {k:'shinyClause',t:'Shiny clause',d:'A shiny can always be caught, even if it breaks the route rules.'},
-    {k:'giftsCount',t:'Gifts count as encounters',d:'A gift Pok\u00e9mon or in-game trade uses up that area\'s catch.'},
     {k:'nicknames',t:'Nickname everything',d:'Every Pok\u00e9mon gets a nickname, for maximum emotional damage.'}]}
 ];
 
@@ -2176,7 +2233,7 @@ function toggleDraftRule(k){rulesDraft[k]=!rulesDraft[k];renderRulesModal();}
 function setDraftFaint(v){rulesDraft.faintRule=v;renderRulesModal();}
 function renderRulesModal(){
   var d=rulesDraft;var html='';
-  html+='<div class="rm-head"><div><div class="rm-kicker">'+(rulesFirstSetup?'Step 2 of 2':'Your run')+'</div><h2>Choose your rules</h2><p>Pick a preset, then tweak anything you like. Rules marked <span class="rm-site">Site</span> change how the tracker works. You can change these any time.</p></div><button class="rm-x" onclick="closeRulesModal()" aria-label="Close">&#x2715;</button></div>';
+  html+='<div class="rm-head"><div><div class="rm-kicker">'+(rulesFirstSetup?'Set up your run':'Your run')+'</div><h2>Choose your rules</h2><p>Pick a preset, then tweak anything you like. Rules marked <span class="rm-site">Site</span> change how the tracker works. You can change these any time.</p></div><button class="rm-x" onclick="closeRulesModal()" aria-label="Close">&#x2715;</button></div>';
   html+='<div class="rm-presets">';
   RULE_PRESETS.forEach(function(p){html+='<button class="rm-preset'+(draftMatchesPreset(p)?' active':'')+'" onclick="applyRulePreset(\''+p.id+'\')"><span class="rm-preset-icon">'+p.icon+'</span><span class="rm-preset-name">'+p.name+'</span><span class="rm-preset-desc">'+p.desc+'</span></button>';});
   html+='</div>';
@@ -2200,8 +2257,9 @@ function renderRulesModal(){
 function saveRulesFromModal(){
   if(!rulesDraft)return;
   runRules={};for(var k in RULE_DEFAULTS)runRules[k]=rulesDraft[k];
-  closeRulesModal();persistRules();
+  var first=rulesFirstSetup;closeRulesModal();persistRules();resetRouteModel();
   renderAll();updateWelcomeScreen();
+  if(first)setTimeout(showRunSummary,250);
 }
 function rulesChipsHtml(obj,withEdit,unset){
   var fo=FAINT_OPTIONS.filter(function(o){return o.v===rv(obj,'faintRule');})[0]||FAINT_OPTIONS[0];
@@ -2214,13 +2272,15 @@ function rulesChipsHtml(obj,withEdit,unset){
   chips.push('\uD83E\uDD1D '+honour+' honour rule'+(honour===1?'':'s'));
   var html='<div class="rules-summary'+(unset?' unset':'')+'"><span class="rs-title">\uD83D\uDCDC '+(unset?'New: choose your run rules':'Rules')+'</span>';
   chips.forEach(function(c){html+='<span class="rs-chip">'+c+'</span>';});
-  if(withEdit)html+='<button class="rs-edit" onclick="openRulesModal()">'+(unset?'Choose rules':'Edit')+'</button>';
+  if(withEdit)html+='<button class="rs-edit" onclick="openRulesModal()">'+(unset?'Choose rules':'Edit')+'</button><button class="rs-edit rs-help" onclick="startOnboarding()">How to play</button>';
   return html+'</div>';
 }
 function renderRulesSummary(){var el=document.getElementById('rules-summary');if(!el)return;if(!trainerName){el.innerHTML='';return;}el.innerHTML=rulesChipsHtml(runRules,true,!rulesConfigured);}
 
 // ---------- fainting helpers ----------
 function isDown(p){return!!(p&&p.fainted&&R('faintRule')!=='casual');}
+var REVIVE_AGAIN={revived:1,revived_pun:1};
+function revivalSpinDue(p){var r=revivalOf(p);return!r||!!REVIVE_AGAIN[r];}
 function revivalOf(p){return rulesExtra.revivals[p.name+'|'+p.route]||rulesExtra.revivals[(p.originalName||'')+'|'+p.route]||null;}
 function faintButtonHtml(p,isMand,small){
   var cls=small?'class="faint-btn faint-btn-sm"':'class="faint-btn"';
@@ -2238,36 +2298,57 @@ function casualFaint(name,route){
 
 // ---------- revival wheel ----------
 var wheelMode='',revivalTarget=null;
-var REVIVAL_SLICES=[
-  {name:'Revived!',outcome:'revived',color:'#1e8449',image:'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/max-revive.png'},
-  {name:'Gone for good',outcome:'gone',color:'#4a4a4a',image:'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/spell-tag.png'},
-  {name:'Revived + punishment',outcome:'revived_pun',color:'#7d3cc8',image:'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/revive.png'}
-];
+var REVIVAL_SLICES={
+  revived:{name:'Revived!',outcome:'revived',color:'#1e8449',image:'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/max-revive.png'},
+  revived_pun:{name:'Revived + punishment',outcome:'revived_pun',color:'#7d3cc8',image:'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/revive.png'},
+  gone:{name:'Gone for good',outcome:'gone',color:'#4a4a4a',image:'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/spell-tag.png'},
+  gone_pun:{name:'Gone + punishment',outcome:'gone_pun',color:'#a31f1f',image:'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/reaper-cloth.png'}
+};
+// slices out of 12 for [revived, revived_pun, gone, gone_pun], by how many revival spins this run has already used
+var REVIVAL_ODDS=[[10,2,0,0],[9,3,0,0],[7,4,1,0],[6,4,2,0],[5,4,3,0],[4,4,3,1],[3,4,3,2],[3,3,4,2],[2,3,4,3],[2,2,4,4],[1,2,5,4],[1,1,5,5]];
+function revivalOddsFor(n){return REVIVAL_ODDS[Math.min(Math.max(n||0,0),REVIVAL_ODDS.length-1)];}
+function revivalWheelSlices(n){
+  var w=revivalOddsFor(n),keys=['revived','revived_pun','gone','gone_pun'],left=w.slice(),out=[];
+  // spread each outcome around the wheel so nothing is obvious while it slows down
+  var total=w.reduce(function(a,b){return a+b;},0);
+  for(var i=0;i<total;i++){
+    var best=-1,bestScore=-1;
+    for(var k=0;k<4;k++){if(!left[k])continue;var score=left[k]/w[k]+(out.length&&out[out.length-1]===keys[k]?-1:0);if(score>bestScore){bestScore=score;best=k;}}
+    out.push(keys[best]);left[best]--;
+  }
+  return out.map(function(k){var s=REVIVAL_SLICES[k];return{name:s.name,outcome:s.outcome,color:s.color,image:s.image,weight:1,fullText:''};});
+}
+function revivalOddsText(n){
+  var w=revivalOddsFor(n),t=w.reduce(function(a,b){return a+b;},0),labels=['revive','revive + punishment','gone','gone + punishment'],parts=[];
+  w.forEach(function(v,i){if(v)parts.push(Math.round(v*100/t)+'% '+labels[i]);});
+  return parts.join(' \u00b7 ');
+}
 function openRevivalWheel(name,route){
   if(!trainerName)return;
-  revivalTarget={name:name,route:route,key:name+'|'+route};
+  var n=rulesExtra.revivalSpins||0;
+  revivalTarget={name:name,route:route,key:name+'|'+route,spinNo:n};
   isPunishmentWheel=true;punishmentSpinIsForFainted=false;wheelCancelled=false;wheelMode='revival';
   var modal=document.getElementById('wheel-modal');wheelSpinComplete=false;modal.classList.add('active');
   document.getElementById('wheel-loading').style.display='none';
-  document.getElementById('wheel-status-label').innerText='\uD83C\uDFA1 Revival Wheel: '+name;
+  document.getElementById('wheel-status-label').innerHTML='\uD83C\uDFA1 Revival Wheel: '+name+'<div class="rev-odds">Spin '+(n+1)+' this run \u00b7 '+revivalOddsText(n)+'</div>';
   document.getElementById('canvas-container').style.visibility='visible';
-  wheelData=[];for(var r=0;r<2;r++)REVIVAL_SLICES.forEach(function(s){wheelData.push({name:s.name,outcome:s.outcome,color:s.color,image:s.image,weight:1,fullText:''});});
+  wheelData=revivalWheelSlices(n);
   startWheelProcess(true);
 }
 function finishRevivalSpin(winner){
   var t=revivalTarget;if(!t){wheelMode='';return;}
   var out=winner.outcome;
   var overlay=document.getElementById('winner-overlay');
-  var colours={revived:'#1e8449',gone:'#3a3a3a',revived_pun:'#5b2a9e'};
+  var colours={revived:'#1e8449',gone:'#3a3a3a',revived_pun:'#5b2a9e',gone_pun:'#7a1414'};
   overlay.style.background=colours[out]||'#333';overlay.style.color='#fff';
   document.getElementById('punishment-rounds').innerText='Revival Wheel';
   document.getElementById('winner-img').src=winner.image||'';
-  var msg={revived:t.name+' is back on its feet and rejoins your team!',gone:t.name+' is gone for good. Rest easy, friend.',revived_pun:t.name+' is back, but it\'ll cost you a punishment spin.'}[out];
+  var msg={revived:t.name+' is back on its feet and rejoins your team!',gone:t.name+' is gone for good. Rest easy, friend.',revived_pun:t.name+' is back, but it\'ll cost you a punishment spin.',gone_pun:t.name+' is gone for good, and you spin the punishment wheel too.'}[out];
   document.getElementById('winner-text').innerHTML='<div style="font-size:19px;font-weight:900;">'+winner.name+'</div><div style="font-size:14px;margin-top:6px;opacity:.92;">'+msg+'</div>';
   overlay.classList.add('show');
-  if(out!=='gone')fireConfetti({particleCount:110,spread:70,origin:{y:0.6}});
-  rulesExtra.revivals[t.key]=out;persistRules();
-  if(out!=='gone'){
+  if(REVIVE_AGAIN[out])fireConfetti({particleCount:110,spread:70,origin:{y:0.6}});
+  rulesExtra.revivals[t.key]=out;rulesExtra.revivalSpins=(rulesExtra.revivalSpins||0)+1;persistRules();
+  if(REVIVE_AGAIN[out]){
     for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===t.name&&myTeam[i].route===t.route){myTeam[i].fainted=false;myTeam[i].faintedInSection='';break;}}
     apiPost('saveFaintedPokemon',{trainerName:trainerName,routeId:t.route,pkmnName:t.name,fainted:false,faintedInSection:'',version:GAME_VERSION},function(){},function(){});
   }
@@ -2278,7 +2359,8 @@ function finishRevivalSpin(winner){
     document.getElementById('wheel-modal').classList.remove('active');
     wheelSpinComplete=false;isPunishmentWheel=false;wheelMode='';revivalTarget=null;
     renderTeam();refreshAllEncounterCards();renderSections();
-    if(out==='revived_pun')setTimeout(function(){initFaintedPunishmentWheelForPkmn(t.name,t.route,'#revival');},350);
+    if(out==='revived_pun')setTimeout(function(){initFaintedPunishmentWheelForPkmn(t.name,t.route,'#revival'+(t.spinNo+1));},350);
+    if(out==='gone_pun')setTimeout(function(){initFaintedPunishmentWheelForPkmn(t.name,t.route);},350);
   },3000);
 }
 
@@ -2363,35 +2445,190 @@ var TYPE_MAP=(function(){var m={};'bulbasaur:ld,ivysaur:ld,venusaur:ld,charmande
 function typeKey(n){return String(n).toLowerCase().replace(/\u2640/g,'-f').replace(/\u2642/g,'-m').replace(/[.'\u2019]/g,'').trim().replace(/\s+/g,'-').replace(/-+/g,'-');}
 function pokemonTypes(n){var c=TYPE_MAP[typeKey(n)];if(!c)return[];return c.split('').map(function(ch){return TYPE_LIST[ch.charCodeAt(0)-97];});}
 function typeBadges(n){var t=pokemonTypes(n);if(!t.length)return'';return'<div class="types">'+t.map(function(x){return'<span class="tb" style="background:'+x[2]+'" title="'+x[0]+'">'+x[1]+'</span>';}).join('')+'</div>';}
-var ROUTE_CATS=[['all','All'],['land','\uD83C\uDF3F Land'],['water','\uD83C\uDF0A Water'],['underground','\u26CF\uFE0F Underground'],['special','\u2728 Special']];
-function routeCategory(name){
-  if(/^Starter/i.test(name)||name==="Oak's Lab")return'starter';
-  if(/Underground/i.test(name))return'underground';
-  if(/\((Surf|Old Rod|Good Rod|Super Rod|Fishing|Rod)\)|^Super Rod|Fishing/i.test(name))return'water';
-  if(/Honey Tree|Pok[e\u00e9] Radar|Swarm|Trophy Garden|Fossil|Gift|Trade|Game Corner|Headbutt|Rock Smash|Safari|Bug.Catching/i.test(name))return'special';
-  return'land';
+// ============================================================
+// ROUTES: each area shown once, later unlocks greyed out until you have the ability
+// ============================================================
+var ABILITY_INFO={
+  old_rod:{l:'Old Rod',i:'\uD83C\uDFA3'},good_rod:{l:'Good Rod',i:'\uD83C\uDFA3'},super_rod:{l:'Super Rod',i:'\uD83C\uDFA3'},
+  surf:{l:'Surf',i:'\uD83C\uDF0A'},radar:{l:'Pok\u00e9 Radar',i:'\uD83D\uDCE1'},
+  ug:{l:'Grand Underground',i:'\u26CF\uFE0F'},ug_strength:{l:'Underground: Strength',i:'\uD83D\uDCAA'},ug_defog:{l:'Underground: Defog',i:'\uD83C\uDF2B\uFE0F'},
+  ug_icicle:{l:'Underground: Icicle Badge',i:'\u2744\uFE0F'},ug_waterfall:{l:'Underground: Waterfall',i:'\uD83D\uDCA7'},ug_natdex:{l:'National Dex',i:'\uD83D\uDCD5'}
+};
+var METHOD_TAG={old_rod:'\uD83C\uDFA3',good_rod:'\uD83C\uDFA3',super_rod:'\uD83C\uDFA3',surf:'\uD83C\uDF0A',radar:'\uD83D\uDCE1',ug:'\u26CF\uFE0F',ug_strength:'\u26CF\uFE0F',ug_defog:'\u26CF\uFE0F',ug_icicle:'\u26CF\uFE0F',ug_waterfall:'\u26CF\uFE0F',ug_natdex:'\u26CF\uFE0F',swarm:'\uD83D\uDCE2',daily:'\uD83D\uDCC5',honey:'\uD83C\uDF6F',gift:'\uD83C\uDF81',static:'\u2B50'};
+var METHOD_NAME={old_rod:'Old Rod',good_rod:'Good Rod',super_rod:'Super Rod',surf:'Surf',radar:'Pok\u00e9 Radar',ug:'Grand Underground',ug_strength:'Underground (after Strength)',ug_defog:'Underground (after Defog)',ug_icicle:'Underground (after Icicle Badge)',ug_waterfall:'Underground (after Waterfall)',ug_natdex:'Underground (National Dex)',swarm:'Swarm',daily:'Daily visitor',honey:'Honey tree',gift:'Gift',static:'Special encounter',walk:'Walking',starter:'Starter'};
+function routeIdFor(name){return'route-'+name.replace(/\s+/g,'-').replace(/'/g,'');}
+// Merge per-section encounter lists into one entry per area (in the first section it appears)
+function mergeRoutes(encData,sectionNames,giftsSeparate){
+  var routes={},order=[],abilityAuto={};
+  sectionNames.forEach(function(sn,si){
+    (encData[sn]||[]).forEach(function(rt){
+      rt.pokemon.forEach(function(p,k){
+        var m=(rt.methods&&rt.methods[k])||'';
+        var name=(giftsSeparate&&m==='gift')?rt.name+' (Gift)':rt.name;
+        var r=routes[name];
+        if(!r){r=routes[name]={name:name,id:routeIdFor(name),first:si,entries:[],byMon:{}};order.push(name);}
+        if(si<r.first)r.first=si;
+        var e=r.byMon[p];
+        if(!e){e=r.byMon[p]={p:p,opts:[]};r.entries.push(e);}
+        if(!e.opts.some(function(o){return o.m===m&&o.s===si;}))e.opts.push({m:m,s:si});
+        if(ABILITY_INFO[m]&&(abilityAuto[m]===undefined||si<abilityAuto[m]))abilityAuto[m]=si;
+      });
+    });
+  });
+  var bySection={};order.forEach(function(n){var r=routes[n];(bySection[r.first]=bySection[r.first]||[]).push(r);});
+  return{routes:routes,order:order,bySection:bySection,abilityAuto:abilityAuto};
 }
+var routeModel=null;
+function getRouteModel(){
+  if(!routeModel)routeModel=mergeRoutes(encounterData,sectionsData.map(function(s){return s.shortName;}),!R('giftsCount'));
+  return routeModel;
+}
+function resetRouteModel(){routeModel=null;}
+function abilityOn(key){
+  var ov=rulesExtra.abilities&&rulesExtra.abilities[key];
+  if(ov===true||ov===false)return ov;
+  var a=getRouteModel().abilityAuto[key];return a!==undefined&&currentSectionIndex>=a;
+}
+function optOpen(o,route){
+  if(ABILITY_INFO[o.m])return abilityOn(o.m);
+  return o.s<=Math.max(route.first,currentSectionIndex);
+}
+function entryOpen(e,route){return e.opts.some(function(o){return optOpen(o,route);});}
+function entryLockReason(e,route){
+  var parts=[];e.opts.forEach(function(o){var when=(sectionsData[o.s]?sectionsData[o.s].shortName:'later');if(ABILITY_INFO[o.m])parts.push('needs '+ABILITY_INFO[o.m].l);else if(METHOD_NAME[o.m]&&o.m!=='walk')parts.push(METHOD_NAME[o.m]+', '+when);else parts.push('from '+when);});
+  return parts.length?parts.join(' or '):'later';
+}
+function entryTag(e,route){
+  var open=e.opts.filter(function(o){return optOpen(o,route);});var use=open.length?open:e.opts;
+  for(var i=0;i<use.length;i++){if(METHOD_TAG[use[i].m])return{icon:METHOD_TAG[use[i].m],name:METHOD_NAME[use[i].m]||''};}
+  return null;
+}
+function routeDoneBy(route){for(var i=0;i<myTeam.length;i++){if(myTeam[i].route===route.id)return myTeam[i];}return null;}
+function routeStatus(route){
+  if(routeDoneBy(route))return'done';
+  var anyOpen=false,anyLater=false;
+  route.entries.forEach(function(e){var ms=getPokemonMandateStatus(e.p);if(ms==='exclude')return;if(isPokemonUnavailable(e.p))return;if(entryOpen(e,route))anyOpen=true;else anyLater=true;});
+  return anyOpen?'open':(anyLater?'later':'none');
+}
+function findRouteForEntry(routeId){var m=getRouteModel();for(var n in m.routes){if(m.routes[n].id===routeId)return m.routes[n];}return null;}
+
+// ---------- toolbar filters ----------
+var ROUTE_FILTERS=[['all','All'],['open','\u2705 Catch now'],['later','\uD83D\uDD12 Later'],['done','\u2714 Caught'],['ug','\u26CF\uFE0F Underground']];
 var routeFilterState={};
-function buildRouteToolbar(sectionName,index,routes,doneCount){
-  var counts={all:routes.length};routes.forEach(function(r){var c=routeCategory(r.name);counts[c]=(counts[c]||0)+1;});
-  var st=routeFilterState[sectionName]||{cat:'all',hideDone:false};
-  var nCats=ROUTE_CATS.filter(function(c){return c[0]!=='all'&&counts[c[0]];}).length;
-  if(nCats<2&&routes.length<4)return'';
+function buildRouteToolbar(sectionName,index,routes){
+  var counts={all:routes.length,open:0,later:0,done:0,ug:0};
+  routes.forEach(function(r){var s=routeStatus(r);if(counts[s]!==undefined)counts[s]++;if(/Cave|Cavern/.test(r.name)&&r.entries.some(function(e){return e.opts.some(function(o){return o.m.indexOf('ug')===0;});}))counts.ug++;});
+  if(routes.length<4)return'';
+  var cur=routeFilterState[sectionName]||'all';
   var html='<div class="route-toolbar">';
-  if(nCats>=2)ROUTE_CATS.forEach(function(c){if(c[0]!=='all'&&!counts[c[0]])return;html+='<button class="rt-chip'+(st.cat===c[0]?' active':'')+'" data-cat="'+c[0]+'" onclick="setRouteFilter('+index+',\''+esc(sectionName)+'\',\''+c[0]+'\')">'+c[1]+' <span class="rt-n">'+counts[c[0]]+'</span></button>';});
-  html+='<span class="rt-spacer"></span><span class="rt-progress">'+doneCount+'/'+routes.length+' caught</span>';
-  html+='<label class="rt-toggle"><input type="checkbox"'+(st.hideDone?' checked':'')+' onchange="setRouteHideDone('+index+',\''+esc(sectionName)+'\',this.checked)"> Hide caught</label>';
+  ROUTE_FILTERS.forEach(function(f){if(f[0]!=='all'&&!counts[f[0]])return;html+='<button class="rt-chip'+(cur===f[0]?' active':'')+'" data-cat="'+f[0]+'" onclick="setRouteFilter('+index+',\''+esc(sectionName)+'\',\''+f[0]+'\')">'+f[1]+' <span class="rt-n">'+counts[f[0]]+'</span></button>';});
+  html+='<span class="rt-spacer"></span><span class="rt-progress">'+counts.done+'/'+routes.length+' caught</span>';
   return html+'</div>';
 }
 function applyRouteFilter(index,sectionName){
-  var el=document.getElementById('enc-'+index);if(!el)return;var st=routeFilterState[sectionName]||{cat:'all',hideDone:false};
-  el.setAttribute('data-filter',st.cat);el.classList.toggle('hide-done',!!st.hideDone);
-  var bar=el.previousElementSibling;if(bar&&bar.classList.contains('route-toolbar'))bar.querySelectorAll('.rt-chip').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-cat')===st.cat);});
+  var el=document.getElementById('enc-'+index);if(!el)return;var cur=routeFilterState[sectionName]||'all';
+  el.setAttribute('data-filter',cur);
+  var bar=el.previousElementSibling;while(bar&&!bar.classList.contains('route-toolbar'))bar=bar.previousElementSibling;
+  if(bar)bar.querySelectorAll('.rt-chip').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-cat')===cur);});
   var anyVisible=Array.prototype.some.call(el.querySelectorAll('.route-row'),function(r){return getComputedStyle(r).display!=='none';});
   var empty=el.querySelector('.rt-empty');if(empty)empty.style.display=anyVisible?'none':'block';
 }
-function setRouteFilter(index,sectionName,cat){var st=routeFilterState[sectionName]||{cat:'all',hideDone:false};st.cat=cat;routeFilterState[sectionName]=st;applyRouteFilter(index,sectionName);}
-function setRouteHideDone(index,sectionName,v){var st=routeFilterState[sectionName]||{cat:'all',hideDone:false};st.hideDone=v;routeFilterState[sectionName]=st;applyRouteFilter(index,sectionName);}
+function setRouteFilter(index,sectionName,cat){routeFilterState[sectionName]=cat;applyRouteFilter(index,sectionName);}
+
+// ---------- route rows ----------
+function buildRouteRowHtml(route,sectionShort,noCatch){
+  var done=routeDoneBy(route);var st=routeStatus(route);
+  var isUg=/Cave|Cavern/.test(route.name)&&route.entries.some(function(e){return e.opts.some(function(o){return o.m.indexOf('ug')===0;});});
+  var icons={};route.entries.forEach(function(e){e.opts.forEach(function(o){if(METHOD_TAG[o.m]&&o.m.indexOf('ug')!==0)icons[METHOD_TAG[o.m]]=1;});});
+  var html='<div class="route-row'+(done?' completed':'')+'" id="'+route.id+'" data-status="'+st+'"'+(isUg?' data-ug="1"':'')+'><div class="route-label">'+route.name+(Object.keys(icons).length?'<div class="route-icons">'+Object.keys(icons).join(' ')+'</div>':'')+'</div><div class="pkmn-grid">';
+  route.entries.forEach(function(e){
+    var p=e.p;var isCaught=!!(done&&done.name===p)||myTeam.some(function(t){return t.route===route.id&&(t.name===p||t.originalName===p);});
+    var isUnavail=isPokemonUnavailable(p)&&!isCaught;
+    var mStatus=getPokemonMandateStatus(p);
+    var open=entryOpen(e,route);var tag=entryTag(e,route);
+    var cc='',cs='',title='';
+    if(isCaught)cc='selected';
+    else if(mStatus==='exclude')cc='excluded';
+    else if(done||isUnavail)cc='locked';
+    else if(!open){cc='later';title='Not yet: '+entryLockReason(e,route);}
+    else if(noCatch&&mStatus!=='mandate'&&route.name.indexOf('Starter')!==0)cc='locked pun-locked';
+    if(mStatus==='mandate')cs='outline:2px solid #2ed573;outline-offset:1px;';
+    if(!title&&tag)title=tag.name;
+    html+='<div class="pkmn-card '+cc+'" style="'+cs+'" title="'+title+'" data-name="'+p+'" data-route="'+route.id+'" onclick="handleCatch(this.dataset.name,this.dataset.route)">';
+    if(tag)html+='<span class="mtag">'+tag.icon+'</span>';
+    html+=getPokemonSpriteTag(p,'loading="lazy"','pokemon-static',sectionShort)+'<br>'+p+typeBadges(p);
+    if(cc==='later')html+='<div class="later-why">'+entryLockReason(e,route)+'</div>';
+    html+='</div>';
+  });
+  return html+'</div></div>';
+}
+// Earlier areas that gain new catches in this section
+function newUnlocksHtml(index){
+  var m=getRouteModel();var items=[];
+  m.order.forEach(function(n){var r=m.routes[n];if(r.first>=index||routeDoneBy(r))return;
+    var cnt=0,ic={};r.entries.forEach(function(e){e.opts.forEach(function(o){var at=ABILITY_INFO[o.m]?m.abilityAuto[o.m]:o.s;if(at===index&&o.s<=index){cnt++;ic[METHOD_TAG[o.m]||'\uD83C\uDF3F']=1;}});});
+    if(cnt)items.push({r:r,cnt:cnt,ic:Object.keys(ic).join('')});});
+  if(!items.length)return'';
+  var html='<div class="new-unlocks"><div class="nu-title">\uD83C\uDD95 New catches in areas you\'ve already visited</div><div class="nu-list">';
+  items.forEach(function(it){html+='<button class="nu-chip" onclick="jumpToRoute(\''+it.r.id+'\')">'+it.ic+' '+it.r.name+' <span class="rt-n">+'+it.cnt+'</span></button>';});
+  return html+'</div></div>';
+}
+function jumpToRoute(routeId){
+  var r=findRouteForEntry(routeId);if(!r)return;
+  var sn=sectionsData[r.first]?sectionsData[r.first].shortName:null;
+  if(sn&&routeFilterState[sn]&&routeFilterState[sn]!=='all'){routeFilterState[sn]='all';applyRouteFilter(r.first,sn);}
+  var body=document.getElementById('section-body-'+r.first);if(body)body.classList.add('open');
+  closeRoutesLeft();
+  setTimeout(function(){var el=document.getElementById(routeId);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');},60);
+}
+function whereToCatchHtml(pokemon){
+  var m=getRouteModel();var fam=getPokemonFamily(pokemon);var hits=[];
+  m.order.forEach(function(n){var r=m.routes[n];if(routeDoneBy(r))return;r.entries.forEach(function(e){if(fam.has(e.p)&&hits.length<5&&!hits.some(function(h){return h.r===r;}))hits.push({r:r,e:e,open:entryOpen(e,r)});});});
+  if(!hits.length)return'';
+  var html='<div class="where-catch">Catch it on: ';
+  hits.forEach(function(h){var t=entryTag(h.e,h.r);html+='<button class="nu-chip'+(h.open?'':' later')+'" onclick="event.stopPropagation();jumpToRoute(\''+h.r.id+'\')">'+(t?t.icon+' ':'')+h.r.name+(h.open?'':' \uD83D\uDD12')+'</button>';});
+  return html+'</div>';
+}
+
+// ---------- abilities bar + routes left ----------
+function renderAbilitiesBar(){
+  var el=document.getElementById('abilities-bar');if(!el)return;
+  if(!trainerName||!sectionsData.length){el.innerHTML='';return;}
+  var m=getRouteModel();var keys=Object.keys(m.abilityAuto).sort(function(a,b){return m.abilityAuto[a]-m.abilityAuto[b];});
+  var left=0,later=0;m.order.forEach(function(n){var r=m.routes[n];if(r.first>currentSectionIndex)return;var s=routeStatus(r);if(s==='open')left++;else if(s==='later')later++;});
+  var html='<div class="abilities-bar">';
+  html+='<button class="routes-left-btn" onclick="openRoutesLeft()">\uD83D\uDDFA\uFE0F Routes left <b>'+left+'</b>'+(later?' <span class="rl-later">+'+later+' later</span>':'')+'</button>';
+  if(keys.length){
+    html+='<span class="ab-title">Your abilities</span>';
+    keys.forEach(function(k){var on=abilityOn(k);var ov=rulesExtra.abilities&&(rulesExtra.abilities[k]===true||rulesExtra.abilities[k]===false);var future=m.abilityAuto[k]>currentSectionIndex+1&&!on;
+      html+='<button class="ab-chip'+(on?' on':'')+(future?' future':'')+'" title="'+(on?'On':'Off')+(ov?' (set by you)':' (automatic from '+(sectionsData[m.abilityAuto[k]]?sectionsData[m.abilityAuto[k]].shortName:'')+')')+'. Click to switch." onclick="toggleAbility(\''+k+'\')">'+ABILITY_INFO[k].i+' '+ABILITY_INFO[k].l+'</button>';});
+  }
+  el.innerHTML=html+'</div>';
+}
+function toggleAbility(k){
+  rulesExtra.abilities=rulesExtra.abilities||{};
+  var now=abilityOn(k);var m=getRouteModel();var auto=m.abilityAuto[k]!==undefined&&currentSectionIndex>=m.abilityAuto[k];
+  if(!now===auto)delete rulesExtra.abilities[k];else rulesExtra.abilities[k]=!now;
+  persistRules();renderAbilitiesBar();renderSections();
+}
+function openRoutesLeft(){
+  var m=getRouteModel();var html='<div class="rm-head"><div><div class="rm-kicker">One catch per area</div><h2>Routes left</h2><p>Areas you\'ve reached that still have a catch available. \uD83D\uDD12 means everything there needs an ability you haven\'t ticked yet.</p></div><button class="rm-x" onclick="closeRoutesLeft()" aria-label="Close">&#x2715;</button></div>';
+  var any=false;
+  sectionsData.forEach(function(sec,si){
+    if(si>currentSectionIndex)return;
+    var rs=(m.bySection[si]||[]).filter(function(r){var s=routeStatus(r);return s==='open'||s==='later';});
+    if(!rs.length)return;any=true;
+    html+='<div class="rl-sec"><div class="rm-group-title">'+sec.shortName+'</div><div class="nu-list">';
+    rs.forEach(function(r){var s=routeStatus(r);var openN=r.entries.filter(function(e){return entryOpen(e,r)&&getPokemonMandateStatus(e.p)!=='exclude'&&!isPokemonUnavailable(e.p);}).length;
+      html+='<button class="nu-chip'+(s==='later'?' later':'')+'" onclick="jumpToRoute(\''+r.id+'\')">'+(s==='later'?'\uD83D\uDD12 ':'')+r.name+(openN?' <span class="rt-n">'+openN+'</span>':'')+'</button>';});
+    html+='</div></div>';
+  });
+  if(!any)html+='<p style="color:var(--text-3);font-weight:700;">Nothing left: you\'ve used every area you\'ve reached so far. \uD83C\uDF89</p>';
+  document.getElementById('routes-left-body').innerHTML=html;
+  document.getElementById('routes-left-modal').classList.add('active');
+}
+function closeRoutesLeft(){var el=document.getElementById('routes-left-modal');if(el)el.classList.remove('active');}
+
 
 function renderSections(){
   var container=document.getElementById('sections-container');
@@ -2447,7 +2684,7 @@ function renderSections(){
       else{card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-exclude" onclick="initJourneyWheel(\''+esc(section.shortName)+'\',\'Exclude\','+index+')">Spin Exclude Wheel</button></div>';}
       card+='<div class="step-label">Step '+stepNum+': Spin Mandate Wheel</div>';stepNum++;
       if(!isIndigoNoNew){
-        if(mandateResult){card+='<div class="spin-result" style="border-left:4px solid #2ed573;">'+getPokemonSpriteTag(mandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Mandated'+(wasFriendChoice?friendLabel:'')+'</div><div class="spin-result-name">'+mandateResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'Mandate\')">&#x2715;</button></div>';}
+        if(mandateResult){card+='<div class="spin-result" style="border-left:4px solid #2ed573;">'+getPokemonSpriteTag(mandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Mandated'+(wasFriendChoice?friendLabel:'')+'</div><div class="spin-result-name">'+mandateResult.pokemon+'</div>'+(getPokemonMandateStatus(mandateResult.pokemon)&&!getMandateInPartyEvenFainted(section.shortName)?whereToCatchHtml(mandateResult.pokemon):'')+'</div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'Mandate\')">&#x2715;</button></div>';}
         else{card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-mandate" onclick="initJourneyWheel(\''+esc(section.shortName)+'\',\'Mandate\','+index+')">Spin Mandate Wheel</button></div>';}
       }
     }else{
@@ -2455,7 +2692,7 @@ function renderSections(){
       if(effectiveNoNew){if(bonusPool.length>0||bonusMandateResult){card+='<div class="step-label">Bonus Encounter</div>';if(bonusMandateResult){card+='<div class="spin-result" style="border-left:4px solid #f5b301;">'+getPokemonSpriteTag(bonusMandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Bonus Mandated (friend\'s pick)</div><div class="spin-result-name">'+bonusMandateResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'BonusMandate\')">&#x2715;</button></div>';}else{card+='<div class="journey-spin-row"><button class="spin-btn" style="background:#f5b301;color:#000;" onclick="initBonusWheel(\''+esc(section.shortName)+'\',\'BonusMandate\','+index+')">&#127381; Spin Bonus Encounter (3 picks)</button></div>';}}else{card+='<div class="elite4-notice">No new Pok\u00e9mon available on these routes.</div>';}if(cullPool.length>0||bonusCullResult){card+='<div class="step-label">Team Cull</div>';if(bonusCullResult){card+='<div class="spin-result" style="border-left:4px solid #ff6b6b;">'+getPokemonSpriteTag(bonusCullResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Culled &#10060; (friend\'s pick)</div><div class="spin-result-name">'+bonusCullResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'BonusCull\')">&#x2715;</button></div>';}else{card+='<div class="journey-spin-row"><button class="spin-btn" style="background:#c0392b;color:#fff;" onclick="initBonusWheel(\''+esc(section.shortName)+'\',\'BonusCull\','+index+')">&#10060; Team Cull (3 picks)</button></div>';}}}
       else if(excludeResult&&mandateResult){
         card+='<div class="spin-result" style="border-left:4px solid #ff4757;margin-bottom:4px;">'+getPokemonSpriteTag(excludeResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Excluded (friend\'s choice)</div><div class="spin-result-name">'+excludeResult.pokemon+'</div></div><button class="spin-result-remove" onclick="reset2PlayerSection(\''+esc(section.shortName)+'\')">&#x2715;</button></div>';
-        card+='<div class="spin-result" style="border-left:4px solid #2ed573;">'+getPokemonSpriteTag(mandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Mandated (friend\'s choice)</div><div class="spin-result-name">'+mandateResult.pokemon+'</div></div></div>';
+        card+='<div class="spin-result" style="border-left:4px solid #2ed573;">'+getPokemonSpriteTag(mandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Mandated (friend\'s choice)</div><div class="spin-result-name">'+mandateResult.pokemon+'</div>'+(!getMandateInPartyEvenFainted(section.shortName)?whereToCatchHtml(mandateResult.pokemon):'')+'</div></div>';
       }else{
         var picks=twoPlayerPicks[section.shortName]||[];
         if(picks.length>0)card+=render2PlayerPicks(section.shortName,picks,excludeResult,mandateResult,index);
@@ -2468,30 +2705,14 @@ function renderSections(){
       card+=buildStarterSection(section.shortName,index);
     }
     card+='<div class="step-label">Step '+stepNum+': Catch Your Pok\u00e9mon</div>';stepNum++;
-    var routes=encounterData[section.shortName]||[];
-    var catchRoutes=isBrock?routes.filter(function(r){return r.name!=="Oak's Lab";}):routes;
+    card+=newUnlocksHtml(index);
+    var catchRoutes=(getRouteModel().bySection[index]||[]).filter(function(r){return!(isBrock&&r.name==="Oak's Lab");});
     if(catchRoutes.length>0){
-      var doneRoutes=catchRoutes.filter(function(route){var rid='route-'+route.name.replace(/\s+/g,'-').replace(/'/g,'');for(var i=0;i<myTeam.length;i++){if(myTeam[i].route===rid)return true;}return false;}).length;
-      card+=buildRouteToolbar(section.shortName,index,catchRoutes,doneRoutes);
-      var noCatch=isCurrent&&hasPunNow('No catching');
-      if(noCatch)card+='<div class="pun-notice">&#128683; <b>No catching</b> is active: you can only catch your mandated Pok\u00e9mon in this section.</div>';
-      var rfs=routeFilterState[section.shortName]||{cat:'all',hideDone:false};
-      card+='<div class="encounter-section'+(rfs.hideDone?' hide-done':'')+'" id="enc-'+index+'" data-filter="'+rfs.cat+'">';
-      catchRoutes.forEach(function(route){
-        var routeId='route-'+route.name.replace(/\s+/g,'-').replace(/'/g,'');
-        var isRouteDone=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].route===routeId){isRouteDone=myTeam[i];break;}}
-        card+='<div class="route-row'+(isRouteDone?' completed':'')+'" id="'+routeId+'" data-cat="'+routeCategory(route.name)+'"><div class="route-label">'+route.name+'</div><div class="pkmn-grid">';
-        route.pokemon.forEach(function(pkmnName){
-          var isCaught=false;for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===pkmnName&&myTeam[i].route===routeId){isCaught=true;break;}}
-          var isUnavail=isPokemonUnavailable(pkmnName)&&!isCaught;
-          var mStatus=getPokemonMandateStatus(pkmnName);
-          var cc='',cs='';
-          if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(isRouteDone||isUnavail)cc='locked';else if(noCatch&&mStatus!=='mandate'&&route.name.indexOf('Starter')!==0)cc='locked pun-locked';
-          if(mStatus==='mandate')cs='outline:2px solid #2ed573;outline-offset:1px;';
-          card+='<div class="pkmn-card '+cc+'" style="'+cs+'" data-name="'+pkmnName+'" data-route="'+routeId+'" onclick="handleCatch(this.dataset.name,this.dataset.route)">'+getPokemonSpriteTag(pkmnName,'loading="lazy"','pokemon-static',section.shortName)+'<br>'+pkmnName+typeBadges(pkmnName)+'</div>';
-        });
-        card+='</div></div>';
-      });
+      card+=buildRouteToolbar(section.shortName,index,catchRoutes);
+      var noCatch=hasPunNow('No catching');
+      if(noCatch&&isCurrent)card+='<div class="pun-notice">&#128683; <b>No catching</b> is active: you can only catch your mandated Pok\u00e9mon right now.</div>';
+      card+='<div class="encounter-section" id="enc-'+index+'" data-filter="'+(routeFilterState[section.shortName]||'all')+'">';
+      catchRoutes.forEach(function(route){card+=buildRouteRowHtml(route,section.shortName,noCatch);});
       card+='<div class="rt-empty">No routes match this filter.</div></div>';
     }else card+='<div style="color:var(--text-4);font-size:12.5px;font-style:italic;padding:4px 0;">No catchable Pok\u00e9mon in this section.</div>';
     var isLastSection=(index===sectionsData.length-1);
@@ -2505,6 +2726,7 @@ function renderSections(){
   });
   container.innerHTML=allCardsHtml;
   sectionsData.forEach(function(s,i){if(routeFilterState[s.shortName])applyRouteFilter(i,s.shortName);});
+  renderAbilitiesBar();
 }
 
 // ============================================================
@@ -2547,7 +2769,7 @@ function render2PlayerPicks(sectionName,picks,excludeResult,mandateResult,sectio
   html+='</div><div class="picks-share-row">';
   var picksUrl='https://lotto-locke.com/?picks='+encodeURIComponent(trainerName)+'&section='+encodeURIComponent(sectionName);
   html+='<button class="share-btn" data-url="'+picksUrl.replace(/"/g,'&quot;')+'" data-copied="copied-'+sectionIndex+'" onclick="copyShareLinkFromBtn(this)">&#x1F517; Copy share link</button><span class="share-copied" id="copied-'+sectionIndex+'">Copied!</span>';
-  html+='<button class="share-btn" style="border-color:#7ec8e3;color:var(--c-blue);" onclick="openSendToFriendPicker(\''+esc(sectionName)+'\')">&#128101; Send to a friend</button>';
+  html+='<button class="share-btn" style="border-color:#7ec8e3;color:var(--c-blue);" onclick="openSendToFriendPicker(\''+esc(sectionName)+'\')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20.5c0-3.8 3.1-6.2 7-6.2s7 2.4 7 6.2z"/><path d="M15.8 14.4c3.6-.2 6.7 1.9 6.7 5.6h-5.3c0-2.2-.5-4-1.4-5.6z"/></svg> Send to a friend</button>';
   if(!excludeResult||!mandateResult)html+='<button class="picks-reset-btn" onclick="reset2PlayerSection(\''+esc(sectionName)+'\')">&#x21BA; Re-spin</button>';
   html+='<button class="picks-reset-btn" style="border-color:#2ed573;color:var(--c-green);" onclick="refreshJourneyFromServer()">&#x21BA; Refresh (check friend\'s choices)</button>';
   html+='</div></div>';
@@ -2653,7 +2875,9 @@ function handleCatch(pkmnName,routeId){
     apiPost('recordCatch',{trainerName:trainerName,pkmnName:'__UNCATCH__',routeId:routeId,version:GAME_VERSION},function(){},function(){});return;
   }
   if(ac)return;
-  if(hasPunNow('No catching')&&routeInCurrentSection(routeId)&&getPokemonMandateStatus(pkmnName)!=='mandate'&&routeId.indexOf('route-Starter')!==0){alert('No catching is active: you can only catch your mandated Pok\u00e9mon in this section.');return;}
+  var rObj=findRouteForEntry(routeId);var eObj=rObj?rObj.byMon[pkmnName]:null;
+  if(rObj&&eObj&&!entryOpen(eObj,rObj)){alert(pkmnName+' on '+rObj.name+' isn\'t available yet ('+entryLockReason(eObj,rObj)+'). If you already have it, switch it on under "Your abilities" at the top.');return;}
+  if(hasPunNow('No catching')&&getPokemonMandateStatus(pkmnName)!=='mandate'&&routeId.indexOf('route-Starter')!==0){alert('No catching is active: you can only catch your mandated Pok\u00e9mon right now.');return;}
   myTeam.push({name:pkmnName,route:routeId,fainted:false});
   routeRow.querySelectorAll('.pkmn-card').forEach(function(c){if(c.getAttribute('data-name')===pkmnName)c.classList.add('selected');else c.classList.add('locked');});
   routeRow.classList.add('completed');
@@ -3248,41 +3472,71 @@ startTips();updateWelcomeScreen();
 // ONBOARDING SLIDESHOW
 // ============================================================
 var onboardingSlides=[
-  {icon:'🎰',title:'Welcome to the Pokémon Lotto-Locke',body:'A Nuzlocke variant that brings in some challenge and randomness. In each section of the game, you spin two lottery wheels to give you a mandated and excluded Pokémon. Mandated Pokémon form a core part of your team for the rest of the run; whilst excluded Pokémon can never be caught or obtained.'},
-  {icon:'👥',title:'Playing with a friend?',body:'Lotto-Locke can be played as a 1-player or 2-player challenge. In 1-player mode, you spin a separate wheel for your mandated and excluded Pokémon in each section. In 2-player mode, you spin three wheels and send the results to your friend who picks one mandated and one excluded. You can toggle modes and add friends in the top-right of the site.'},
-  {icon:'⚔️',title:'Your team evolves through the playthrough',body:'Update which Pokémon you catch throughout each route and area of the game. You can mark when Pokémon evolve, faint, or get traded through the \'My Team\' section at the top of the page. All actions are reversible, so don\'t worry if you ever make a mistake.'},
-  {icon:'🎡',title:'The punishment wheel',body:'It\'s not just catch options which are randomised in a Lotto-Locke... your fate is decided by the punishment wheel! After each game section, you spin the wheel. If a mandated Pokémon faints, you spin the wheel. If you just want some extra challenge, why not spin again?!'},
-  {icon:'🏆',title:'Facing the bosses',body:'The Lotto-Locke breaks the game into sections with a boss at the end. You MUST take your mandated Pokémon into each boss fight, with the most recently caught one starting the battle (unless punishments say otherwise). Log your team for each boss fight, and if you win, move on to the next section.'},
-  {icon:'🔗',title:'Sharing your journey',body:'In the top-right of the site, the link button lets you share your journey with friends. You can also create a journey image to show your progress so far through the Lotto-Locke.'}
+  {kicker:'How it works',title:'Every section is a lottery',html:'<p>A Lotto-Locke is a Nuzlocke where the wheels decide your team. The game is split into sections, each ending in a boss. Every section follows the same loop:</p>'+
+    '<div class="ob-loop"><div class="ob-step"><span>\uD83C\uDFB0</span><b>Spin</b><i>the wheels</i></div><div class="ob-arrow">\u203A</div><div class="ob-step"><span>\uD83C\uDFAF</span><b>Catch</b><i>one per area</i></div><div class="ob-arrow">\u203A</div><div class="ob-step"><span>\u2694\uFE0F</span><b>Battle</b><i>the boss</i></div><div class="ob-arrow">\u203A</div><div class="ob-step"><span>\uD83C\uDFA1</span><b>Suffer</b><i>a punishment</i></div></div>'},
+  {kicker:'1 \u00b7 Spin',title:'Two wheels decide your team',html:'<div class="ob-pair"><div class="ob-card ob-good"><b>\u2705 Mandated</b>You must catch this Pok\u00e9mon (or its family) and it joins your boss team for the rest of the run.</div><div class="ob-card ob-bad"><b>\u274C Excluded</b>This Pok\u00e9mon and its whole family are banned for the rest of the run.</div></div>'+
+    '<p class="ob-small"><b>Playing with a friend?</b> Switch to 2-player mode at the top. Your friend gets three picks from your wheel and decides which is mandated and which is excluded for you.</p>'},
+  {kicker:'2 \u00b7 Catch',title:'One Pok\u00e9mon per area',html:'<p>The classic Nuzlocke rule: you only get one catch in each area, so choose wisely. Tap a Pok\u00e9mon on a route to log it.</p>'+
+    '<div class="ob-list"><div>\uD83D\uDD12 <b>Greyed-out Pok\u00e9mon</b> need something you don\'t have yet, like Surf or a better rod. Save that area for later if you want one.</div><div>\uD83C\uDF92 <b>Your abilities</b> at the top unlock them as you progress.</div><div>\uD83D\uDDFA\uFE0F <b>Routes left</b> shows every area where you still have a catch.</div></div>'},
+  {kicker:'3 \u00b7 Battle and suffer',title:'Bosses and punishments',html:'<p>Log the team you take into each boss. Your mandated Pok\u00e9mon have to be in it, and the newest one leads.</p>'+
+    '<p>Each new section starts with a spin of the <b>punishment wheel</b>. Some punishments change what the site lets you do, like smaller boss teams or no evolving, and the tracker enforces them for you.</p>'},
+  {kicker:'Your run, your rules',title:'Now choose how you play',html:'<p>Everything else is up to you: what happens when a Pok\u00e9mon faints, level caps, which wheels to use and more. Pick a preset or tweak each rule.</p><p class="ob-small">You can change your rules any time from the \uD83D\uDCDC button.</p>',next:'Choose my rules \u2192'}
 ];
-var onboardingIndex=0;
+var onboardingIndex=0,onboardingSummary=false;
 function startOnboarding(){
-  onboardingIndex=0;
+  onboardingIndex=0;onboardingSummary=false;
   renderOnboardingSlide();
   document.getElementById('onboarding-modal').classList.add('active');
 }
 function closeOnboarding(){
   document.getElementById('onboarding-modal').classList.remove('active');
+  var wasSummary=onboardingSummary;onboardingSummary=false;
+  if(wasSummary)return;
   if(pendingRulesSetup){pendingRulesSetup=false;openRulesModal(true);}
 }
 function onboardingNav(dir){
+  if(onboardingSummary){closeOnboarding();return;}
   onboardingIndex+=dir;
   if(onboardingIndex<0)onboardingIndex=0;
-  if(onboardingIndex>=onboardingSlides.length){closeOnboarding();return;}
+  if(onboardingIndex>=onboardingSlides.length){if(trainerName&&!pendingRulesSetup){document.getElementById('onboarding-modal').classList.remove('active');openRulesModal(!rulesConfigured);return;}closeOnboarding();return;}
   renderOnboardingSlide();
+}
+function paintOnboarding(s,dotsCount,dotIndex,prevVisible,nextLabel){
+  document.getElementById('onboarding-icon').innerHTML='<span class="ob-kicker">'+s.kicker+'</span>';
+  document.getElementById('onboarding-title').innerText=s.title;
+  document.getElementById('onboarding-body').innerHTML=s.html;
+  var dots='';
+  for(var i=0;i<dotsCount;i++)dots+='<div class="onboarding-dot'+(i===dotIndex?' active':'')+'"></div>';
+  document.getElementById('onboarding-dots').innerHTML=dots;
+  document.getElementById('onboarding-prev').style.visibility=prevVisible?'visible':'hidden';
+  document.getElementById('onboarding-next').innerText=nextLabel;
 }
 function renderOnboardingSlide(){
   var s=onboardingSlides[onboardingIndex];
-  document.getElementById('onboarding-icon').innerText=s.icon;
-  document.getElementById('onboarding-title').innerText=s.title;
-  document.getElementById('onboarding-body').innerText=s.body;
-  var dots='';
-  for(var i=0;i<onboardingSlides.length;i++)dots+='<div class="onboarding-dot'+(i===onboardingIndex?' active':'')+'"></div>';
-  document.getElementById('onboarding-dots').innerHTML=dots;
-  var isFirst=onboardingIndex===0;
   var isLast=onboardingIndex===onboardingSlides.length-1;
-  document.getElementById('onboarding-prev').style.visibility=isFirst?'hidden':'visible';
-  document.getElementById('onboarding-next').innerText=isLast?'Done ✓':'Next →';
+  paintOnboarding(s,onboardingSlides.length,onboardingIndex,onboardingIndex>0,s.next||(isLast?'Done \u2713':'Next \u2192'));
+}
+// After the rules are picked: a short, personalised "how your run works"
+function runSummaryItems(){
+  var items=[];var fr=R('faintRule');
+  if(fr==='nuzlocke')items.push(['\u26B0\uFE0F','Fainting is permanent','When a Pok\u00e9mon faints, mark it fainted. It\'s gone for good: box or release it.']);
+  else if(fr==='revival')items.push(['\uD83C\uDFA1','Fainting means a Revival Wheel spin','Early spins nearly always bring it back. Each spin you use this run makes the next one harsher.']);
+  else items.push(['\uD83E\uDE79','Fainted Pok\u00e9mon stay','Keep using them. Nothing is lost for good.']);
+  if(R('faintPunishment'))items.push(['\uD83D\uDC80','Losing a mandated Pok\u00e9mon hurts','It costs you a punishment spin.']);
+  items.push(['\uD83C\uDFB0','Each section',(R('excludeWheel')?'Spin the exclude and mandate wheels':'Spin the mandate wheel')+(R('sectionPunishment')?', plus the punishment wheel from section two onwards.':'.')]);
+  if(R('levelCaps'))items.push(['\uD83D\uDCC8','Level caps','Each section shows a cap. Keep every Pok\u00e9mon at or below it for the boss.']);
+  if(R('mandatoryInBoss'))items.push(['\u2694\uFE0F','Boss teams','Your mandated Pok\u00e9mon go in automatically'+(R('mandatoryLeads')?', and the newest one leads.':'.')]);
+  if(R('dupesClause'))items.push(['\uD83D\uDC6F','Dupes clause','Once you have one of a family, the rest of it is locked.']);
+  items.push(['\uD83D\uDD17','Share it','Use the link button at the top to share your run, or make a journey image.']);
+  return items;
+}
+function showRunSummary(){
+  onboardingSummary=true;
+  var html='<div class="ob-list ob-summary">';
+  runSummaryItems().forEach(function(it){html+='<div><span class="ob-si">'+it[0]+'</span><span><b>'+it[1]+'</b><br>'+it[2]+'</span></div>';});
+  html+='</div>';
+  paintOnboarding({kicker:'Ready to go',title:'How your run works',html:html},0,0,false,'Let\'s go \u2192');
+  document.getElementById('onboarding-modal').classList.add('active');
 }
 </script>
 </body>
