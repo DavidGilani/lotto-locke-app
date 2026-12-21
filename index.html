@@ -517,7 +517,7 @@
 // ============================================================
 // API HELPER - replaces all google.script.run calls
 // ============================================================
-var API_BASE = 'https://lotto-locke-api.onrender.com';
+var API_BASE = '/api';
 
 function apiGet(action, params, callback, errCallback) {
   var qs = '?action=' + encodeURIComponent(action);
@@ -684,7 +684,7 @@ function resetState(){
 // ============================================================
 function openShareModal(celebration){
   if(!trainerName||!trainerShareCode)return;
-  var url='https://lotto-locke-api.onrender.com/friend?code='+encodeURIComponent(trainerName+'-'+trainerShareCode);
+  var url=location.origin+'/api/friend?code='+encodeURIComponent(trainerName+'-'+trainerShareCode);
   document.getElementById('share-url-display').innerText=url;
   document.getElementById('share-copied-msg').innerText='';
   renderShareModalCelebration(celebration);
