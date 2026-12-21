@@ -365,12 +365,44 @@
     .step-label { font-size:11.5px; color:var(--text-4); letter-spacing:.12em; margin:16px 0 6px; font-weight:900; }
 
     /* Encounter rows */
-    .route-row { background:var(--surface-2); border:1px solid var(--border); border-radius:12px; margin-bottom:8px; overflow:hidden; }
+    .route-row { background:var(--surface-2); border:1px solid var(--border); border-radius:12px; margin-bottom:8px; overflow:hidden; align-items:stretch; }
     .route-row.completed { background:var(--tint-green); border-color:rgba(46,213,115,.55); opacity:1; }
     .route-label { background:var(--surface-3); color:var(--c-amber); border-radius:0; font-size:12px; }
     .pkmn-card { border-radius:10px; color:var(--text-2); }
     .pkmn-card:hover { background:var(--surface); }
     .pkmn-card.selected { background:#2ed573 !important; color:#0b2a17; }
+    .pkmn-card { width:80px; padding:6px 3px 7px; font-weight:700; line-height:1.2; }
+    .pkmn-card img { width:60px; height:60px; image-rendering:auto; transition:transform .15s; }
+    .pkmn-card:not(.locked):not(.excluded):hover img { transform:scale(1.22) translateY(-2px); }
+    .route-row.completed .route-label { background:color-mix(in srgb, #2ed573 22%, var(--surface-3)); color:var(--c-green); }
+    .route-row.completed .route-label::before { content:"\2713  "; }
+    @media (min-width: 600px) {
+      .pkmn-card { width:90px; font-size:13px; }
+      .pkmn-card img { width:72px; height:72px; }
+      .route-label { width:130px; min-width:130px; }
+    }
+    /* Type badges */
+    .types { display:flex; justify-content:center; gap:2px; margin-top:4px; flex-wrap:wrap; }
+    .tb { display:inline-block; font-size:9px; font-weight:900; letter-spacing:.04em; color:#fff; padding:1px 5px; border-radius:6px; line-height:1.45; text-shadow:0 1px 1px rgba(0,0,0,.25); }
+    .pkmn-card.selected .tb { box-shadow:0 0 0 1px rgba(0,0,0,.15); }
+    .team-member .types { margin-top:3px; }
+
+    /* Route toolbar */
+    .route-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 10px; }
+    .rt-chip { border:1px solid var(--border); background:var(--surface); color:var(--text-2); font-weight:800; font-size:13px; border-radius:999px; padding:6px 12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+    .rt-chip .rt-n { font-size:11.5px; background:var(--surface-3); color:var(--text-3); border-radius:999px; padding:0 7px; }
+    .rt-chip.active { background:var(--text); color:var(--bg); border-color:var(--text); }
+    .rt-chip.active .rt-n { background:color-mix(in srgb, var(--bg) 25%, transparent); color:var(--bg); }
+    .rt-spacer { flex:1; }
+    .rt-progress { font-size:13px; font-weight:800; color:var(--text-3); }
+    .rt-toggle { font-size:13px; font-weight:800; color:var(--text-2); display:inline-flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
+    .rt-toggle input { width:16px; height:16px; accent-color:#2ed573; cursor:pointer; }
+    .encounter-section[data-filter="land"] .route-row:not([data-cat="land"]):not([data-cat="starter"]),
+    .encounter-section[data-filter="water"] .route-row:not([data-cat="water"]):not([data-cat="starter"]),
+    .encounter-section[data-filter="underground"] .route-row:not([data-cat="underground"]):not([data-cat="starter"]),
+    .encounter-section[data-filter="special"] .route-row:not([data-cat="special"]):not([data-cat="starter"]),
+    .encounter-section.hide-done .route-row.completed { display:none; }
+    .rt-empty { display:none; color:var(--text-4); font-style:italic; font-size:13.5px; padding:6px 2px 10px; }
 
     /* Spin results, picks, boss */
     .spin-result, .pick-card, .boss-slot, .boss-party-card { background:var(--surface-2); border-color:var(--border); }
@@ -464,6 +496,15 @@
       .steps { grid-template-columns:1fr; }
     }
     @media (max-width: 520px) {
+      .route-row { flex-direction:column; }
+      .route-label { width:auto !important; min-width:0 !important; padding:7px 12px !important; }
+      .pkmn-grid { padding:6px 4px; gap:2px; }
+      .pkmn-card { width:calc(25% - 2px); min-width:72px; }
+      .pkmn-card img { width:56px; height:56px; }
+      .section-card-body { padding:2px 10px 14px; }
+      .route-toolbar { gap:5px; }
+      .rt-chip { padding:6px 10px; font-size:12.5px; }
+      .rt-spacer { flex-basis:100%; height:0; }
       .home-content { padding:4px 14px 30px; }
       .game-grid { gap:10px; }
       .game-card { min-height:128px; padding:14px; }
@@ -476,7 +517,9 @@
       .hero-ctas { flex-direction:column; }
       #top-bar { padding:6px 10px; gap:6px; }
       .brand-word { display:none; }
-      #trainer-badge-text { max-width:34vw; }
+      #trainer-badge-text { max-width:none; flex:1 1 auto; padding:6px 10px; }
+      .top-bar-btn { padding:7px 9px; min-height:36px; font-size:13.5px; }
+      .mt-long { display:none; }
     }
 </style>
 </head>
@@ -725,7 +768,7 @@
   <div id="top-bar">
     <button class="brand brand-btn" onclick="openHomeOverlay()" title="Home"><span class="brand-ball"></span><span class="brand-word">Lotto-Locke</span></button>
     <span id="trainer-badge-text"><span class="badge-dot"></span><span id="trainer-badge-name"></span></span>
-    <button class="top-bar-btn" id="mode-toggle-btn" onclick="toggleGameMode()" title="Switch game mode">Switch to 2P</button>
+    <button class="top-bar-btn" id="mode-toggle-btn" onclick="toggleGameMode()" title="Switch game mode"><span class="mt-long">Switch to </span>2P</button>
     <button class="top-bar-btn" id="friends-btn" onclick="openFriendsModal()" title="Friends">&#128101;</button>
     <button class="top-bar-btn" id="journey-share-btn" onclick="openShareModal()" title="Share your journey">&#128279;</button>
     <button class="top-bar-btn theme-toggle" onclick="toggleTheme()" title="Switch light / dark mode" aria-label="Switch light or dark mode"><span class="theme-icon"></span></button>
@@ -1057,7 +1100,7 @@ function buildInAppFriendViewHtml(data){
 
     if(p.culled)html+='<div class="culled-overlay">&#10060;</div>';
     html+='<img src="'+pkmnImgF(p.name)+'" style="width:56px;height:56px;" onerror="this.onerror=null;">';
-    html+='<div style="font-weight:bold;margin-top:4px;font-size:11.5px;color:var(--text);">'+p.name+'</div>';
+    html+='<div style="font-weight:bold;margin-top:4px;font-size:11.5px;color:var(--text);">'+p.name+'</div>'+typeBadges(p.name);
     html+='<div style="font-size:11px;color:'+(p.traded?'#f0a500':'#bbb')+';">'+routeLabel+'</div>';
     html+='</div>';return html;
   }
@@ -1131,7 +1174,7 @@ function buildInAppFriendViewHtml(data){
         var mStatus=getMandateStatusF(pkmnName);
         var cc='';if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(isLocked)cc='locked';
         var cs=mStatus==='mandate'?'outline:2px solid #2ed573;outline-offset:1px;':'';
-        card+='<div class="pkmn-card '+cc+'" style="'+cs+'cursor:default;"><img src="'+pkmnImgF(pkmnName)+'" onerror="this.onerror=null;" loading="lazy"><br>'+pkmnName+'</div>';
+        card+='<div class="pkmn-card '+cc+'" style="'+cs+'cursor:default;"><img src="'+pkmnImgF(pkmnName)+'" onerror="this.onerror=null;" loading="lazy"><br>'+pkmnName+typeBadges(pkmnName)+'</div>';
       });
       card+='</div></div>';
     }
@@ -1150,7 +1193,7 @@ function buildInAppFriendViewHtml(data){
           var mStatus=getMandateStatusF(pkmnName);
           var cc='';if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(caughtHere||isUnavail)cc='locked';
           var cs=mStatus==='mandate'?'outline:2px solid #2ed573;outline-offset:1px;':'';
-          card+='<div class="pkmn-card '+cc+'" style="'+cs+'cursor:default;"><img src="'+pkmnImgF(pkmnName)+'" onerror="this.onerror=null;" loading="lazy"><br>'+pkmnName+'</div>';
+          card+='<div class="pkmn-card '+cc+'" style="'+cs+'cursor:default;"><img src="'+pkmnImgF(pkmnName)+'" onerror="this.onerror=null;" loading="lazy"><br>'+pkmnName+typeBadges(pkmnName)+'</div>';
         });
         card+='</div></div>';
       });
@@ -1371,7 +1414,7 @@ function toggleGameMode(){
   apiPost('saveGameMode',{trainerName:trainerName,gameMode:m},function(){},function(){});
   renderSections();
 }
-function updateModeToggleBtn(){var btn=document.getElementById('mode-toggle-btn');btn.innerText=(GAME_MODE==='2player')?'Switch to 1P':'Switch to 2P';}
+function updateModeToggleBtn(){var btn=document.getElementById('mode-toggle-btn');btn.innerHTML='<span class="mt-long">Switch to </span>'+((GAME_MODE==='2player')?'1P':'2P');}
 
 // ============================================================
 // KEYBOARD
@@ -1714,7 +1757,7 @@ function buildTeamCard(pkmn,isMandatory){
   var html='<div class="team-member'+(isMandatory?' mandatory':'')+(fainted?' fainted':'')+'" id="teamcard-'+safeId+'">';
   if(fainted)html+='<div class="fainted-overlay" onclick="toggleFainted(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\','+isMandatory+')" title="Click to undo">&#128128;</div>';
   html+=getPokemonSpriteTag(pkmn.name,'style="width:56px;height:56px;"','pokemon-static','');
-  html+='<div style="font-weight:bold;margin-top:4px;font-size:11.5px;color:var(--text);">'+pkmn.name+'</div>';
+  html+='<div style="font-weight:bold;margin-top:4px;font-size:11.5px;color:var(--text);">'+pkmn.name+'</div>'+typeBadges(pkmn.name);
   var routeLabel=pkmn.traded?'Trade':pkmn.route.replace('route-','').replace(/-/g,' ');
   html+='<div style="font-size:11px;color:'+(pkmn.traded?'#f0a500':'#bbb')+';">'+routeLabel+'</div>';
   if(!fainted){
@@ -1918,6 +1961,44 @@ function setBossOverride(sn,si){var s=getBossState(sn);s.overrideMode=true;s.slo
 // ============================================================
 // RENDER SECTIONS
 // ============================================================
+// ============================================================
+// TYPE BADGES (Gen 4 typings) + ROUTE FILTERS
+// ============================================================
+var TYPE_LIST=[['Normal','NOR','#9fa19f'],['Fighting','FIG','#d56723'],['Flying','FLY','#7fa3e0'],['Poison','POI','#a040c0'],['Ground','GRD','#b8862e'],['Rock','RCK','#a6a06e'],['Bug','BUG','#8a9a1b'],['Ghost','GHO','#6a4a8f'],['Steel','STL','#5f8ea8'],['Fire','FIR','#e8541f'],['Water','WAT','#2f80ed'],['Grass','GRA','#3e9b2f'],['Electric','ELE','#d9a400'],['Psychic','PSY','#e8467c'],['Ice','ICE','#3fb8c9'],['Dragon','DRA','#5060e1'],['Dark','DRK','#4f3f3d'],['Fairy','FAI','#e86ee0']];
+var TYPE_MAP=(function(){var m={};'bulbasaur:ld,ivysaur:ld,venusaur:ld,charmander:j,charmeleon:j,charizard:jc,squirtle:k,wartortle:k,blastoise:k,caterpie:g,metapod:g,butterfree:gc,weedle:gd,kakuna:gd,beedrill:gd,pidgey:ac,pidgeotto:ac,pidgeot:ac,rattata:a,raticate:a,spearow:ac,fearow:ac,ekans:d,arbok:d,pikachu:m,raichu:m,sandshrew:e,sandslash:e,nidoran-f:d,nidorina:d,nidoqueen:de,nidoran-m:d,nidorino:d,nidoking:de,clefairy:a,clefable:a,vulpix:j,ninetales:j,jigglypuff:a,wigglytuff:a,zubat:dc,golbat:dc,oddish:ld,gloom:ld,vileplume:ld,paras:gl,parasect:gl,venonat:gd,venomoth:gd,diglett:e,dugtrio:e,meowth:a,persian:a,psyduck:k,golduck:k,mankey:b,primeape:b,growlithe:j,arcanine:j,poliwag:k,poliwhirl:k,poliwrath:kb,abra:n,kadabra:n,alakazam:n,machop:b,machoke:b,machamp:b,bellsprout:ld,weepinbell:ld,victreebel:ld,tentacool:kd,tentacruel:kd,geodude:fe,graveler:fe,golem:fe,ponyta:j,rapidash:j,slowpoke:kn,slowbro:kn,magnemite:mi,magneton:mi,farfetchd:ac,doduo:ac,dodrio:ac,seel:k,dewgong:ko,grimer:d,muk:d,shellder:k,cloyster:ko,gastly:hd,haunter:hd,gengar:hd,onix:fe,drowzee:n,hypno:n,krabby:k,kingler:k,voltorb:m,electrode:m,exeggcute:ln,exeggutor:ln,cubone:e,marowak:e,hitmonlee:b,hitmonchan:b,lickitung:a,koffing:d,weezing:d,rhyhorn:ef,rhydon:ef,chansey:a,tangela:l,kangaskhan:a,horsea:k,seadra:k,goldeen:k,seaking:k,staryu:k,starmie:kn,mr-mime:n,scyther:gc,jynx:on,electabuzz:m,magmar:j,pinsir:g,tauros:a,magikarp:k,gyarados:kc,lapras:ko,ditto:a,eevee:a,vaporeon:k,jolteon:m,flareon:j,porygon:a,omanyte:fk,omastar:fk,kabuto:fk,kabutops:fk,aerodactyl:fc,snorlax:a,articuno:oc,zapdos:mc,moltres:jc,dratini:p,dragonair:p,dragonite:pc,mewtwo:n,mew:n,chikorita:l,bayleef:l,meganium:l,cyndaquil:j,quilava:j,typhlosion:j,totodile:k,croconaw:k,feraligatr:k,sentret:a,furret:a,hoothoot:ac,noctowl:ac,ledyba:gc,ledian:gc,spinarak:gd,ariados:gd,crobat:dc,chinchou:km,lanturn:km,pichu:m,cleffa:a,igglybuff:a,togepi:a,togetic:ac,natu:nc,xatu:nc,mareep:m,flaaffy:m,ampharos:m,bellossom:l,marill:k,azumarill:k,sudowoodo:f,politoed:k,hoppip:lc,skiploom:lc,jumpluff:lc,aipom:a,sunkern:l,sunflora:l,yanma:gc,wooper:ke,quagsire:ke,espeon:n,umbreon:q,murkrow:qc,slowking:kn,misdreavus:h,unown:n,wobbuffet:n,girafarig:an,pineco:g,forretress:gi,dunsparce:a,gligar:ec,steelix:ie,snubbull:a,granbull:a,qwilfish:kd,scizor:gi,shuckle:gf,heracross:gb,sneasel:qo,teddiursa:a,ursaring:a,slugma:j,magcargo:jf,swinub:oe,piloswine:oe,corsola:kf,remoraid:k,octillery:k,delibird:oc,mantine:kc,skarmory:ic,houndour:qj,houndoom:qj,kingdra:kp,phanpy:e,donphan:e,porygon2:a,stantler:a,smeargle:a,tyrogue:b,hitmontop:b,smoochum:on,elekid:m,magby:j,miltank:a,blissey:a,raikou:m,entei:j,suicune:k,larvitar:fe,pupitar:fe,tyranitar:fq,lugia:nc,ho-oh:jc,celebi:nl,treecko:l,grovyle:l,sceptile:l,torchic:j,combusken:jb,blaziken:jb,mudkip:k,marshtomp:ke,swampert:ke,poochyena:q,mightyena:q,zigzagoon:a,linoone:a,wurmple:g,silcoon:g,beautifly:gc,cascoon:g,dustox:gd,lotad:kl,lombre:kl,ludicolo:kl,seedot:l,nuzleaf:lq,shiftry:lq,taillow:ac,swellow:ac,wingull:kc,pelipper:kc,ralts:n,kirlia:n,gardevoir:n,surskit:gk,masquerain:gc,shroomish:l,breloom:lb,slakoth:a,vigoroth:a,slaking:a,nincada:ge,ninjask:gc,shedinja:gh,whismur:a,loudred:a,exploud:a,makuhita:b,hariyama:b,azurill:a,nosepass:f,skitty:a,delcatty:a,sableye:qh,mawile:i,aron:if,lairon:if,aggron:if,meditite:bn,medicham:bn,electrike:m,manectric:m,plusle:m,minun:m,volbeat:g,illumise:g,roselia:ld,gulpin:d,swalot:d,carvanha:kq,sharpedo:kq,wailmer:k,wailord:k,numel:je,camerupt:je,torkoal:j,spoink:n,grumpig:n,spinda:a,trapinch:e,vibrava:ep,flygon:ep,cacnea:l,cacturne:lq,swablu:ac,altaria:pc,zangoose:a,seviper:d,lunatone:fn,solrock:fn,barboach:ke,whiscash:ke,corphish:k,crawdaunt:kq,baltoy:en,claydol:en,lileep:fl,cradily:fl,anorith:fg,armaldo:fg,feebas:k,milotic:k,castform:a,kecleon:a,shuppet:h,banette:h,duskull:h,dusclops:h,tropius:lc,chimecho:n,absol:q,wynaut:n,snorunt:o,glalie:o,spheal:ok,sealeo:ok,walrein:ok,clamperl:k,huntail:k,gorebyss:k,relicanth:kf,luvdisc:k,bagon:p,shelgon:p,salamence:pc,beldum:in,metang:in,metagross:in,regirock:f,regice:o,registeel:i,latias:pn,latios:pn,kyogre:k,groudon:e,rayquaza:pc,jirachi:in,deoxys:n,turtwig:l,grotle:l,torterra:le,chimchar:j,monferno:jb,infernape:jb,piplup:k,prinplup:k,empoleon:ki,starly:ac,staravia:ac,staraptor:ac,bidoof:a,bibarel:ak,kricketot:g,kricketune:g,shinx:m,luxio:m,luxray:m,budew:ld,roserade:ld,cranidos:f,rampardos:f,shieldon:fi,bastiodon:fi,burmy:g,wormadam:gl,mothim:gc,combee:gc,vespiquen:gc,pachirisu:m,buizel:k,floatzel:k,cherubi:l,cherrim:l,shellos:k,gastrodon:ke,ambipom:a,drifloon:hc,drifblim:hc,buneary:a,lopunny:a,mismagius:h,honchkrow:qc,glameow:a,purugly:a,chingling:n,stunky:dq,skuntank:dq,bronzor:in,bronzong:in,bonsly:f,mime-jr:n,happiny:a,chatot:ac,spiritomb:hq,gible:pe,gabite:pe,garchomp:pe,munchlax:a,riolu:b,lucario:bi,hippopotas:e,hippowdon:e,skorupi:dg,drapion:dq,croagunk:db,toxicroak:db,carnivine:l,finneon:k,lumineon:k,mantyke:kc,snover:lo,abomasnow:lo,weavile:qo,magnezone:mi,lickilicky:a,rhyperior:ef,tangrowth:l,electivire:m,magmortar:j,togekiss:ac,yanmega:gc,leafeon:l,glaceon:o,gliscor:ec,mamoswine:oe,porygon-z:a,gallade:nb,probopass:fi,dusknoir:h,froslass:oh,rotom:mh,uxie:n,mesprit:n,azelf:n,dialga:ip,palkia:kp,heatran:ji,regigigas:a,giratina:hp,cresselia:n,phione:k,manaphy:k,darkrai:q,shaymin:l,arceus:a'.split(',').forEach(function(e){var p=e.split(':');m[p[0]]=p[1];});return m;})();
+function typeKey(n){return String(n).toLowerCase().replace(/\u2640/g,'-f').replace(/\u2642/g,'-m').replace(/[.'\u2019]/g,'').trim().replace(/\s+/g,'-').replace(/-+/g,'-');}
+function pokemonTypes(n){var c=TYPE_MAP[typeKey(n)];if(!c)return[];return c.split('').map(function(ch){return TYPE_LIST[ch.charCodeAt(0)-97];});}
+function typeBadges(n){var t=pokemonTypes(n);if(!t.length)return'';return'<div class="types">'+t.map(function(x){return'<span class="tb" style="background:'+x[2]+'" title="'+x[0]+'">'+x[1]+'</span>';}).join('')+'</div>';}
+var ROUTE_CATS=[['all','All'],['land','\uD83C\uDF3F Land'],['water','\uD83C\uDF0A Water'],['underground','\u26CF\uFE0F Underground'],['special','\u2728 Special']];
+function routeCategory(name){
+  if(/^Starter/i.test(name)||name==="Oak's Lab")return'starter';
+  if(/Underground/i.test(name))return'underground';
+  if(/\((Surf|Old Rod|Good Rod|Super Rod|Fishing|Rod)\)|^Super Rod|Fishing/i.test(name))return'water';
+  if(/Honey Tree|Pok[e\u00e9] Radar|Swarm|Trophy Garden|Fossil|Gift|Trade|Game Corner|Headbutt|Rock Smash|Safari|Bug.Catching/i.test(name))return'special';
+  return'land';
+}
+var routeFilterState={};
+function buildRouteToolbar(sectionName,index,routes,doneCount){
+  var counts={all:routes.length};routes.forEach(function(r){var c=routeCategory(r.name);counts[c]=(counts[c]||0)+1;});
+  var st=routeFilterState[sectionName]||{cat:'all',hideDone:false};
+  var nCats=ROUTE_CATS.filter(function(c){return c[0]!=='all'&&counts[c[0]];}).length;
+  if(nCats<2&&routes.length<4)return'';
+  var html='<div class="route-toolbar">';
+  if(nCats>=2)ROUTE_CATS.forEach(function(c){if(c[0]!=='all'&&!counts[c[0]])return;html+='<button class="rt-chip'+(st.cat===c[0]?' active':'')+'" data-cat="'+c[0]+'" onclick="setRouteFilter('+index+',\''+esc(sectionName)+'\',\''+c[0]+'\')">'+c[1]+' <span class="rt-n">'+counts[c[0]]+'</span></button>';});
+  html+='<span class="rt-spacer"></span><span class="rt-progress">'+doneCount+'/'+routes.length+' caught</span>';
+  html+='<label class="rt-toggle"><input type="checkbox"'+(st.hideDone?' checked':'')+' onchange="setRouteHideDone('+index+',\''+esc(sectionName)+'\',this.checked)"> Hide caught</label>';
+  return html+'</div>';
+}
+function applyRouteFilter(index,sectionName){
+  var el=document.getElementById('enc-'+index);if(!el)return;var st=routeFilterState[sectionName]||{cat:'all',hideDone:false};
+  el.setAttribute('data-filter',st.cat);el.classList.toggle('hide-done',!!st.hideDone);
+  var bar=el.previousElementSibling;if(bar&&bar.classList.contains('route-toolbar'))bar.querySelectorAll('.rt-chip').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-cat')===st.cat);});
+  var anyVisible=Array.prototype.some.call(el.querySelectorAll('.route-row'),function(r){return getComputedStyle(r).display!=='none';});
+  var empty=el.querySelector('.rt-empty');if(empty)empty.style.display=anyVisible?'none':'block';
+}
+function setRouteFilter(index,sectionName,cat){var st=routeFilterState[sectionName]||{cat:'all',hideDone:false};st.cat=cat;routeFilterState[sectionName]=st;applyRouteFilter(index,sectionName);}
+function setRouteHideDone(index,sectionName,v){var st=routeFilterState[sectionName]||{cat:'all',hideDone:false};st.hideDone=v;routeFilterState[sectionName]=st;applyRouteFilter(index,sectionName);}
+
 function renderSections(){
   var container=document.getElementById('sections-container');
   var allCardsHtml='';
@@ -1994,11 +2075,14 @@ function renderSections(){
     var routes=encounterData[section.shortName]||[];
     var catchRoutes=isBrock?routes.filter(function(r){return r.name!=="Oak's Lab";}):routes;
     if(catchRoutes.length>0){
-      card+='<div class="encounter-section" id="enc-'+index+'">';
+      var doneRoutes=catchRoutes.filter(function(route){var rid='route-'+route.name.replace(/\s+/g,'-').replace(/'/g,'');for(var i=0;i<myTeam.length;i++){if(myTeam[i].route===rid)return true;}return false;}).length;
+      card+=buildRouteToolbar(section.shortName,index,catchRoutes,doneRoutes);
+      var rfs=routeFilterState[section.shortName]||{cat:'all',hideDone:false};
+      card+='<div class="encounter-section'+(rfs.hideDone?' hide-done':'')+'" id="enc-'+index+'" data-filter="'+rfs.cat+'">';
       catchRoutes.forEach(function(route){
         var routeId='route-'+route.name.replace(/\s+/g,'-').replace(/'/g,'');
         var isRouteDone=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].route===routeId){isRouteDone=myTeam[i];break;}}
-        card+='<div class="route-row'+(isRouteDone?' completed':'')+'" id="'+routeId+'"><div class="route-label">'+route.name+'</div><div class="pkmn-grid">';
+        card+='<div class="route-row'+(isRouteDone?' completed':'')+'" id="'+routeId+'" data-cat="'+routeCategory(route.name)+'"><div class="route-label">'+route.name+'</div><div class="pkmn-grid">';
         route.pokemon.forEach(function(pkmnName){
           var isCaught=false;for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===pkmnName&&myTeam[i].route===routeId){isCaught=true;break;}}
           var isUnavail=isPokemonUnavailable(pkmnName)&&!isCaught;
@@ -2006,11 +2090,11 @@ function renderSections(){
           var cc='',cs='';
           if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(isRouteDone||isUnavail)cc='locked';
           if(mStatus==='mandate')cs='outline:2px solid #2ed573;outline-offset:1px;';
-          card+='<div class="pkmn-card '+cc+'" style="'+cs+'" data-name="'+pkmnName+'" data-route="'+routeId+'" onclick="handleCatch(this.dataset.name,this.dataset.route)">'+getPokemonSpriteTag(pkmnName,'loading="lazy"','pokemon-static',section.shortName)+'<br>'+pkmnName+'</div>';
+          card+='<div class="pkmn-card '+cc+'" style="'+cs+'" data-name="'+pkmnName+'" data-route="'+routeId+'" onclick="handleCatch(this.dataset.name,this.dataset.route)">'+getPokemonSpriteTag(pkmnName,'loading="lazy"','pokemon-static',section.shortName)+'<br>'+pkmnName+typeBadges(pkmnName)+'</div>';
         });
         card+='</div></div>';
       });
-      card+='</div>';
+      card+='<div class="rt-empty">No routes match this filter.</div></div>';
     }else card+='<div style="color:var(--text-4);font-size:12.5px;font-style:italic;padding:4px 0;">No catchable Pok\u00e9mon in this section.</div>';
     var isLastSection=(index===sectionsData.length-1);
     if(!isLastSection||section.shortName==='Post-game'){
@@ -2022,6 +2106,7 @@ function renderSections(){
     allCardsHtml+=card;
   });
   container.innerHTML=allCardsHtml;
+  sectionsData.forEach(function(s,i){if(routeFilterState[s.shortName])applyRouteFilter(i,s.shortName);});
 }
 
 // ============================================================
@@ -2041,7 +2126,7 @@ function buildStarterSection(sectionName,sectionIndex){
     var cc='',cs='';
     if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(isLocked)cc='locked';
     if(mStatus==='mandate')cs='outline:2px solid #2ed573;outline-offset:1px;';
-    html+='<div class="pkmn-card '+cc+'" style="'+cs+'" data-name="'+pkmnName+'" data-route="'+routeId+'" onclick="handleCatch(this.dataset.name,this.dataset.route)">'+getPokemonSpriteTag(pkmnName,'','pokemon-static',sectionName)+'<br>'+pkmnName+'</div>';
+    html+='<div class="pkmn-card '+cc+'" style="'+cs+'" data-name="'+pkmnName+'" data-route="'+routeId+'" onclick="handleCatch(this.dataset.name,this.dataset.route)">'+getPokemonSpriteTag(pkmnName,'','pokemon-static',sectionName)+'<br>'+pkmnName+typeBadges(pkmnName)+'</div>';
   });
   html+='</div></div>';
   return html;
