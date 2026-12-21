@@ -221,8 +221,23 @@ def load_trainer(body):
             "pendingRequests": pending_requests,
             "friends": friends,
             "newAcceptances": new_acceptances,
-            "pickNotifications": pick_notifications
+            "pickNotifications": pick_notifications,
+            "rules": row.get("rules")
         })
+    except Exception as e:
+        return err(str(e))
+
+def save_rules(body):
+    """Store the trainer's chosen run rules (a small JSON object)."""
+    try:
+        name = body.get("trainerName", "").strip().lower()
+        rules = body.get("rules")
+        if not isinstance(rules, dict):
+            return err("Rules must be an object.")
+        if len(json.dumps(rules)) > 20000:
+            return err("Rules are too large.")
+        db().table("trainers").update({"rules": rules}).eq("trainer", name).execute()
+        return ok({"success": True})
     except Exception as e:
         return err(str(e))
 
@@ -1167,6 +1182,7 @@ def get_friend_view_data(params):
             "teamRegular": team_regular,
             "teamGraveyard": team_graveyard,
             "activePunishments": active_punishments,
+            "rules": row.get("rules"),
             "evoMap": evo_map
         })
     except Exception as e:
@@ -1894,6 +1910,7 @@ POST_ACTIONS = {
     "markAcceptancesNotified": mark_acceptances_notified,
     "sendPickNotification": send_pick_notification,
     "markPickNotificationsViewed": mark_pick_notifications_viewed,
+    "saveRules": save_rules,
 }
 
 def api_path(path):
