@@ -527,7 +527,8 @@ function apiPost(action, body, callback, errCallback) {
   fetch(API_BASE + '?action=' + encodeURIComponent(action), {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(body)
+    // Every save carries the logged-in trainer's session token so the server can check it
+    body: JSON.stringify(Object.assign({actor: trainerName, token: sessionToken}, body))
   })
     .then(function(r) { return r.json(); })
     .then(function(data) {
@@ -646,7 +647,7 @@ function startNewAdventureFromHome(){resetState();document.getElementById('top-b
 function loadDifferentSave(){resetState();document.getElementById('top-bar').style.display='none';document.getElementById('team-section').style.display='none';document.getElementById('sections-container').innerHTML='<p style="color:#888;padding:10px 0;">Loading...</p>';openTrainerModal('resume');}
 
 function resetState(){
-  trainerName='';trainerDisplayName='';trainerShareCode='';sessionToken='';
+  trainerName='';trainerDisplayName='';trainerShareCode='';sessionToken='';currentSectionIndex=0;
   journeyResults=[];myTeam=[];punishments=[];sectionsData=[];encounterData={};
   dataLoaded=false;elite4NoNewPokemon=false;bonusWheelData={};faintedPunishmentSpun={};punishmentSpinIsForFainted=false;
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];
@@ -1233,8 +1234,8 @@ function onTrainerReady(isResume){
   updateModeToggleBtn();closeHomeOverlay();
   elite4NoNewPokemon=false;faintedPunishmentSpun={};punishmentSpinIsForFainted=false;
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];twoPlayerWinners=[];twoPlayerSpinCount=0;
-  bossBattleState={};bossCache={};
-  if(!isResume){currentSectionIndex=0;journeyResults=[];myTeam=[];punishments=[];}
+  bossBattleState={};bossCache={};bonusWheelData={};currentSectionIndex=0;
+  if(!isResume){journeyResults=[];myTeam=[];punishments=[];}
   else{punishments.forEach(function(p){if(p.faintedKey)faintedPunishmentSpun[p.faintedKey]=true;});}
   stampCatchOrder();
   loadAllData();
