@@ -1452,7 +1452,9 @@ def get_picks_state(params):
         )
         mandate = next((r["pokemon"] for r in result.data if r["spin_type"] == "Mandate"), None)
         exclude = next((r["pokemon"] for r in result.data if r["spin_type"] == "Exclude"), None)
-        return ok({"success": True, "picks": picks, "mandate": mandate, "exclude": exclude})
+        requested = any(r["spin_type"] == "PickRequest" for r in result.data)
+        return ok({"success": True, "picks": picks, "mandate": mandate, "exclude": exclude,
+                   "requested": requested, "version": get_trainer_version(trainer)})
     except Exception as e:
         return err(str(e))
 
@@ -1848,10 +1850,26 @@ def _is_friend_pick(action, body):
     Exclude for a section where the trainer has generated picks."""
     if action not in ("saveJourneyResult", "deleteJourneyResult"):
         return False
-    if body.get("spinType") not in ("Mandate", "Exclude"):
-        return False
     trainer = str(body.get("trainerName", "")).strip().lower()
     section = str(body.get("sectionName", "")).strip()
+    if action == "saveJourneyResult" and body.get("spinType") in ("Pick1", "Pick2", "Pick3"):
+        # The trainer asked a friend to spin their picks: anyone with the link
+        # may fill an empty pick slot while the request is open.
+        version = get_trainer_version(trainer)
+        rows = db().table("journey_results").select("spin_type,pokemon").eq("trainer", trainer) \
+            .eq("section", pfx(version, section)).execute().data
+        types = {r["spin_type"] for r in rows}
+        if "PickRequest" not in types or body.get("spinType") in types:
+            return False
+        pool = {r["pokemon"] for r in cached_rows("wheels", version, section).data}
+        if section != "Indigo Plateau" and body.get("pokemon") not in pool:
+            return False
+        if body.get("pokemon") in {r["pokemon"] for r in rows if r["spin_type"].startswith("Pick")}:
+            return False
+        body.pop("version", None)
+        return True
+    if body.get("spinType") not in ("Mandate", "Exclude"):
+        return False
     rows = db().table("journey_results").select("pokemon").eq("trainer", trainer) \
         .eq("section", pfx(get_trainer_version(trainer), section)) \
         .in_("spin_type", ["Pick1", "Pick2", "Pick3"]).execute().data

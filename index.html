@@ -317,6 +317,18 @@
     .onboarding-btn-next{background:#ff4757;color:#fff;flex:1;}
     .onboarding-skip{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--text-4);font-size:13.5px;cursor:pointer;padding:4px 6px;}
     .onboarding-skip:hover{color:var(--text-3);}
+    #friend-view-overlay.from-link{z-index:5500;}
+    #wheel-modal.over-friend{z-index:5600;}
+    .tp-box{margin:4px 0 8px;}
+    .tp-explain{font-size:13.5px;color:var(--text-2);line-height:1.5;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:6px 0 10px;}
+    .tp-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+    .tp-actions .spin-btn{width:auto;padding:10px 16px;}
+    .tp-waiting{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--c-amber);margin:6px 0 10px;}
+    .tp-dot{width:9px;height:9px;border-radius:50%;background:var(--c-amber);animation:tpPulse 1.2s infinite;}
+    @keyframes tpPulse{0%,100%{opacity:1}50%{opacity:.25}}
+    .pick-waiting{font-size:11.5px;color:var(--text-3);margin-top:6px;font-style:italic;}
+    .tp-friend{max-width:460px;margin:30px auto;padding:24px 18px;text-align:center;}
+    .tp-friend-icon{font-size:44px;} .tp-friend h2{font-size:21px;margin:10px 0;color:var(--text);} .tp-friend p{color:var(--text-2);font-size:14.5px;line-height:1.55;margin:0 0 18px;}
     .rev-odds{font-size:12px;color:var(--text-3);margin-top:4px;}
     .rs-edit.rs-help{margin-left:6px;background:transparent;border:1px solid var(--border-strong);color:var(--text-2);}
     @media (max-width:420px){.ob-step b{font-size:12px;}.ob-step span{font-size:20px;}.ob-pair{grid-template-columns:1fr;}}
@@ -1049,6 +1061,7 @@ var faintedPunishmentSpun={},punishmentSpinIsForFainted=false,punishmentSpinFain
 var webAppUrl='';
 var twoPlayerSections={},twoPlayerPicks={},twoPlayerFullPool=[],twoPlayerRemainingPool=[];
 var twoPlayerWinners=[],twoPlayerSpinCount=0,twoPlayerTotalSpins=3,twoPlayerSectionName='';
+var twoPlayerOwner='',twoPlayerOwnerVersion='',pickHandover={};
 var pendingTradeData=null;
 var bossBattleState={};
 var bossCache={};
@@ -1194,7 +1207,7 @@ function openInAppFriendView(friendTrainerName,friendDisplayName){
     content.innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--c-red);">Error loading run: '+err.message+'</div>';
   });
 }
-function closeInAppFriendView(){document.getElementById('friend-view-overlay').classList.remove('active');document.getElementById('friend-view-content').innerHTML='';}
+function closeInAppFriendView(){document.getElementById('friend-view-overlay').classList.remove('active','from-link');document.getElementById('friend-view-content').innerHTML='';}
 
 function buildInAppFriendViewHtml(data){
   var displayName=data.displayName,version=data.version,gameMode=data.gameMode;
@@ -1402,6 +1415,13 @@ function openPicksForFriend(senderTrainer,sectionName){
   apiGet('getPicksState',{trainer:senderTrainer,section:sectionName},function(state){
     if(!state||state.error){content.innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--c-red);">Could not load picks.</div>';return;}
     var senderDisplay=friendDisplayNames[senderTrainer]||senderTrainer;
+    if(!(state.picks||[]).length){
+      label.innerText='Spin for '+senderDisplay;
+      content.innerHTML=state.requested?
+        '<div class="tp-friend"><div class="tp-friend-icon">\uD83C\uDFB0</div><h2>'+senderDisplay+' needs you to decide their fate</h2><p>Spin <b>'+senderDisplay+'\'s</b> wheel for <b>'+sectionName+'</b> to get three Pok\u00e9mon. Then you choose one they must <b>catch</b> and one that\'s <b>banned</b> for the rest of their run.</p><button class="spin-btn spin-btn-2player" onclick="friendSpinPicks(\''+esc(senderTrainer)+'\',\''+esc(sectionName)+'\',\''+esc(state.version||'')+'\')">Spin 3 picks</button></div>'
+        :'<div class="tp-friend"><div class="tp-friend-icon">\u23F3</div><h2>Nothing to pick yet</h2><p>'+senderDisplay+' hasn\'t asked for picks for '+sectionName+'.</p></div>';
+      return;
+    }
     content.innerHTML=buildInlinePicksHtml(senderTrainer,senderDisplay,sectionName,state.picks||[],state.mandate||null,state.exclude||null);
   },function(){content.innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--c-red);">Error loading picks.</div>';});
 }
@@ -1414,8 +1434,8 @@ function buildInlinePicksHtml(senderTrainer,senderDisplay,sectionName,picks,mand
   picks.forEach(function(pick,idx){
     var pkmn=pick.pokemon;
     var isMand=mandate===pkmn,isExcl=exclude===pkmn;
-    var border=isMand?'#2ed573':(isExcl?'#ff4757':'#444');
-    var bg=isMand?'#1a2e21':(isExcl?'#2e1a1a':'#2a2a2a');
+    var border=isMand?'#2ed573':(isExcl?'#ff4757':'var(--border)');
+    var bg=isMand?'var(--tint-green)':(isExcl?'var(--tint-red)':'var(--surface-2)');
     var imgName=getPokemonImgName(pkmn);
     var imgUrl='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+imgName+'.png';
     html+='<div style="background:'+bg+';border-radius:14px;padding:16px;text-align:center;border:2px solid '+border+';flex:1;min-width:110px;max-width:160px;">';
@@ -1437,7 +1457,7 @@ function buildInlinePicksHtml(senderTrainer,senderDisplay,sectionName,picks,mand
     html+='</div>';
   });
   html+='</div>';
-  if(!alreadyChosen)html+='<p style="color:var(--text-3);font-size:13.5px;text-align:center;margin:0 0 4px;">Tell '+senderDisplay+' which Pok\u00e9mon to mandate and which to exclude!</p>';
+  if(!alreadyChosen)html+='<p style="color:var(--text-3);font-size:13.5px;text-align:center;margin:0 0 4px;">Choose one Pok\u00e9mon '+senderDisplay+' must <b>catch</b> (Mandate) and one that\'s <b>banned</b> for the rest of their run (Exclude).</p>';
   html+='<div id="inline-picks-status" style="color:var(--c-green);font-size:14.5px;margin-top:10px;text-align:center;min-height:20px;"></div>';
   html+='</div>';
   return html;
@@ -1699,8 +1719,8 @@ document.addEventListener('DOMContentLoaded',function(){
       document.getElementById('friend-view-label').innerText='Journey not found';
       document.getElementById('friend-view-content').innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--text-3);">This link may be invalid or expired.</div>';
       ov.classList.add('active');
-    }else if(friendParam){openInAppFriendView(friendParam);}
-    else if(picksParam&&qp.get('section')){openPicksForFriend(picksParam,qp.get('section'));}
+    }else if(friendParam){document.getElementById('friend-view-overlay').classList.add('from-link');openInAppFriendView(friendParam);}
+    else if(picksParam&&qp.get('section')){document.getElementById('friend-view-overlay').classList.add('from-link');openPicksForFriend(picksParam,qp.get('section'));}
   }catch(e){}
   var ni=document.getElementById('trainer-name-input'),pi=document.getElementById('trainer-pin-input');
   if(ni)ni.addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('trainer-pin-input').focus();});
@@ -2688,7 +2708,7 @@ function renderSections(){
         else{card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-mandate" onclick="initJourneyWheel(\''+esc(section.shortName)+'\',\'Mandate\','+index+')">Spin Mandate Wheel</button></div>';}
       }
     }else{
-      card+='<div class="step-label">Step '+stepNum+': Generate Picks for Your Friend</div>';stepNum++;
+      card+='<div class="step-label">Step '+stepNum+': '+(effectiveNoNew?'Bonus Wheels':'Your friend picks your Pok\u00e9mon')+'</div>';stepNum++;
       if(effectiveNoNew){if(bonusPool.length>0||bonusMandateResult){card+='<div class="step-label">Bonus Encounter</div>';if(bonusMandateResult){card+='<div class="spin-result" style="border-left:4px solid #f5b301;">'+getPokemonSpriteTag(bonusMandateResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Bonus Mandated (friend\'s pick)</div><div class="spin-result-name">'+bonusMandateResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'BonusMandate\')">&#x2715;</button></div>';}else{card+='<div class="journey-spin-row"><button class="spin-btn" style="background:#f5b301;color:#000;" onclick="initBonusWheel(\''+esc(section.shortName)+'\',\'BonusMandate\','+index+')">&#127381; Spin Bonus Encounter (3 picks)</button></div>';}}else{card+='<div class="elite4-notice">No new Pok\u00e9mon available on these routes.</div>';}if(cullPool.length>0||bonusCullResult){card+='<div class="step-label">Team Cull</div>';if(bonusCullResult){card+='<div class="spin-result" style="border-left:4px solid #ff6b6b;">'+getPokemonSpriteTag(bonusCullResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Culled &#10060; (friend\'s pick)</div><div class="spin-result-name">'+bonusCullResult.pokemon+'</div></div><button class="spin-result-remove" onclick="removeSpinResult(\''+esc(section.shortName)+'\',\'BonusCull\')">&#x2715;</button></div>';}else{card+='<div class="journey-spin-row"><button class="spin-btn" style="background:#c0392b;color:#fff;" onclick="initBonusWheel(\''+esc(section.shortName)+'\',\'BonusCull\','+index+')">&#10060; Team Cull (3 picks)</button></div>';}}}
       else if(excludeResult&&mandateResult){
         card+='<div class="spin-result" style="border-left:4px solid #ff4757;margin-bottom:4px;">'+getPokemonSpriteTag(excludeResult.pokemon,'','pokemon-wheel',section.shortName)+'<div><div class="spin-result-label">Excluded (friend\'s choice)</div><div class="spin-result-name">'+excludeResult.pokemon+'</div></div><button class="spin-result-remove" onclick="reset2PlayerSection(\''+esc(section.shortName)+'\')">&#x2715;</button></div>';
@@ -2696,7 +2716,7 @@ function renderSections(){
       }else{
         var picks=twoPlayerPicks[section.shortName]||[];
         if(picks.length>0)card+=render2PlayerPicks(section.shortName,picks,excludeResult,mandateResult,index);
-        else card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-2player" id="btn-2player-'+index+'" onclick="this.disabled=true;this.innerText=\'Loading\u2026\';init2PlayerSpins(\''+esc(section.shortName)+'\','+index+')">&#127918; Generate 3 Picks for Friend</button></div>';
+        else card+=build2PlayerRequestHtml(section.shortName,index);
       }
     }
     var isBrock=(section.shortName==='Brock');
@@ -2763,18 +2783,62 @@ function render2PlayerPicks(sectionName,picks,excludeResult,mandateResult,sectio
     html+='<div class="pick-card'+(isMand?' pick-mandated':'')+(isExcl?' pick-excluded':'')+'"><div class="pick-card-label">Option '+(idx+1)+'</div>'+getPokemonSpriteTag(pick.name,'style="width:56px;height:56px;"','pokemon-wheel',sectionName)+'<div class="pick-card-name">'+pick.name+'</div>';
     if(isMand)html+='<div class="pick-chosen-label pick-chosen-mandate">&#x2713; Mandated</div>';
     else if(isExcl)html+='<div class="pick-chosen-label pick-chosen-exclude">&#x2717; Excluded</div>';
+    else if(!pickHandover[sectionName]){html+='<div class="pick-waiting">Waiting for your friend</div>';}
     else{html+='<div class="pick-action-row">';if(!mandateResult)html+='<button class="pick-mandate-btn" onclick="set2PlayerChoice(\''+esc(sectionName)+'\',\''+esc(pick.name)+'\',\'Mandate\')">&#x2713; Mandate</button>';if(!excludeResult)html+='<button class="pick-exclude-btn" onclick="set2PlayerChoice(\''+esc(sectionName)+'\',\''+esc(pick.name)+'\',\'Exclude\')">&#x2717; Exclude</button>';html+='</div>';}
     html+='</div>';
   });
-  html+='</div><div class="picks-share-row">';
+  html+='</div>';
+  if(!pickHandover[sectionName]&&(!excludeResult||!mandateResult))html+='<div class="tp-explain">Your friend spun these three. They now choose one for you to <b>catch</b> (mandated) and one that\'s <b>banned</b> (excluded). Tap <b>Check for their choices</b> once they\'re done.</div>';
+  else if(!excludeResult||!mandateResult)html+='<div class="tp-explain">Hand the phone to your friend: they choose one Pok\u00e9mon for you to <b>catch</b> (mandated) and one that\'s <b>banned</b> (excluded).</div>';
+  html+='<div class="picks-share-row">';
   var picksUrl='https://lotto-locke.com/?picks='+encodeURIComponent(trainerName)+'&section='+encodeURIComponent(sectionName);
   html+='<button class="share-btn" data-url="'+picksUrl.replace(/"/g,'&quot;')+'" data-copied="copied-'+sectionIndex+'" onclick="copyShareLinkFromBtn(this)">&#x1F517; Copy share link</button><span class="share-copied" id="copied-'+sectionIndex+'">Copied!</span>';
   html+='<button class="share-btn" style="border-color:#7ec8e3;color:var(--c-blue);" onclick="openSendToFriendPicker(\''+esc(sectionName)+'\')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20.5c0-3.8 3.1-6.2 7-6.2s7 2.4 7 6.2z"/><path d="M15.8 14.4c3.6-.2 6.7 1.9 6.7 5.6h-5.3c0-2.2-.5-4-1.4-5.6z"/></svg> Send to a friend</button>';
   if(!excludeResult||!mandateResult)html+='<button class="picks-reset-btn" onclick="reset2PlayerSection(\''+esc(sectionName)+'\')">&#x21BA; Re-spin</button>';
-  html+='<button class="picks-reset-btn" style="border-color:#2ed573;color:var(--c-green);" onclick="refreshJourneyFromServer()">&#x21BA; Refresh (check friend\'s choices)</button>';
+  html+='<button class="picks-reset-btn" style="border-color:#2ed573;color:var(--c-green);" onclick="refreshJourneyFromServer()">&#x21BA; Check for their choices</button>';
+  if(!pickHandover[sectionName]&&(!excludeResult||!mandateResult))html+='<button class="picks-reset-btn" onclick="pickHandover[\''+esc(sectionName)+'\']=true;renderSections();">Friend\'s with me: choose here</button>';
   html+='</div></div>';
   return html;
 }
+function picksLinkFor(sectionName){return'https://lotto-locke.com/?picks='+encodeURIComponent(trainerName)+'&section='+encodeURIComponent(sectionName);}
+function hasPickRequest(sectionName){return journeyResults.some(function(r){return r.section===sectionName&&r.spinType==='PickRequest';});}
+function build2PlayerRequestHtml(sectionName,index){
+  var s=esc(sectionName),html='<div class="tp-box">';
+  if(!hasPickRequest(sectionName)){
+    html+='<div class="tp-explain">In 2-player mode a friend decides your fate. They spin <b>your</b> wheel for three options, then choose one for you to <b>catch</b> (mandated) and one that\'s <b>banned</b> (excluded) for the rest of your run.</div>';
+    html+='<div class="tp-actions"><button class="spin-btn spin-btn-2player" onclick="requestFriendPicks(\''+s+'\','+index+',\'friend\')">Ask a friend on Lotto-Locke</button>';
+    html+='<button class="share-btn" data-copied="copied-'+index+'" onclick="requestFriendPicks(\''+s+'\','+index+',\'link\',this)">&#x1F517; Copy a link to send</button><span class="share-copied" id="copied-'+index+'">Copied!</span>';
+    html+='<button class="picks-reset-btn" onclick="handOverPhone(\''+s+'\','+index+')">Friend\'s with me: hand them the phone</button></div>';
+  }else{
+    html+='<div class="tp-waiting"><span class="tp-dot"></span> Waiting for your friend to spin your wheel\u2026</div>';
+    html+='<div class="tp-actions"><button class="picks-reset-btn" style="border-color:#2ed573;color:var(--c-green);" onclick="refreshJourneyFromServer()">&#x21BA; Check for their picks</button>';
+    html+='<button class="share-btn" data-url="'+picksLinkFor(sectionName).replace(/"/g,'&quot;')+'" data-copied="copied-'+index+'" onclick="copyShareLinkFromBtn(this)">&#x1F517; Copy link again</button><span class="share-copied" id="copied-'+index+'">Copied!</span>';
+    html+='<button class="share-btn" onclick="openSendToFriendPicker(\''+s+'\')">Send to a friend</button>';
+    html+='<button class="picks-reset-btn" onclick="handOverPhone(\''+s+'\','+index+')">Friend\'s with me</button>';
+    html+='<button class="picks-reset-btn" onclick="cancelPickRequest(\''+s+'\')">Cancel request</button></div>';
+  }
+  return html+'</div>';
+}
+function ensurePickRequest(sectionName,cb){
+  if(hasPickRequest(sectionName)){cb();return;}
+  journeyResults.push({section:sectionName,spinType:'PickRequest',pokemon:'',version:GAME_VERSION});
+  apiPost('saveJourneyResult',{trainerName:trainerName,sectionName:sectionName,spinType:'PickRequest',pokemon:'',version:GAME_VERSION},cb,cb);
+}
+function requestFriendPicks(sectionName,index,how,btn){
+  if(!trainerName){openTrainerModal('new');return;}
+  if(how==='link'&&btn){btn.setAttribute('data-url',picksLinkFor(sectionName));copyShareLinkFromBtn(btn);}
+  ensurePickRequest(sectionName,function(){renderSections();if(how==='friend')openSendToFriendPicker(sectionName);});
+}
+function cancelPickRequest(sectionName){
+  journeyResults=journeyResults.filter(function(r){return!(r.section===sectionName&&r.spinType==='PickRequest');});
+  renderSections();
+  apiPost('deleteJourneyResult',{trainerName:trainerName,sectionName:sectionName,spinType:'PickRequest'},function(){},function(){});
+}
+function handOverPhone(sectionName,index){
+  if(!confirm('Pass the phone to your friend. They\'ll spin your wheel three times, then choose which Pok\u00e9mon you must catch and which is banned.\n\nReady?'))return;
+  init2PlayerSpins(sectionName,index);
+}
+function friendSpinPicks(owner,sectionName,ownerVersion){init2PlayerSpins(sectionName,-1,owner,ownerVersion);}
 function copyShareLinkFromBtn(btn){
   var url=btn.getAttribute('data-url'),copiedId=btn.getAttribute('data-copied');if(!url)return;
   function showCopied(){var el=document.getElementById(copiedId);if(el){el.style.display='inline';setTimeout(function(){el.style.display='none';},2000);}}
@@ -2847,7 +2911,9 @@ function removeSpinResult(sectionName,spinType){
 function reset2PlayerSection(sectionName){
   delete twoPlayerSections[sectionName];
   journeyResults=journeyResults.filter(function(r){return!(r.section===sectionName&&(r.spinType==='Pick1'||r.spinType==='Pick2'||r.spinType==='Pick3'||r.spinType==='Mandate'||r.spinType==='Exclude'));});
-  delete twoPlayerPicks[sectionName];
+  delete twoPlayerPicks[sectionName];delete pickHandover[sectionName];
+  journeyResults=journeyResults.filter(function(r){return!(r.section===sectionName&&r.spinType==='PickRequest');});
+  apiPost('deleteJourneyResult',{trainerName:trainerName,sectionName:sectionName,spinType:'PickRequest'},function(){},function(){});
   apiPost('deleteJourneyResult',{trainerName:trainerName,sectionName:sectionName,spinType:'Exclude'},function(){
     apiPost('deleteJourneyResult',{trainerName:trainerName,sectionName:sectionName,spinType:'Mandate'},function(){
       apiPost('delete2PlayerPicks',{trainerName:trainerName,sectionName:sectionName},function(){renderSections();},function(){renderSections();});
@@ -2904,17 +2970,21 @@ function removeSectionPunishment(sectionName,punishmentName){
 // ============================================================
 // 2-PLAYER SPIN SEQUENCE
 // ============================================================
-function init2PlayerSpins(sectionName,sectionIndex){
-  if(!trainerName){openTrainerModal('new');return;}
+function twoPlayerRemote(){return!!twoPlayerOwner&&twoPlayerOwner!==trainerName;}
+function init2PlayerSpins(sectionName,sectionIndex,owner,ownerVersion){
+  if(!owner&&!trainerName){openTrainerModal('new');return;}
   wheelCancelled=false;
+  twoPlayerOwner=owner||trainerName;twoPlayerOwnerVersion=ownerVersion||GAME_VERSION;
+  document.getElementById('wheel-modal').classList.toggle('over-friend',twoPlayerRemote());
+  if(!twoPlayerRemote())pickHandover[sectionName]=true;
   twoPlayerSectionName=sectionName;twoPlayerWinners=[];twoPlayerSpinCount=0;
   var apiAction=(sectionName==='Indigo Plateau')?'getElite4WheelData':'getJourneyWheelData';
   var apiParams=(sectionName==='Indigo Plateau')
-    ?{version:GAME_VERSION,trainerName:trainerName}
-    :{sectionName:sectionName,spinType:'Mandate',version:GAME_VERSION,trainerName:trainerName};
+    ?{version:twoPlayerOwnerVersion,trainerName:twoPlayerOwner}
+    :{sectionName:sectionName,spinType:'Mandate',version:twoPlayerOwnerVersion,trainerName:twoPlayerOwner};
   apiGet(apiAction,apiParams,function(res){
     if(wheelCancelled)return;
-    if(res&&res.noNewPokemon){elite4NoNewPokemon=true;renderSections();return;}
+    if(res&&res.noNewPokemon){if(twoPlayerRemote()){alert('No Pok\u00e9mon left to pick for this section.');return;}elite4NoNewPokemon=true;renderSections();return;}
     if(!res||res.error||!res.wheelData||res.wheelData.length===0){alert("No Pok\u00e9mon available for this section.");return;}
     twoPlayerFullPool=res.wheelData.slice();twoPlayerRemainingPool=res.wheelData.slice();
     twoPlayerTotalSpins=Math.min(3,twoPlayerFullPool.length);start2PlayerSpin();
@@ -2924,6 +2994,7 @@ function start2PlayerSpin(){
   if(wheelCancelled||twoPlayerSpinCount>=twoPlayerTotalSpins||twoPlayerRemainingPool.length===0){
     document.getElementById('wheel-modal').classList.remove('active');
     document.getElementById('wheel-status-label').innerText='';
+    if(twoPlayerRemote()){var o=twoPlayerOwner;document.getElementById('wheel-modal').classList.remove('over-friend');twoPlayerOwner='';openPicksForFriend(o,twoPlayerSectionName);return;}
     renderSections();return;
   }
   wheelCancelled=false;wheelSpinComplete=false;
@@ -2968,13 +3039,18 @@ function finish2PlayerSpin(){
   document.getElementById('winner-overlay').classList.add('show');
   fireConfetti({particleCount:100,spread:60,origin:{y:0.6}});
   twoPlayerWinners.push(winner.name);
-  journeyResults.push({section:twoPlayerSectionName,spinType:spinType,pokemon:winner.name,version:GAME_VERSION});
-  if(!twoPlayerPicks[twoPlayerSectionName])twoPlayerPicks[twoPlayerSectionName]=[];
-  twoPlayerPicks[twoPlayerSectionName].push({name:winner.name,type:winner.type||'normal'});
-  twoPlayerSections[twoPlayerSectionName]=true;
+  var remote=twoPlayerRemote();
+  if(!remote){
+    journeyResults.push({section:twoPlayerSectionName,spinType:spinType,pokemon:winner.name,version:GAME_VERSION});
+    if(!twoPlayerPicks[twoPlayerSectionName])twoPlayerPicks[twoPlayerSectionName]=[];
+    twoPlayerPicks[twoPlayerSectionName].push({name:winner.name,type:winner.type||'normal'});
+    twoPlayerSections[twoPlayerSectionName]=true;
+  }
   twoPlayerRemainingPool=twoPlayerRemainingPool.filter(function(item){return item.name!==winner.name;});
   twoPlayerSpinCount++;
-  apiPost('saveJourneyResult',{trainerName:trainerName,sectionName:twoPlayerSectionName,spinType:spinType,pokemon:winner.name,version:GAME_VERSION},function(){
+  var pickBody={trainerName:remote?twoPlayerOwner:trainerName,sectionName:twoPlayerSectionName,spinType:spinType,pokemon:winner.name};
+  if(!remote)pickBody.version=GAME_VERSION;
+  apiPost('saveJourneyResult',pickBody,function(){
     if(wheelCancelled)return;
     setTimeout(function(){
       if(wheelCancelled)return;
