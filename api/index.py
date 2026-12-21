@@ -719,6 +719,7 @@ def get_boss_data(params):
                 "boss": r.get("boss", ""),
                 "team": team,
                 "notes": r.get("notes", ""),
+                "details": r.get("details") or [],
                 "version": r.get("version", "Both")
             }
 
@@ -961,6 +962,16 @@ def get_boss_battle_log(params):
             for r in result.data
         ]
         return ok(rows)
+    except Exception as e:
+        return err(str(e))
+
+def get_boss_history(params):
+    """Every boss attempt for a trainer, oldest first (for the run journal)."""
+    try:
+        trainer = params.get("trainerName", [""])[0].lower()
+        result = db().table("boss_battle_log").select("*").eq("trainer", trainer).order("timestamp").execute()
+        return ok([{"section": strip(r["section"]), "result": r.get("result", ""), "timestamp": r.get("timestamp", ""),
+                    "slots": [r[f"slot{i}"] for i in range(1, 7) if r.get(f"slot{i}")]} for r in result.data])
     except Exception as e:
         return err(str(e))
 
@@ -1914,6 +1925,7 @@ GET_ACTIONS = {
     "getPunishmentData": get_punishment_data,
     "getBossData": get_boss_data,
     "getBossBattleLog": get_boss_battle_log,
+    "getBossHistory": get_boss_history,
     "getDefeatedSections": get_defeated_sections,
     "getWebAppUrl": get_web_app_url,
     "searchTrainer": search_trainer,
