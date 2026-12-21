@@ -314,6 +314,8 @@
       <button id="btn-leafgreen" onclick="selectVersion('LeafGreen')" style="flex:1 1 45%;padding:10px;border:2px solid #444;background:transparent;color:#888;border-radius:10px;font-weight:bold;cursor:pointer;">LeafGreen</button>
       <button id="btn-heartgold" onclick="selectVersion('HeartGold')" style="flex:1 1 45%;padding:10px;border:2px solid #444;background:transparent;color:#888;border-radius:10px;font-weight:bold;cursor:pointer;">HeartGold</button>
       <button id="btn-soulsilver" onclick="selectVersion('SoulSilver')" style="flex:1 1 45%;padding:10px;border:2px solid #444;background:transparent;color:#888;border-radius:10px;font-weight:bold;cursor:pointer;">SoulSilver</button>
+      <button id="btn-brilliantdiamond" onclick="selectVersion('BrilliantDiamond')" style="flex:1 1 45%;padding:10px;border:2px solid #444;background:transparent;color:#888;border-radius:10px;font-weight:bold;cursor:pointer;">Brilliant Diamond</button>
+      <button id="btn-shiningpearl" onclick="selectVersion('ShiningPearl')" style="flex:1 1 45%;padding:10px;border:2px solid #444;background:transparent;color:#888;border-radius:10px;font-weight:bold;cursor:pointer;">Shining Pearl</button>
     </div>
     <div id="mode-selector" style="display:none;margin-bottom:12px;">
       <div style="font-size:12px;color:#aaa;margin-bottom:8px;">Game Mode</div>
@@ -434,7 +436,7 @@
     </div>
     <div id="rules-panel" style="display:none;">
       <div class="rules-section">
-        <h2>Welcome to the Pok&#233;mon FireRed and LeafGreen Lotto-Locke</h2>
+        <h2>Welcome to the Pok&#233;mon Lotto-Locke</h2>
         <p>A Nuzlocke variant that brings in some challenge and randomness. In each section of the game, you spin two lottery wheels to give you a mandated and excluded Pok&#233;mon. Mandated Pok&#233;mon form a core part of your team for the rest of the run; whilst excluded Pok&#233;mon can never be caught or obtained.</p>
         <h3>Lotto-Locke Rules</h3>
         <ol>
@@ -578,7 +580,17 @@ var BADGE_MAP = {
   // HGSS \u2014 endgame
   'Lance':{emoji:'\u{1F3C6}',name:'Johto Champion'},
   'E4Rematch':{emoji:'\u2B50',name:'Complete!'},
-  'Red':{emoji:'\u{1F525}',name:'Defeated Red!'}
+  'Red':{emoji:'\u{1F525}',name:'Defeated Red!'},
+  // BDSP \u2014 Sinnoh gyms
+  'Roark':{'url':'https://bulbapedia.bulbagarden.net/wiki/Special:FilePath/Coal_Badge.png',name:'Coal Badge'},
+  'Gardenia':{'url':'https://bulbapedia.bulbagarden.net/wiki/Special:FilePath/Forest_Badge.png',name:'Forest Badge'},
+  'Maylene':{'url':'https://bulbapedia.bulbagarden.net/wiki/Special:FilePath/Cobble_Badge.png',name:'Cobble Badge'},
+  'Wake':{'url':'https://bulbapedia.bulbagarden.net/wiki/Special:FilePath/Fen_Badge.png',name:'Fen Badge'},
+  'Fantina':{'url':'https://bulbapedia.bulbagarden.net/wiki/Special:FilePath/Relic_Badge.png',name:'Relic Badge'},
+  'Byron':{'url':'https://bulbapedia.bulbagarden.net/wiki/Special:FilePath/Mine_Badge.png',name:'Mine Badge'},
+  'Candice':{'url':'https://bulbapedia.bulbagarden.net/wiki/Special:FilePath/Icicle_Badge.png',name:'Icicle Badge'},
+  'Volkner':{'url':'https://bulbapedia.bulbagarden.net/wiki/Special:FilePath/Beacon_Badge.png',name:'Beacon Badge'},
+  'Cynthia':{emoji:'\u{1F3C6}',name:'Sinnoh Champion'}
 };
 var STARTERS=['Bulbasaur','Charmander','Squirtle'];
 var BULBASAUR_FAMILY=['Bulbasaur','Ivysaur','Venusaur'];
@@ -1115,8 +1127,8 @@ function closeWheel(){
 // ============================================================
 function selectVersion(v){
   selectedVersion=v;
-  var VER={FireRed:['#ff4757','white'],LeafGreen:['#2ed573','black'],HeartGold:['#f5b301','black'],SoulSilver:['#9aa7b3','black']};
-  var IDS={FireRed:'btn-firered',LeafGreen:'btn-leafgreen',HeartGold:'btn-heartgold',SoulSilver:'btn-soulsilver'};
+  var VER={FireRed:['#ff4757','white'],LeafGreen:['#2ed573','black'],HeartGold:['#f5b301','black'],SoulSilver:['#9aa7b3','black'],BrilliantDiamond:['#4a7fd4','white'],ShiningPearl:['#e58fb8','black']};
+  var IDS={FireRed:'btn-firered',LeafGreen:'btn-leafgreen',HeartGold:'btn-heartgold',SoulSilver:'btn-soulsilver',BrilliantDiamond:'btn-brilliantdiamond',ShiningPearl:'btn-shiningpearl'};
   for(var k in IDS){var b=document.getElementById(IDS[k]);if(!b)continue;var on=(k===v);b.style.background=on?VER[k][0]:'transparent';b.style.color=on?VER[k][1]:'#888';b.style.borderColor=on?VER[k][0]:'#444';}
 }
 function selectModalMode(mode){
@@ -1302,9 +1314,9 @@ function loadAllData(){
       _loadDefeated();
     },function(e){document.getElementById('sections-container').innerHTML='<p style="color:red;">Error loading sections: '+e.message+'</p>';});
   }
-  apiGet('getFullEvolutionMap',{},function(r){nextEvoMap=r||{};
+  apiGet('getFullEvolutionMap',{version:GAME_VERSION},function(r){nextEvoMap=r||{};
     apiGet('getTradeData',{version:GAME_VERSION},function(r2){tradeData=r2||[];
-      apiGet('getEvolutionData',{},function(r3){evoMap=r3||{};_loadSections();},function(){evoMap={};_loadSections();});
+      apiGet('getEvolutionData',{version:GAME_VERSION},function(r3){evoMap=r3||{};_loadSections();},function(){evoMap={};_loadSections();});
     },function(){tradeData=[];_loadSections();});
   },function(){nextEvoMap={};_loadSections();});
 }
@@ -1537,7 +1549,7 @@ function buildBossTeamHtml(sectionName){
 }
 function renderBossTeamFromData(sectionName,data,stripId){
   if(!data||!data.entries||data.entries.length===0)return'<div id="'+stripId+'"></div>';
-  var isMulti=(sectionName==='Indigo Plateau'||sectionName==='Post-game');
+  var isMulti=(sectionName==='Indigo Plateau'||sectionName==='Post-game'||sectionName==='Cynthia'||sectionName==='Lance');
   var titleLabel=isMulti?'&#9876; Elite 4 &amp; Champion':'&#9876; '+sectionName+'\'s team';
   var html='<div class="boss-team-strip" id="'+stripId+'"><div class="boss-team-strip-title">'+titleLabel+'</div>';
   var starterFamily=inferStarterFamily();
@@ -1615,7 +1627,7 @@ function recordBossResult(sn,result,si){
     s.result='Defeated';
     apiPost('saveBossBattleLog',{trainerName:trainerName,sectionName:sn,slots:s.slots,result:'Defeated'},function(){},function(){});
     advanceSection(si);
-    if(sn==='Indigo Plateau'){openShareModal('champion');}
+    if(sn==='Indigo Plateau'||sn==='Cynthia'){openShareModal('champion');}
     else if(sn==='Post-game'){openShareModal('postgame');}
   }
 }
