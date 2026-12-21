@@ -1549,13 +1549,14 @@ function buildBossTeamHtml(sectionName){
 }
 function renderBossTeamFromData(sectionName,data,stripId){
   if(!data||!data.entries||data.entries.length===0)return'<div id="'+stripId+'"></div>';
-  var isMulti=(sectionName==='Indigo Plateau'||sectionName==='Post-game'||sectionName==='Cynthia'||sectionName==='Lance');
+  var isMulti=(sectionName==='Indigo Plateau'||sectionName==='Post-game'||sectionName==='Cynthia'||sectionName==='Lance'||sectionName==='E4Rematch');
+  var champRows=data.entries.filter(function(e){return e.boss===sectionName;}).length;
   var titleLabel=isMulti?'&#9876; Elite 4 &amp; Champion':'&#9876; '+sectionName+'\'s team';
   var html='<div class="boss-team-strip" id="'+stripId+'"><div class="boss-team-strip-title">'+titleLabel+'</div>';
   var starterFamily=inferStarterFamily();
   data.entries.forEach(function(entry){
     var isChampionEntry=(sectionName==='Indigo Plateau'||sectionName==='Post-game')&&entry.boss===sectionName;
-    if(isChampionEntry&&starterFamily){var notes=(entry.notes||'').toLowerCase();if(notes.indexOf(starterFamily.toLowerCase())<0)return;}
+    if(isChampionEntry&&starterFamily&&champRows>1){var notes=(entry.notes||'').toLowerCase();if(notes.indexOf(starterFamily.toLowerCase())<0)return;}
     html+='<div class="boss-team-group"><div class="boss-team-group-label">'+entry.boss+(entry.notes?' <span style="color:#555;font-size:9px;">'+entry.notes+'</span>':'')+'</div><div class="boss-team-members">';
     entry.team.forEach(function(m){html+='<div class="boss-team-member"><img src="https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(m.name)+'.png" onerror="this.onerror=null;" title="'+m.name+'"><div>'+m.name+'</div><div class="boss-team-level">Lv.'+m.level+'</div></div>';});
     html+='</div></div>';
