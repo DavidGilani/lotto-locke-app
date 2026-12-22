@@ -111,7 +111,8 @@
     .team-regular-grid { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
     .team-member { background:var(--surface-2); border-radius:10px; padding: 8px; text-align: center; border:2px solid var(--border); position: relative; width: 80px; box-sizing: border-box; flex-shrink: 0; }
     .team-member img { width: 56px; height: 56px; }
-    .team-member { -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
+    .team-member, .pkmn-card { -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
+    .team-member img, .pkmn-card img { -webkit-touch-callout:none; -webkit-user-drag:none; pointer-events:none; }
     .tm-more { position:absolute; top:2px; right:2px; border:none; background:transparent; color:var(--text-3); font-size:16px; line-height:1; padding:2px 4px; cursor:pointer; border-radius:6px; z-index:2; }
     .tm-more:hover { background:var(--surface); color:var(--text); }
     .tm-nick { font-weight:800; margin-top:4px; font-size:12px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -694,7 +695,11 @@
       .continue-title { font-size:20px; }
       .cta { width:100%; }
       .hero-ctas { flex-direction:column; }
-      #top-bar { padding:6px 10px; gap:6px; }
+      #top-bar { padding:6px 10px; gap:6px; flex-wrap:wrap; }
+      #top-bar #trainer-badge-text { flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      #top-bar .brand-btn { flex:0 0 auto; }
+      #top-bar::after { content:''; order:1; flex-basis:100%; height:0; }
+      #top-bar .top-bar-btn { order:2; flex:1 1 0; }
       .brand-word { display:none; }
       #trainer-badge-text { max-width:none; flex:1 1 auto; padding:6px 10px; }
       .top-bar-btn { padding:7px 9px; min-height:36px; font-size:13.5px; }
@@ -2457,6 +2462,8 @@ function saveNicknameFromMenu(){
   document.addEventListener('touchmove',function(e){if(!t)return;var pt=e.touches[0];if(Math.abs(pt.clientX-sx)>10||Math.abs(pt.clientY-sy)>10){clearTimeout(t);t=null;}},{passive:true});
   document.addEventListener('touchend',function(){if(t){clearTimeout(t);t=null;}});
   document.addEventListener('contextmenu',function(e){var c=cardOf(e);if(!c)return;e.preventDefault();openTeamMenu(c.getAttribute('data-route'));});
+  // on phones a plain tap opens the options too
+  document.addEventListener('click',function(e){var c=cardOf(e);if(!c||e.target.closest('button,input,a'))return;if(!window.matchMedia('(max-width:599px)').matches)return;if(Date.now()-teamMenuOpenedAt<700)return;openTeamMenu(c.getAttribute('data-route'));});
 })();
 function toggleFainted(pkmnName,routeId,isMandatory){
   var p=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===pkmnName&&myTeam[i].route===routeId){p=myTeam[i];break;}}if(!p)return;
