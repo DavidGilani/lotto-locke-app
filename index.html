@@ -1603,13 +1603,62 @@ function buildInlinePicksHtml(senderTrainer,senderDisplay,sectionName,picks,mand
   html+='</div>';
   if(!alreadyChosen)html+='<p style="color:var(--text-3);font-size:13.5px;text-align:center;margin:0 0 4px;">Choose one Pok\u00e9mon '+senderDisplay+' must <b>catch</b> (Mandate) and one that\'s <b>banned</b> for the rest of their run (Exclude).</p>';
   html+='<div id="inline-picks-status" style="color:var(--c-green);font-size:14.5px;margin-top:10px;text-align:center;min-height:20px;"></div>';
+  if(picks.length)html+='<button class="invite-cta primary" style="max-width:340px;margin:10px auto 0;" onclick="shareFriendPicks(this,\''+esc(senderTrainer)+'\',\''+esc(sectionName)+'\')">&#128228; Share with '+escHtml(senderDisplay)+'</button><div style="font-size:12.5px;color:var(--text-3);text-align:center;margin-top:6px;">'+(alreadyChosen?'Your choices are already saved to their run. Send them a picture as a nudge!':'Send them what you spun so far.')+'</div>';
   html+='</div>';
   return html;
+}
+function loadImgViaProxy(url){
+  return new Promise(function(res){
+    apiGet('getImageProxy',{url:url},function(r){
+      if(!r||!r.base64){res(null);return;}
+      var im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=r.base64;
+    },function(){res(null);});
+  });
+}
+function shareFriendPicks(btn,senderTrainer,sectionName){
+  var orig=btn.innerHTML;btn.disabled=true;btn.innerHTML='Making image…';
+  var who=friendDisplayNames[senderTrainer]||senderTrainer;
+  var me=trainerDisplayName||'Your friend';
+  apiGet('getPicksState',{trainer:senderTrainer,section:sectionName},function(state){
+    var picks=(state&&state.picks||[]).map(function(p){return p.pokemon;});
+    Promise.all(picks.map(function(n){return loadImgViaProxy('https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(n)+'.png');})).then(function(imgs){
+      var W=1080,H=1080,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
+      var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b2140');g.addColorStop(1,'#2b1838');x.fillStyle=g;x.fillRect(0,0,W,H);
+      x.textAlign='center';x.fillStyle='#ffd166';x.font='bold 44px system-ui,sans-serif';x.fillText('LOTTO-LOCKE',W/2,110);
+      x.fillStyle='#fff';x.font='bold 58px system-ui,sans-serif';x.fillText(me+' has decided your fate!',W/2,210,W-80);
+      x.fillStyle='#c9cbe0';x.font='36px system-ui,sans-serif';x.fillText(who+' · '+sectionName,W/2,270,W-80);
+      var n=Math.max(picks.length,1),cw=300,gap=30,x0=(W-(n*cw+(n-1)*gap))/2;
+      picks.forEach(function(p,i){
+        var cx=x0+i*(cw+gap),cy=340,ch=520;
+        var isM=state.mandate===p,isE=state.exclude===p;
+        x.fillStyle=isM?'rgba(46,213,115,.18)':isE?'rgba(255,71,87,.18)':'rgba(255,255,255,.07)';
+        x.strokeStyle=isM?'#2ed573':isE?'#ff4757':'rgba(255,255,255,.25)';x.lineWidth=6;
+        x.beginPath();if(x.roundRect)x.roundRect(cx,cy,cw,ch,28);else x.rect(cx,cy,cw,ch);x.fill();x.stroke();
+        if(imgs[i]){x.imageSmoothingEnabled=false;x.drawImage(imgs[i],cx+20,cy+30,cw-40,cw-40);}
+        x.fillStyle='#fff';x.font='bold 40px system-ui,sans-serif';x.fillText(p,cx+cw/2,cy+cw+40,cw-20);
+        if(isM||isE){x.fillStyle=isM?'#2ed573':'#ff4757';x.beginPath();if(x.roundRect)x.roundRect(cx+30,cy+ch-110,cw-60,70,35);else x.rect(cx+30,cy+ch-110,cw-60,70);x.fill();
+          x.fillStyle=isM?'#062':'#fff';x.font='bold 29px system-ui,sans-serif';x.fillText(isM?'MUST CATCH':'BANNED',cx+cw/2,cy+ch-63);}
+      });
+      x.fillStyle='#c9cbe0';x.font='32px system-ui,sans-serif';
+      x.fillText(state.mandate&&state.exclude?'Catch it. Avoid it. Good luck!':'Picks are in. Time to choose!',W/2,960);
+      x.fillStyle='#8c90b8';x.font='28px system-ui,sans-serif';x.fillText('lotto-locke.com',W/2,1020);
+      var link=location.origin+'/?picks='+encodeURIComponent(senderTrainer)+'&section='+encodeURIComponent(sectionName);
+      var text=me+' picked your Pokémon for '+sectionName+'! '+(state.mandate?'Must catch: '+state.mandate+'. ':'')+(state.exclude?'Banned: '+state.exclude+'. ':'')+link;
+      c.toBlob(function(blob){
+        btn.disabled=false;btn.innerHTML=orig;
+        var file=new File([blob],'lotto-locke-picks.png',{type:'image/png'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],text:text}).catch(function(){});return;}
+        if(navigator.share){navigator.share({title:'Lotto-Locke picks',text:text}).catch(function(){});}
+        var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lotto-locke-picks.png';document.body.appendChild(a);a.click();a.remove();
+        var st=document.getElementById('inline-picks-status');if(st)st.innerText='Image saved. Send it to '+who+'!';
+      },'image/png');
+    });
+  },function(){btn.disabled=false;btn.innerHTML=orig;});
 }
 function inlineChoose(senderTrainer,sectionName,pkmnName,spinType){
   var statusEl=document.getElementById('inline-picks-status');
   if(statusEl)statusEl.innerText='Saving...';
-  apiPost('saveJourneyResult',{trainerName:senderTrainer,sectionName:sectionName,spinType:spinType,pokemon:pkmnName,version:'FireRed'},function(){
+  apiPost('saveJourneyResult',{trainerName:senderTrainer,sectionName:sectionName,spinType:spinType,pokemon:pkmnName},function(){
     apiGet('getPicksState',{trainer:senderTrainer,section:sectionName},function(state){
       var senderDisplay=friendDisplayNames[senderTrainer]||senderTrainer;
       var content=document.getElementById('friend-view-content');
