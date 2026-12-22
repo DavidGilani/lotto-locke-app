@@ -6,7 +6,7 @@ import time
 import hmac
 import hashlib
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, quote
 
@@ -213,18 +213,10 @@ def load_trainer(body):
             pass
 
         # Pick notifications
-        pick_notifications = []
         try:
-            notif_result = db().table("notifications").select("*").eq("recipient", account).eq("viewed", False).execute()
-            for n in notif_result.data:
-                sender_dn = display_names_map.get(n["sender"], n["sender"])
-                pick_notifications.append({
-                    "sender": n["sender"],
-                    "senderDisplayName": sender_dn,
-                    "section": n["section"]
-                })
+            pick_notifications = open_pick_requests(account, friends)
         except Exception:
-            pass
+            pick_notifications = []
 
         return ok({
             "success": True,
@@ -346,6 +338,31 @@ def accept_invite(body):
     except Exception as e:
         return err(str(e))
 
+def open_pick_requests(account, friends):
+    """Friends' pick requests that still need this account's help. Whether one is
+    outstanding comes from the friend's run (picks not finished), not from whether
+    the notification was seen, so a request can't get lost by opening the panel."""
+    since = (datetime.utcnow() - timedelta(days=30)).isoformat()
+    pairs = []
+    for n in db().table("notifications").select("*").eq("recipient", account).order("id").execute().data:
+        pair = (n["sender"], n["section"])
+        if base(n["sender"]) in friends and (n.get("created_at") or since) >= since and pair not in pairs:
+            pairs.append(pair)
+    if not pairs: return []
+    senders = list({p[0] for p in pairs})
+    info = {r["trainer"]: r for r in db().table("trainers").select("trainer,display_name,version").in_("trainer", senders).execute().data}
+    done = {}
+    for r in db().table("journey_results").select("trainer,section,spin_type").in_("trainer", senders).execute().data:
+        done.setdefault((r["trainer"], r["section"]), set()).add(r["spin_type"])
+    out = []
+    for sender, section in pairs:
+        if sender not in info: continue
+        version = info[sender].get("version") or "FireRed"
+        types = done.get((sender, pfx(version, section)), set())
+        if not types & {"PickRequest", "Pick1", "Pick2", "Pick3"} or {"Mandate", "Exclude"} <= types: continue
+        out.append({"sender": sender, "senderDisplayName": info[sender].get("display_name") or base(sender), "section": section})
+    return out
+
 def get_friend_updates(body):
     """Small poll: friend requests, acceptances and pick notifications for an account."""
     try:
@@ -358,15 +375,14 @@ def get_friend_updates(body):
                 other = r["recipient"] if r["requester"] == account else r["requester"]
                 if other not in friends: friends.append(other)
                 if r["requester"] == account and not r.get("notified", False): accepted.append(other)
-        notes = db().table("notifications").select("*").eq("recipient", account).eq("viewed", False).execute().data
-        names = set(friends + accepted + [p["from"] for p in pending] + [n["sender"] for n in notes])
+        notes = open_pick_requests(account, friends)
+        names = set(friends + accepted + [p["from"] for p in pending])
         dn = {}
         if names:
             for row in db().table("trainers").select("trainer,display_name").in_("trainer", list(names)).execute().data:
                 dn[row["trainer"]] = row.get("display_name") or row["trainer"]
         return ok({"pendingRequests": pending, "friends": friends, "newAcceptances": accepted,
-                   "pickNotifications": [{"sender": n["sender"], "senderDisplayName": dn.get(n["sender"], n["sender"]),
-                                          "section": n["section"]} for n in notes],
+                   "pickNotifications": notes,
                    "friendDisplayNames": dn})
     except Exception as e:
         return err(str(e))

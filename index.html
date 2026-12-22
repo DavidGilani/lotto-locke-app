@@ -307,6 +307,11 @@
     #trainer-badge-text { cursor:pointer; }
     #share-toast { position:fixed; left:50%; bottom:18px; transform:translate(-50%,140%); z-index:9000; display:flex; align-items:center; gap:10px; background:var(--surface); color:var(--text); border:1px solid var(--border); box-shadow:var(--shadow-lg); border-radius:999px; padding:8px 8px 8px 16px; font-weight:700; font-size:14px; transition:transform .3s; max-width:calc(100vw - 32px); }
     .pun-share { border:none; border-radius:999px; background:var(--c-blue); color:#fff; font-weight:800; font-size:12.5px; padding:6px 10px; cursor:pointer; margin-left:6px; align-self:center; white-space:nowrap; }
+    #pick-banner { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom)); z-index:5100; width:calc(100% - 24px); max-width:520px; box-sizing:border-box; display:flex; align-items:center; gap:10px; background:var(--surface); color:var(--text); border:2px solid #f0a500; border-radius:16px; box-shadow:var(--shadow-lg); padding:10px 8px 10px 14px; font-size:14px; line-height:1.35; }
+    #pick-banner .pb-text { flex:1; min-width:0; overflow-wrap:anywhere; }
+    #pick-banner .pb-go { border:none; border-radius:999px; background:#f0a500; color:#000; font-weight:800; font-size:14px; padding:10px 14px; cursor:pointer; white-space:nowrap; }
+    #pick-banner .pb-x { border:none; background:transparent; color:var(--text-3); font-size:15px; padding:8px; cursor:pointer; }
+    body:has(#friend-view-overlay.active) #pick-banner, body:has(#wheel-modal.active) #pick-banner { display:none; }
     #share-toast.show { transform:translate(-50%,0); }
     #share-toast span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     #share-toast button { border:none; border-radius:999px; padding:8px 14px; font-weight:800; cursor:pointer; background:var(--c-blue); color:#fff; white-space:nowrap; }
@@ -1340,7 +1345,7 @@ function resetState(){
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];
   twoPlayerWinners=[];twoPlayerSpinCount=0;GAME_MODE='solo';pendingTradeData=null;
   bossBattleState={};bossCache={};loadRules(null);pendingRulesSetup=false;
-  myFriends=[];myPendingRequests=[];myNewAcceptances=[];myPickNotifications=[];pendingRequestsViewed=false;sentRequests={};friendDisplayNames={};
+  myFriends=[];myPendingRequests=[];myNewAcceptances=[];myPickNotifications=[];pendingRequestsViewed=false;sentRequests={};friendDisplayNames={};pickBannerHidden={};renderPickBanner();
   var banner=document.getElementById('journey-punishment-banner');if(banner)banner.innerHTML='';
 }
 
@@ -1405,7 +1410,7 @@ function openInAppFriendView(friendTrainerName,friendDisplayName){
     content.innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--c-red);">Error loading run: '+err.message+'</div>';
   });
 }
-function closeInAppFriendView(){document.getElementById('friend-view-overlay').classList.remove('active','from-link');document.getElementById('friend-view-content').innerHTML='';}
+function closeInAppFriendView(){setTimeout(pollFriendUpdates,300);document.getElementById('friend-view-overlay').classList.remove('active','from-link');document.getElementById('friend-view-content').innerHTML='';}
 
 function buildInAppFriendViewHtml(data){
   var displayName=data.displayName,version=data.version,gameMode=data.gameMode;
@@ -1575,9 +1580,6 @@ function openFriendsModal(){
   document.getElementById('friends-search-results').innerHTML='';
   renderFriendsPending();renderPickNotifications();renderFriendsList();
   document.getElementById('friends-modal').classList.add('active');
-  if(myPickNotifications&&myPickNotifications.length>0){
-    apiPost('markPickNotificationsViewed',{trainerName:trainerName},function(){myPickNotifications=[];},function(){});
-  }
 }
 function closeFriendsModal(){document.getElementById('friends-modal').classList.remove('active');}
 function renderFriendsPending(){
@@ -1872,9 +1874,9 @@ function pollFriendUpdates(){
     var oldReq=myPendingRequests.map(function(r){return r.from;}).sort(),newReq=(res.pendingRequests||[]).map(function(r){return r.from;}).sort();
     var oldNotes=(myPickNotifications||[]).map(function(n){return n.sender+'|'+n.section;}).sort(),newNotes=(res.pickNotifications||[]).map(function(n){return n.sender+'|'+n.section;}).sort();
     var fresh=newReq.some(function(x){return oldReq.indexOf(x)<0;})||newNotes.some(function(x){return oldNotes.indexOf(x)<0;})||(res.newAcceptances||[]).length>0;
-    var changed=fresh||key(oldReq)!==key(newReq)||key(myFriends.slice().sort())!==key((res.friends||[]).slice().sort());
+    var changed=fresh||key(oldNotes)!==key(newNotes)||key(oldReq)!==key(newReq)||key(myFriends.slice().sort())!==key((res.friends||[]).slice().sort());
     myPendingRequests=res.pendingRequests||[];myFriends=res.friends||[];
-    if(!document.getElementById('friends-modal').classList.contains('active'))myPickNotifications=res.pickNotifications||[];
+    myPickNotifications=res.pickNotifications||[];
     if((res.newAcceptances||[]).length){
       res.newAcceptances.forEach(function(f){if(myNewAcceptances.indexOf(f)<0)myNewAcceptances.push(f);delete sentRequests[f];});
       apiPost('markAcceptancesNotified',{trainerName:accountName||trainerName},function(){},function(){});
@@ -1888,11 +1890,26 @@ function pollFriendUpdates(){
 }
 function startFriendPolling(){if(friendPollTimer)clearInterval(friendPollTimer);friendPollTimer=setInterval(pollFriendUpdates,30000);}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)pollFriendUpdates();});
+// Obvious prompt for a friend's outstanding pick request, shown over the home screen and the run
+var pickBannerHidden={};
+function pickNoteKey(n){return n.sender+'|'+n.section;}
+function renderPickBanner(){
+  var el=document.getElementById('pick-banner');
+  var n=trainerName?(myPickNotifications||[]).filter(function(x){return!pickBannerHidden[pickNoteKey(x)];})[0]:null;
+  if(!n){if(el)el.remove();return;}
+  if(!el){el=document.createElement('div');el.id='pick-banner';document.body.appendChild(el);}
+  if(n.senderDisplayName)friendDisplayNames[n.sender]=n.senderDisplayName;
+  el.innerHTML='<div class="pb-text"><b>'+escHtml(n.senderDisplayName||n.sender)+'</b> needs you to spin for <b>'+escHtml(n.section)+'</b></div><button class="pb-go">\uD83C\uDFB0 Spin now</button><button class="pb-x" aria-label="Later">&#x2715;</button>';
+  el.querySelector('.pb-go').onclick=function(){closeHomeOverlay();openPicksForFriend(n.sender,n.section);};
+  el.querySelector('.pb-x').onclick=function(){pickBannerHidden[pickNoteKey(n)]=true;renderPickBanner();};
+}
 function updateFriendsBtnBadge(){
+  renderPickBanner();
   var btn=document.getElementById('friends-btn');if(!btn)return;
-  var count=(myPendingRequests?myPendingRequests.length:0)+(myNewAcceptances?myNewAcceptances.length:0)+(myPickNotifications?myPickNotifications.length:0);
+  // pick requests keep counting until they're done; the rest clear once looked at
+  var count=(pendingRequestsViewed?0:(myPendingRequests?myPendingRequests.length:0)+(myNewAcceptances?myNewAcceptances.length:0))+(myPickNotifications?myPickNotifications.length:0);
   var FICO='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20.5c0-3.8 3.1-6.2 7-6.2s7 2.4 7 6.2z"/><path d="M15.8 14.4c3.6-.2 6.7 1.9 6.7 5.6h-5.3c0-2.2-.5-4-1.4-5.6z"/></svg>';
-  if(count>0&&!pendingRequestsViewed){btn.innerHTML=FICO+' ('+count+')';btn.style.borderColor='#f0a500';btn.style.color='var(--c-amber)';}
+  if(count>0){btn.innerHTML=FICO+' ('+count+')';btn.style.borderColor='#f0a500';btn.style.color='var(--c-amber)';}
   else{btn.innerHTML=FICO;btn.style.borderColor='';btn.style.color='';}
 }
 
