@@ -970,6 +970,7 @@
     <div class="friends-section-label" style="margin-top:16px;">Invite a friend to this game</div>
     <div style="font-size:13px;color:var(--text-3);margin-bottom:4px;">Anyone who opens the link can join with your rules for this game, and becomes your friend.</div>
     <button class="invite-cta secondary" onclick="copyInviteLink(this)">&#128279; Copy invite link</button>
+    <button class="invite-cta secondary" onclick="logOut()">Log out on this device</button>
     <div class="friends-error" id="games-error"></div>
     <button class="friends-modal-close" onclick="closeGamesModal()">Close</button>
   </div>
@@ -1025,6 +1026,7 @@
         <button class="cta cta-primary" id="welcome-resume-btn" onclick="closeHomeOverlay()">Continue your run</button>
         <button class="cta cta-ghost" onclick="startNewAdventureFromHome()">New adventure</button>
         <button class="cta cta-ghost" onclick="loadDifferentSave()">Load a different save</button>
+        <button class="cta cta-ghost" onclick="logOut()">Log out</button>
       </div>
     </section>
 
@@ -2026,6 +2028,7 @@ function confirmTrainer(){
       GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';sessionToken=res.token||'';
       myFriends=[];myPendingRequests=[];pendingRequestsViewed=false;sentRequests={};
       try{localStorage.setItem('lottoLockeTrainerName',res.trainerName);}catch(e){}
+      rememberLogin(res.trainerName,sessionToken);
       accountName=res.trainerName;myRuns=[{trainer:res.trainerName,version:GAME_VERSION,gameMode:GAME_MODE}];
       loadRules(null);pendingRulesSetup=true;
       if(pendingInvite){var inv=pendingInvite;pendingInvite=null;
@@ -2043,6 +2046,33 @@ function confirmTrainer(){
       if(pendingInvite)joinInviteAsExisting();
     },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
   }
+}
+
+// ---------- stay logged in on this device ----------
+var LOGIN_KEY='lottoLockeLogin';
+function rememberLogin(name,token){if(!name||!token)return;try{localStorage.setItem(LOGIN_KEY,JSON.stringify({name:name,token:token}));}catch(e){}}
+function forgetLogin(){try{localStorage.removeItem(LOGIN_KEY);}catch(e){}}
+function savedLogin(){try{var l=JSON.parse(localStorage.getItem(LOGIN_KEY)||'null');return l&&l.name&&l.token?l:null;}catch(e){return null;}}
+function logOut(){
+  if(!confirm('Log out on this device? You\'ll need your trainer name and PIN to get back in.'))return;
+  forgetLogin();location.href=location.pathname;
+}
+function autoLogin(){
+  var l=savedLogin();if(!l)return;
+  var urlTrainer='';try{urlTrainer=(new URLSearchParams(location.search).get('trainer')||'').toLowerCase();}catch(e){}
+  if(urlTrainer&&urlTrainer!==l.name)return;
+  closeHomeOverlay();
+  document.getElementById('sections-container').innerHTML='<p style="color:var(--text-3);padding:20px 0;text-align:center;">Loading your adventure...</p>';
+  // the player may have started logging in as someone else while this was loading
+  function busy(){return!!trainerName||document.getElementById('trainer-modal').classList.contains('active');}
+  apiPost('loadTrainer',{trainerName:l.name,token:l.token,followActive:true},function(res){
+    if(busy())return;
+    applyLoadedTrainer(res);onTrainerReady(true);
+  },function(err){
+    // only drop the saved login if the server turned it down, not on a bad connection
+    if(/PIN|not found/i.test((err&&err.message)||''))forgetLogin();
+    if(!busy())openHomeOverlay();
+  });
 }
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}
@@ -2064,6 +2094,7 @@ document.addEventListener('DOMContentLoaded',function(){
     else if(qp.get('invite')){openInviteFromLink(qp.get('invite'),qp.get('v'));}
     else if(picksParam&&qp.get('section')){document.getElementById('friend-view-overlay').classList.add('from-link');openPicksForFriend(picksParam,qp.get('section'));}
   }catch(e){}
+  autoLogin();
   var ni=document.getElementById('trainer-name-input'),pi=document.getElementById('trainer-pin-input');
   if(ni)ni.addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('trainer-pin-input').focus();});
   if(pi)pi.addEventListener('keydown',function(e){if(e.key==='Enter')confirmTrainer();});
@@ -2092,6 +2123,7 @@ function applyLoadedTrainer(res){
       sentRequests={};
       accountName=res.account||res.trainerName;myRuns=res.runs||[];
       try{localStorage.setItem('lottoLockeTrainerName',accountName);}catch(e){}
+      rememberLogin(accountName,sessionToken);
       updateFriendsBtnBadge();
 }
 // ============================================================
