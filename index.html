@@ -554,6 +554,14 @@
     .pkmn-card:not(.locked):not(.excluded):hover img { transform:scale(1.22) translateY(-2px); }
     .route-row.completed .route-label { background:color-mix(in srgb, #2ed573 22%, var(--surface-3)); color:var(--c-green); }
     .route-row.completed .route-label::before { content:"\2713  "; }
+    /* caught routes collapse to just their green header; tap it to open again */
+    .route-row.completed { flex-direction:column; cursor:pointer; }
+    .route-row.completed .route-label { width:auto !important; min-width:0 !important; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .route-row.completed:not(.expanded) .pkmn-grid { display:none; }
+    .rl-caught { font-weight:700; color:var(--text-2); font-size:.92em; }
+    .rl-caught img { width:28px; height:28px; vertical-align:middle; image-rendering:pixelated; }
+    .rl-chev { margin-left:auto; color:var(--text-3); font-size:.9em; }
+    .route-row.completed.expanded .rl-chev { transform:rotate(180deg); }
     @media (min-width: 600px) {
       .pkmn-card { width:90px; font-size:13px; }
       .pkmn-card img { width:72px; height:72px; }
@@ -3093,7 +3101,7 @@ var ROUTE_FILTERS=[['all','All'],['open','\u2705 Catch now'],['later','\uD83D\uD
 var routeFilterState={};
 function buildRouteToolbar(sectionName,index,routes){
   var counts={all:routes.length,open:0,later:0,done:0,ug:0};
-  routes.forEach(function(r){var s=routeStatus(r);if(counts[s]!==undefined)counts[s]++;if(/Cave|Cavern/.test(r.name)&&r.entries.some(function(e){return e.opts.some(function(o){return o.m.indexOf('ug')===0;});}))counts.ug++;});
+  routes.forEach(function(r){var s=routeStatus(r);if(counts[s]!==undefined)counts[s]++;if(/Cave|Cavern|Underground/.test(r.name)&&r.entries.some(function(e){return e.opts.some(function(o){return o.m.indexOf('ug')===0;});}))counts.ug++;});
   if(routes.length<4)return'';
   var cur=routeFilterState[sectionName]||'all';
   var html='<div class="route-toolbar">';
@@ -3114,9 +3122,9 @@ function setRouteFilter(index,sectionName,cat){routeFilterState[sectionName]=cat
 // ---------- route rows ----------
 function buildRouteRowHtml(route,sectionShort,noCatch){
   var done=routeDoneBy(route);var st=routeStatus(route);
-  var isUg=/Cave|Cavern/.test(route.name)&&route.entries.some(function(e){return e.opts.some(function(o){return o.m.indexOf('ug')===0;});});
+  var isUg=/Cave|Cavern|Underground/.test(route.name)&&route.entries.some(function(e){return e.opts.some(function(o){return o.m.indexOf('ug')===0;});});
   var icons={};route.entries.forEach(function(e){e.opts.forEach(function(o){if(METHOD_TAG[o.m]&&o.m.indexOf('ug')!==0)icons[METHOD_TAG[o.m]]=1;});});
-  var html='<div class="route-row'+(done?' completed':'')+'" id="'+route.id+'" data-status="'+st+'"'+(isUg?' data-ug="1"':'')+'><div class="route-label">'+route.name+(Object.keys(icons).length?'<div class="route-icons">'+Object.keys(icons).join(' ')+'</div>':'')+'</div><div class="pkmn-grid">';
+  var html='<div class="route-row'+(done?' completed':'')+'" id="'+route.id+'" data-status="'+st+'"'+(isUg?' data-ug="1"':'')+'><div class="route-label"'+(done?' onclick="this.parentNode.classList.toggle(\'expanded\')"':'')+'>'+route.name+(done?'<span class="rl-caught">'+getPokemonSpriteTag(done.name,'loading="lazy"','',sectionShort)+' '+escHtml(done.nickname||done.name)+'</span><span class="rl-chev">\u25BE</span>':(Object.keys(icons).length?'<div class="route-icons">'+Object.keys(icons).join(' ')+'</div>':''))+'</div><div class="pkmn-grid">';
   route.entries.forEach(function(e){
     var p=e.p;var isCaught=!!(done&&done.name===p)||myTeam.some(function(t){return t.route===route.id&&(t.name===p||t.originalName===p);});
     var isUnavail=isPokemonUnavailable(p)&&!isCaught;
