@@ -304,6 +304,7 @@
     .invite-cta.secondary { background:var(--surface-2); color:var(--text-2); border:1px solid var(--border); }
     #trainer-badge-text { cursor:pointer; }
     #share-toast { position:fixed; left:50%; bottom:18px; transform:translate(-50%,140%); z-index:9000; display:flex; align-items:center; gap:10px; background:var(--surface); color:var(--text); border:1px solid var(--border); box-shadow:var(--shadow-lg); border-radius:999px; padding:8px 8px 8px 16px; font-weight:700; font-size:14px; transition:transform .3s; max-width:calc(100vw - 32px); }
+    .pun-share { border:none; border-radius:999px; background:var(--c-blue); color:#fff; font-weight:800; font-size:12.5px; padding:6px 10px; cursor:pointer; margin-left:6px; align-self:center; white-space:nowrap; }
     #share-toast.show { transform:translate(-50%,0); }
     #share-toast span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     #share-toast button { border:none; border-radius:999px; padding:8px 14px; font-weight:800; cursor:pointer; background:var(--c-blue); color:#fff; white-space:nowrap; }
@@ -1738,6 +1739,8 @@ function curSection(){return sectionsData[currentSectionIndex]?sectionsData[curr
 function sharePunishment(name,fullText,duration){
   showShareToast({title:meName()+' got punished!',subtitle:verLabel(GAME_VERSION)+' · '+(curSection()||''),big:{heading:name,body:fullText||'',color:'#cc88ff'},footer:'Lasts '+duration+' section'+(duration>1?'s':''),text:meName()+' spun a punishment: '+name+(fullText?' – '+fullText:''),file:'punishment.png'},'Punishment: '+name);
 }
+function punShareObj(p){var d=p.duration||1;return{title:meName()+' got punished!',subtitle:verLabel(GAME_VERSION)+' · '+(curSection()||''),big:{heading:p.punishment,body:p.fullText||'',color:'#cc88ff'},footer:p.expiresAfterSection?'Until after '+p.expiresAfterSection:'Lasts '+d+' section'+(d>1?'s':''),text:meName()+' spun a punishment: '+p.punishment+(p.fullText?' – '+p.fullText:''),file:'punishment.png'};}
+function sharePunishmentByName(name,btn){for(var i=punishments.length-1;i>=0;i--){if(punishments[i].punishment===name){shareEvent(punShareObj(punishments[i]),btn);return;}}}
 function shareFaint(name){
   var nk=(myTeam.filter(function(m){return m.name===name&&m.nickname;})[0]||{}).nickname;
   showShareToast({title:'RIP '+(nk?nk+' the '+name:name),subtitle:meName()+' · '+verLabel(GAME_VERSION)+' · '+(curSection()||''),cards:[{name:name,label:'FAINTED',color:'#ff4757',faded:true}],footer:'Gone but not forgotten.',text:name+' has fainted in '+meName()+'\'s Lotto-Locke 😢',file:'fainted.png'},name+' fainted');
@@ -2539,7 +2542,7 @@ function renderPunishmentBanner(){
   var active=getActivePunishmentsForCurrentSection();
   if(active.length>0){
     var html='<div class="punishment-banner"><h4>Active Punishments</h4>';
-    active.forEach(function(p,idx){html+='<div class="punishment-item"><div class="punishment-item-name">'+p.punishment+'</div><div class="punishment-item-text">'+p.fullText+'</div><div class="punishment-item-duration">Until after: '+p.expiresAfterSection+'</div><button class="punishment-item-remove" onclick="removePunishment('+idx+')">&#x2715;</button></div>';});
+    active.forEach(function(p,idx){html+='<div class="punishment-item"><div class="punishment-item-name">'+p.punishment+'</div><div class="punishment-item-text">'+p.fullText+'</div><div class="punishment-item-duration">Until after: '+p.expiresAfterSection+'</div><button class="pun-share" onclick="sharePunishmentByName(\''+esc(p.punishment)+'\',this)" title="Share">&#128228;</button><button class="punishment-item-remove" onclick="removePunishment('+idx+')">&#x2715;</button></div>';});
     html+='</div>';bannerDiv.innerHTML=html;
   }else bannerDiv.innerHTML='';
 }
@@ -3257,7 +3260,7 @@ function renderSections(){
     var effectiveNoNew=isIndigoNoNew||(sectionNoNew&&!sectionNoNew.hasNormalWheel&&(sectionNoNew.noBonus||bonusPool.length>0||cullPool.length>0));
     if(index>0&&(R('sectionPunishment')||sectionPun)){
       card+='<div class="step-label">Step '+stepNum+': Spin Punishment Wheel</div>';stepNum++;
-      if(sectionPun){card+='<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">Punishment: '+sectionPun.punishment+'</div><div style="color:var(--text-2);font-size:12.5px;margin-top:2px;">'+sectionPun.fullText+'</div><div style="font-size:11.5px;color:var(--text-2);margin-top:2px;">Until after: '+sectionPun.expiresAfterSection+'</div></div><button class="spin-result-remove" onclick="removeSectionPunishment(\''+esc(section.shortName)+'\',\''+esc(sectionPun.punishment)+'\')">&#x2715;</button></div>';}
+      if(sectionPun){card+='<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">Punishment: '+sectionPun.punishment+'</div><div style="color:var(--text-2);font-size:12.5px;margin-top:2px;">'+sectionPun.fullText+'</div><div style="font-size:11.5px;color:var(--text-2);margin-top:2px;">Until after: '+sectionPun.expiresAfterSection+'</div></div><button class="pun-share" onclick="sharePunishmentByName(\''+esc(sectionPun.punishment)+'\',this)" title="Share">&#128228; Share</button><button class="spin-result-remove" onclick="removeSectionPunishment(\''+esc(section.shortName)+'\',\''+esc(sectionPun.punishment)+'\')">&#x2715;</button></div>';}
       else{card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-punishment" onclick="initPunishmentWheel(\''+esc(section.shortName)+'\')">Spin Punishment Wheel</button></div>';}
       if(isCurrent&&R('sectionPunishment')){card+='<button class="spin-btn-extra-pun" onclick="initPunishmentWheel(\''+esc(section.shortName)+'-extra\')">&#127908; Spin extra punishment</button>';}
     }
