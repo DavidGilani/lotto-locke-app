@@ -344,6 +344,31 @@ def accept_invite(body):
     except Exception as e:
         return err(str(e))
 
+def get_friend_updates(body):
+    """Small poll: friend requests, acceptances and pick notifications for an account."""
+    try:
+        account = base(body.get("trainerName", "").strip().lower())
+        pending, friends, accepted = [], [], []
+        for r in db().table("friends").select("*").or_(f"requester.eq.{account},recipient.eq.{account}").execute().data:
+            if r["status"] == "pending" and r["recipient"] == account:
+                pending.append({"from": r["requester"], "timestamp": r.get("timestamp", "")})
+            elif r["status"] == "accepted" and account in (r["requester"], r["recipient"]):
+                other = r["recipient"] if r["requester"] == account else r["requester"]
+                if other not in friends: friends.append(other)
+                if r["requester"] == account and not r.get("notified", False): accepted.append(other)
+        notes = db().table("notifications").select("*").eq("recipient", account).eq("viewed", False).execute().data
+        names = set(friends + accepted + [p["from"] for p in pending] + [n["sender"] for n in notes])
+        dn = {}
+        if names:
+            for row in db().table("trainers").select("trainer,display_name").in_("trainer", list(names)).execute().data:
+                dn[row["trainer"]] = row.get("display_name") or row["trainer"]
+        return ok({"pendingRequests": pending, "friends": friends, "newAcceptances": accepted,
+                   "pickNotifications": [{"sender": n["sender"], "senderDisplayName": dn.get(n["sender"], n["sender"]),
+                                          "section": n["section"]} for n in notes],
+                   "friendDisplayNames": dn})
+    except Exception as e:
+        return err(str(e))
+
 def mark_acceptances_notified(body):
     try:
         name = body.get("trainerName", "").strip().lower(); name = base(name)
@@ -2077,6 +2102,7 @@ POST_ACTIONS = {
     "sendPickNotification": send_pick_notification,
     "markPickNotificationsViewed": mark_pick_notifications_viewed,
     "saveRules": save_rules,
+    "getFriendUpdates": get_friend_updates,
     "startRun": start_run,
     "switchRun": switch_run,
     "acceptInvite": accept_invite,

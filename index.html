@@ -1697,6 +1697,32 @@ function viewFriendInApp(friendTrainer){
   closeFriendsModal();
   openInAppFriendView(friendTrainer,friendDisplayNames[friendTrainer]||friendTrainer);
 }
+var friendPollTimer=null;
+function pollFriendUpdates(){
+  if(!trainerName||!sessionToken||document.hidden)return;
+  apiPost('getFriendUpdates',{trainerName:accountName||trainerName},function(res){
+    if(!res||res.error)return;
+    var dn=res.friendDisplayNames||{};Object.keys(dn).forEach(function(k){friendDisplayNames[k]=dn[k];});
+    var key=function(a){return JSON.stringify(a||[]);};
+    var oldReq=myPendingRequests.map(function(r){return r.from;}).sort(),newReq=(res.pendingRequests||[]).map(function(r){return r.from;}).sort();
+    var oldNotes=(myPickNotifications||[]).map(function(n){return n.sender+'|'+n.section;}).sort(),newNotes=(res.pickNotifications||[]).map(function(n){return n.sender+'|'+n.section;}).sort();
+    var fresh=newReq.some(function(x){return oldReq.indexOf(x)<0;})||newNotes.some(function(x){return oldNotes.indexOf(x)<0;})||(res.newAcceptances||[]).length>0;
+    var changed=fresh||key(oldReq)!==key(newReq)||key(myFriends.slice().sort())!==key((res.friends||[]).slice().sort());
+    myPendingRequests=res.pendingRequests||[];myFriends=res.friends||[];
+    if(!document.getElementById('friends-modal').classList.contains('active'))myPickNotifications=res.pickNotifications||[];
+    if((res.newAcceptances||[]).length){
+      res.newAcceptances.forEach(function(f){if(myNewAcceptances.indexOf(f)<0)myNewAcceptances.push(f);delete sentRequests[f];});
+      apiPost('markAcceptancesNotified',{trainerName:accountName||trainerName},function(){},function(){});
+    }
+    if(fresh)pendingRequestsViewed=false;
+    if(changed){
+      updateFriendsBtnBadge();
+      if(document.getElementById('friends-modal').classList.contains('active')){renderFriendsPending();renderPickNotifications();renderFriendsList();}
+    }
+  },function(){});
+}
+function startFriendPolling(){if(friendPollTimer)clearInterval(friendPollTimer);friendPollTimer=setInterval(pollFriendUpdates,30000);}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)pollFriendUpdates();});
 function updateFriendsBtnBadge(){
   var btn=document.getElementById('friends-btn');if(!btn)return;
   var count=(myPendingRequests?myPendingRequests.length:0)+(myNewAcceptances?myNewAcceptances.length:0)+(myPickNotifications?myPickNotifications.length:0);
@@ -1986,6 +2012,7 @@ function joinInviteAsExisting(){
   createRunAndLoad(inv.version,inv.gameMode,inv.rules,function(err){if(err)alert(err);});
 }
 function onTrainerReady(isResume){
+  startFriendPolling();
   document.getElementById('top-bar').style.display='flex';
   document.getElementById('trainer-badge-name').innerText=trainerDisplayName+(myRuns.length>1?' · '+verLabel(GAME_VERSION):'');
   updateModeToggleBtn();closeHomeOverlay();
