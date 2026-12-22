@@ -2156,13 +2156,25 @@ function loadAllData(){
     apiGet('getDefeatedSections',{trainerName:trainerName},function(defeatedSections){
       if(Array.isArray(defeatedSections)){
         defeatedSections.forEach(function(sn){
-          if(!bossBattleState[sn])bossBattleState[sn]={slots:[],registered:false,result:'',previousAttempts:[]};
+          getBossState(sn);
           bossBattleState[sn].result='Defeated';
         });
         var highestDefeated=-1;
         sectionsData.forEach(function(sec,idx){if(bossBattleState[sec.shortName]&&bossBattleState[sec.shortName].result==='Defeated'){if(idx>highestDefeated)highestDefeated=idx;}});
         if(highestDefeated>=0&&highestDefeated+1>currentSectionIndex)currentSectionIndex=highestDefeated+1;
       }
+      _restoreBossTeams();
+    },function(){_restoreBossTeams();});
+  }
+  function _restoreBossTeams(){
+    apiGet('getBossHistory',{trainerName:trainerName},function(rows){
+      (Array.isArray(rows)?rows:[]).forEach(function(r){
+        var st=getBossState(r.section);
+        if(r.result==='Registered'){st.slots=r.slots.slice();st.registered=true;st.result='';}
+        else if(r.result==='Whited Out'){st.previousAttempts.push({slots:st.slots.slice(),result:'Whited Out'});st.slots=[];st.registered=false;st.result='Whited Out';}
+        else if(r.result==='Defeated'){if(r.slots.length)st.slots=r.slots.slice();st.registered=true;st.result='Defeated';}
+        else if(r.result==='Reset'){st.slots=[];st.registered=false;st.result='';}
+      });
       _loadEncounters();
     },function(){_loadEncounters();});
   }
@@ -2445,7 +2457,9 @@ function renderBossTeamFromData(sectionName,data,stripId){
 // ============================================================
 // BOSS BATTLE STATE
 // ============================================================
-function getBossState(sectionName){if(!bossBattleState[sectionName])bossBattleState[sectionName]={slots:[],registered:false,result:'',previousAttempts:[]};return bossBattleState[sectionName];}
+function capKey(sn){return 'llCap|'+trainerName+'|'+sn;}
+function saveCapOk(sn,v){try{if(v)localStorage.setItem(capKey(sn),'1');else localStorage.removeItem(capKey(sn));}catch(e){}}
+function getBossState(sectionName){if(!bossBattleState[sectionName]){var c=false;try{c=localStorage.getItem(capKey(sectionName))==='1';}catch(e){}bossBattleState[sectionName]={slots:[],registered:false,result:'',previousAttempts:[],capOk:c};}return bossBattleState[sectionName];}
 function buildBossChallengeHtml(sectionName,sectionIndex){
   var state=getBossState(sectionName);
   var hasMandateResult=getMandateResultForSection(sectionName)!==null;
@@ -2522,7 +2536,7 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
     var capSec=sectionsData[sectionIndex],cap=capSec&&RAt('levelCaps',sectionIndex)?parseInt(capSec.levelCap,10):NaN;
     if(!isNaN(cap)&&hasPunAt(sectionIndex,'Reduced level cap'))cap-=2;
     var needCap=!isNaN(cap)&&!state.overrideMode;
-    if(needCap)html+='<label class="cap-check"><input type="checkbox" id="capchk-'+sectionIndex+'"'+(state.capOk?' checked':'')+' onchange="getBossState(\''+esc(sectionName)+'\').capOk=this.checked;renderSections();"> Everyone in this team is <b>Lv.'+cap+' or lower</b></label>';
+    if(needCap)html+='<label class="cap-check"><input type="checkbox" id="capchk-'+sectionIndex+'"'+(state.capOk?' checked':'')+' onchange="getBossState(\''+esc(sectionName)+'\').capOk=this.checked;saveCapOk(\''+esc(sectionName)+'\',this.checked);renderSections();"> Everyone in this team is <b>Lv.'+cap+' or lower</b></label>';
     html+='<button class="boss-register-btn" '+(state.slots.length>0&&(!needCap||state.capOk)?'':'disabled')+' onclick="registerBossTeam(\''+esc(sectionName)+'\','+sectionIndex+')">Register team for boss fight</button>';
     if(needCap&&!state.capOk&&state.slots.length)html+='<div class="cap-warn">\u26A0 Level cap: check nobody is above Lv.'+cap+' before you register.</div>';
   }else{
@@ -2582,8 +2596,9 @@ function recordBossResult(sn,result,si){
     else if(sn==='Post-game'){openShareModal('postgame');}
   }
 }
-function resetBossTeam(sn,si){var s=getBossState(sn);s.slots=[];s.registered=false;s.result='';renderSections();}
-function resetBossResult(sn){var s=getBossState(sn);s.result='';s.registered=false;s.slots=[];renderSections();}
+function logBossReset(sn,was){if(was)apiPost('saveBossBattleLog',{trainerName:trainerName,sectionName:sn,slots:[],result:'Reset'},function(){},function(){});}
+function resetBossTeam(sn,si){var s=getBossState(sn);logBossReset(sn,s.registered||s.result);s.slots=[];s.registered=false;s.result='';renderSections();}
+function resetBossResult(sn){var s=getBossState(sn);logBossReset(sn,s.registered||s.result);s.result='';s.registered=false;s.slots=[];renderSections();}
 function setBossOverride(sn,si){var s=getBossState(sn);s.overrideMode=true;s.slots=[];renderSections();}
 
 // ============================================================
@@ -4046,7 +4061,7 @@ function openJournal(tab){
   journalTab=tab||journalTab||'stats';
   document.getElementById('journal-modal').classList.add('active');
   renderJournal();
-  apiGet('getBossHistory',{trainerName:trainerName},function(rows){bossHistory=Array.isArray(rows)?rows:[];renderJournal();},function(){bossHistory=[];renderJournal();});
+  apiGet('getBossHistory',{trainerName:trainerName},function(rows){bossHistory=Array.isArray(rows)?rows.filter(function(r){return r.result!=='Reset';}):[];renderJournal();},function(){bossHistory=[];renderJournal();});
 }
 function closeJournal(){document.getElementById('journal-modal').classList.remove('active');}
 function routeSectionMap(){var m=getRouteModel(),out={};m.order.forEach(function(n){var r=m.routes[n];out[r.id]=r.first;});return out;}
