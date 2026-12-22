@@ -1474,7 +1474,11 @@ function buildInAppFriendViewHtml(data){
       card+='</div></div>';
     }
     card+='<div class="step-label">Step '+stepNum+': Pok\u00e9mon Caught</div>';stepNum++;
-    if(!fModel)fModel=mergeRoutes(encounterDataF,sectionsDataF.map(function(s){return s.shortName;}),data.rules&&data.rules.giftsCount===false);
+    if(!fModel){
+      var pgF=-1;sectionsDataF.forEach(function(s2,i2){if(s2.shortName==='Post-game')pgF=i2;});
+      var cutF=(pgF<0||(data.rules&&data.rules.postgame)||currentSectionIndexF>=pgF)?undefined:pgF;
+      fModel=mergeRoutes(encounterDataF,sectionsDataF.map(function(s){return s.shortName;}),data.rules&&data.rules.giftsCount===false,cutF);
+    }
     var catchRoutes=(fModel.bySection[index]||[]).map(function(r){return{name:r.name,pokemon:r.entries.map(function(e){return e.p;})};}).filter(function(r){return!(section.shortName==='Brock'&&r.name==="Oak's Lab");});
     if(catchRoutes.length>0){
       card+='<div class="encounter-section">';
