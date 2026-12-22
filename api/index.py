@@ -56,6 +56,8 @@ def create_trainer(body):
 
         if not trainer_name:
             return err("Please enter a trainer name.")
+        if "~" in trainer_name:
+            return err("Trainer names can't contain ~.")
         if not pin or len(pin) < 4:
             return err("Please enter a PIN of at least 4 digits.")
 
@@ -94,7 +96,8 @@ def load_trainer(body):
 
         if not trainer_name:
             return err("Please enter a trainer name.")
-        if not pin and not valid_token(name, token):
+        token_ok = valid_token(name, token) or valid_token(base(name), token)
+        if not pin and not token_ok:
             return err("Please enter your PIN.")
 
         result = db().table("trainers").select("*").eq("trainer", name).execute()
@@ -102,12 +105,26 @@ def load_trainer(body):
             return err(f"Trainer '{trainer_name}' not found. Please start a new adventure.")
 
         row = result.data[0]
-        if not valid_token(name, token):
+        if not token_ok:
             if not check_pin(row.get("pin"), pin):
                 return err("Incorrect PIN. Please try again.")
             if not (row.get("pin") or "").startswith("sha256$"):
                 # Upgrade a legacy plain-text PIN to a salted hash
                 db().table("trainers").update({"pin": hash_pin(pin)}).eq("trainer", name).execute()
+
+        account = base(name)
+        if body.get("followActive") and "~" not in name and row.get("active_run") and row["active_run"] != name:
+            r2 = db().table("trainers").select("*").eq("trainer", row["active_run"]).execute()
+            if r2.data and base(r2.data[0]["trainer"]) == account:
+                name = r2.data[0]["trainer"]; row = r2.data[0]
+        runs = []
+        try:
+            rr = db().table("trainers").select("trainer,version,game_mode").or_(
+                f"trainer.eq.{account},trainer.like.{account}~*").execute()
+            runs = [{"trainer": r["trainer"], "version": r.get("version") or "FireRed", "gameMode": r.get("game_mode") or "solo"}
+                    for r in rr.data if base(r["trainer"]) == account]
+        except Exception:
+            pass
 
         game_version = row.get("version") or "FireRed"
         display_name = row.get("display_name") or trainer_name
@@ -161,19 +178,20 @@ def load_trainer(body):
         new_acceptances = []
         try:
             friends_data = db().table("friends").select("*").or_(
-                f"requester.eq.{name},recipient.eq.{name}"
+                f"requester.eq.{account},recipient.eq.{account}"
             ).execute()
+            name_for_friends = account
             for r in friends_data.data:
                 requester = r["requester"]
                 recipient = r["recipient"]
                 status = r["status"]
-                if recipient == name and status == "pending":
+                if recipient == account and status == "pending":
                     pending_requests.append({"from": requester, "timestamp": r.get("timestamp", "")})
-                if status == "accepted" and (requester == name or recipient == name):
-                    friend_name = recipient if requester == name else requester
+                if status == "accepted" and (requester == account or recipient == account):
+                    friend_name = recipient if requester == account else requester
                     if friend_name not in friends:
                         friends.append(friend_name)
-                if requester == name and status == "accepted":
+                if requester == account and status == "accepted":
                     notified = r.get("notified", False)
                     if not notified and recipient not in new_acceptances:
                         new_acceptances.append(recipient)
@@ -196,7 +214,7 @@ def load_trainer(body):
         # Pick notifications
         pick_notifications = []
         try:
-            notif_result = db().table("notifications").select("*").eq("recipient", name).eq("viewed", False).execute()
+            notif_result = db().table("notifications").select("*").eq("recipient", account).eq("viewed", False).execute()
             for n in notif_result.data:
                 sender_dn = display_names_map.get(n["sender"], n["sender"])
                 pick_notifications.append({
@@ -214,7 +232,7 @@ def load_trainer(body):
             "version": game_version,
             "gameMode": game_mode,
             "shareCode": share_code,
-            "token": make_token(name),
+            "token": make_token(account),
             "journeyResults": trainer_journey,
             "catches": trainer_catches,
             "punishments": trainer_punishments,
@@ -222,7 +240,9 @@ def load_trainer(body):
             "friends": friends,
             "newAcceptances": new_acceptances,
             "pickNotifications": pick_notifications,
-            "rules": row.get("rules")
+            "rules": row.get("rules"),
+            "account": account,
+            "runs": runs
         })
     except Exception as e:
         return err(str(e))
@@ -241,9 +261,92 @@ def save_rules(body):
     except Exception as e:
         return err(str(e))
 
+def start_run(body):
+    """Start another game on the same account (a run row named account~version)."""
+    try:
+        account = base(body.get("trainerName", "").strip().lower())
+        version = body.get("version", "")
+        if version not in ALL_VERSIONS:
+            return err("Unknown game.")
+        mode = "2player" if body.get("gameMode") == "2player" else "solo"
+        parent = db().table("trainers").select("*").eq("trainer", account).execute()
+        if not parent.data:
+            return err("Account not found.")
+        p = parent.data[0]
+        name = account if (p.get("version") or "FireRed") == version else run_name(account, version)
+        if name != account:
+            exists = db().table("trainers").select("trainer").eq("trainer", name).execute()
+            if not exists.data:
+                row = {"trainer": name, "pin": p.get("pin"), "version": version,
+                       "display_name": p.get("display_name") or account, "game_mode": mode,
+                       "share_code": p.get("share_code") or str(random.randint(100000, 999999))}
+                if isinstance(body.get("rules"), dict):
+                    row["rules"] = body["rules"]
+                db().table("trainers").insert(row).execute()
+        db().table("trainers").update({"active_run": name}).eq("trainer", account).execute()
+        return ok({"success": True, "trainerName": name})
+    except Exception as e:
+        return err(str(e))
+
+def switch_run(body):
+    try:
+        account = base(body.get("trainerName", "").strip().lower())
+        target = body.get("run", "").strip().lower()
+        if base(target) != account:
+            return err("Not your game.")
+        db().table("trainers").update({"active_run": target}).eq("trainer", account).execute()
+        return ok({"success": True})
+    except Exception as e:
+        return err(str(e))
+
+def _check_invite(code):
+    acct, _, sc = (code or "").strip().lower().rpartition("-")
+    if not acct or not sc:
+        return None
+    r = db().table("trainers").select("*").eq("trainer", base(acct)).execute()
+    if not r.data or str(r.data[0].get("share_code") or "") != sc:
+        return None
+    return r.data[0]
+
+def get_invite_data(params):
+    try:
+        row = _check_invite(params.get("code", [""])[0])
+        if not row:
+            return err("This invite link is invalid or has expired.")
+        version = params.get("v", [""])[0] or row.get("version") or "FireRed"
+        src = row
+        if version != (row.get("version") or "FireRed"):
+            r = db().table("trainers").select("*").eq("trainer", run_name(row["trainer"], version)).execute()
+            if r.data: src = r.data[0]
+        return ok({"success": True, "inviter": row["trainer"], "displayName": row.get("display_name") or row["trainer"],
+                   "version": version, "gameMode": src.get("game_mode") or "solo", "rules": src.get("rules")})
+    except Exception as e:
+        return err(str(e))
+
+def accept_invite(body):
+    """Become friends with the person whose invite link was used."""
+    try:
+        me = base(body.get("trainerName", "").strip().lower())
+        row = _check_invite(body.get("code", ""))
+        if not row:
+            return err("This invite link is invalid.")
+        them = row["trainer"]
+        if them == me:
+            return ok({"success": True})
+        existing = db().table("friends").select("*").or_(
+            f"and(requester.eq.{them},recipient.eq.{me}),and(requester.eq.{me},recipient.eq.{them})").execute()
+        if existing.data:
+            db().table("friends").update({"status": "accepted"}).eq("id", existing.data[0]["id"]).execute()
+        else:
+            db().table("friends").insert({"requester": them, "recipient": me, "status": "accepted",
+                                          "timestamp": datetime.now().isoformat(), "notified": True}).execute()
+        return ok({"success": True, "friend": them, "displayName": row.get("display_name") or them})
+    except Exception as e:
+        return err(str(e))
+
 def mark_acceptances_notified(body):
     try:
-        name = body.get("trainerName", "").strip().lower()
+        name = body.get("trainerName", "").strip().lower(); name = base(name)
         db().table("friends").update({"notified": True}).eq("requester", name).eq("status", "accepted").execute()
         return ok({"success": True})
     except Exception as e:
@@ -283,6 +386,12 @@ def game_prefix(version):
 # Session tokens let the app re-load a trainer it has already logged in
 # without re-sending the PIN. Signed with a server-only secret.
 _SESSION_SECRET = (os.environ.get("SESSION_SECRET") or SUPABASE_KEY or "dev").encode()
+
+def base(name):
+    return (name or "").split("~")[0]
+
+def run_name(account, version):
+    return account if not version else f"{base(account)}~{re.sub(r'[^a-z]', '', version.lower())}"
 
 def make_token(name):
     return hmac.new(_SESSION_SECRET, name.encode(), hashlib.sha256).hexdigest()
@@ -1001,6 +1110,7 @@ def search_trainer(params):
         results = []
         for r in result.data:
             trainer_key = r["trainer"]
+            if "~" in trainer_key: continue
             display_name = r.get("display_name") or trainer_key
             if search_name in trainer_key or search_name in display_name.lower():
                 results.append({"trainerName": trainer_key, "displayName": display_name})
@@ -1010,8 +1120,8 @@ def search_trainer(params):
 
 def send_friend_request(body):
     try:
-        req = body.get("requesterName", "").strip().lower()
-        rec = body.get("recipientName", "").strip().lower()
+        req = body.get("requesterName", "").strip().lower(); req = base(req)
+        rec = body.get("recipientName", "").strip().lower(); rec = base(rec)
         if req == rec:
             return err("You can't send a friend request to yourself.")
 
@@ -1042,8 +1152,8 @@ def send_friend_request(body):
 
 def accept_friend_request(body):
     try:
-        rec = body.get("recipientName", "").strip().lower()
-        req = body.get("requesterName", "").strip().lower()
+        rec = body.get("recipientName", "").strip().lower(); rec = base(rec)
+        req = body.get("requesterName", "").strip().lower(); req = base(req)
         db().table("friends").update({"status": "accepted"}).eq("requester", req).eq("recipient", rec).eq("status", "pending").execute()
         return ok({"success": True})
     except Exception as e:
@@ -1051,8 +1161,8 @@ def accept_friend_request(body):
 
 def decline_friend_request(body):
     try:
-        rec = body.get("recipientName", "").strip().lower()
-        req = body.get("requesterName", "").strip().lower()
+        rec = body.get("recipientName", "").strip().lower(); rec = base(rec)
+        req = body.get("requesterName", "").strip().lower(); req = base(req)
         db().table("friends").update({"status": "declined"}).eq("requester", req).eq("recipient", rec).eq("status", "pending").execute()
         return ok({"success": True})
     except Exception as e:
@@ -1060,8 +1170,8 @@ def decline_friend_request(body):
 
 def remove_friend(body):
     try:
-        t = body.get("trainerName", "").strip().lower()
-        f = body.get("friendName", "").strip().lower()
+        t = body.get("trainerName", "").strip().lower(); t = base(t)
+        f = body.get("friendName", "").strip().lower(); f = base(f)
         db().table("friends").delete().or_(
             f"and(requester.eq.{t},recipient.eq.{f}),and(requester.eq.{f},recipient.eq.{t})"
         ).execute()
@@ -1077,6 +1187,10 @@ def get_friend_view_data(params):
         if not trainer_result.data:
             return err("Trainer not found.")
         row = trainer_result.data[0]
+        if "~" not in friend_name and row.get("active_run") and base(row["active_run"]) == friend_name:
+            ar = db().table("trainers").select("*").eq("trainer", row["active_run"]).execute()
+            if ar.data:
+                friend_name = row["active_run"]; row = ar.data[0]
         display_name = row.get("display_name") or friend_name
         version = row.get("version") or "FireRed"
         game_mode = row.get("game_mode") or "solo"
@@ -1237,7 +1351,7 @@ def get_friend_share_url(params):
 def send_pick_notification(body):
     try:
         sender = body.get("senderName", "").strip().lower()
-        recipient = body.get("recipientName", "").strip().lower()
+        recipient = base(body.get("recipientName", "").strip().lower())
         section = body.get("sectionName", "").strip()
         if not sender or not recipient or not section:
             return err("Missing fields.")
@@ -1253,7 +1367,7 @@ def send_pick_notification(body):
 
 def mark_pick_notifications_viewed(body):
     try:
-        recipient = body.get("trainerName", "").strip().lower()
+        recipient = base(body.get("trainerName", "").strip().lower())
         db().table("notifications").update({"viewed": True}).eq("recipient", recipient).eq("viewed", False).execute()
         return ok({"success": True})
     except Exception as e:
@@ -1897,7 +2011,8 @@ def authorise_write(action, body):
         return None
     owner = str(body.get(_OWNER_FIELD.get(action, "trainerName"), "")).strip().lower()
     actor = str(body.get("actor", "")).strip().lower()
-    if actor and valid_token(actor, body.get("token")) and actor == owner:
+    tok = body.get("token")
+    if actor and (valid_token(actor, tok) or valid_token(base(actor), tok)) and base(actor) == base(owner):
         return None
     if _is_friend_pick(action, body):
         return None
@@ -1932,6 +2047,7 @@ GET_ACTIONS = {
     "getFriendViewData": get_friend_view_data,
     "getFriendShareUrl": get_friend_share_url,
     "getPicksState": get_picks_state,
+    "getInviteData": get_invite_data,
     "getJourneyImageData": get_journey_image_data,
     "getSpriteBase64": get_sprite_base64,
     "getImageProxy": get_image_proxy,
@@ -1961,6 +2077,9 @@ POST_ACTIONS = {
     "sendPickNotification": send_pick_notification,
     "markPickNotificationsViewed": mark_pick_notifications_viewed,
     "saveRules": save_rules,
+    "startRun": start_run,
+    "switchRun": switch_run,
+    "acceptInvite": accept_invite,
 }
 
 def api_path(path):

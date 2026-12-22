@@ -256,6 +256,21 @@
     .share-modal-close { width: 100%; padding: 10px; background:var(--surface-3); color:var(--text-2); border:none; border-radius:10px; font-size:14.5px; cursor: pointer; }
     #friends-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background:var(--overlay); z-index: 6000; flex-direction: column; align-items: center; justify-content: center; }
     #friends-modal.active { display: flex; }
+    #games-modal, #invite-modal { display: none; position: fixed; inset:0; background:var(--overlay); z-index: 6000; align-items: center; justify-content: center; }
+    #invite-modal { z-index: 6500; }
+    #games-modal.active, #invite-modal.active { display: flex; }
+    .game-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; margin-bottom:8px; background:var(--surface-2); }
+    .game-row.current { border-color:var(--c-green); }
+    .game-row .g-name { flex:1; font-weight:800; color:var(--text-1); }
+    .game-row .g-sub { font-size:12px; color:var(--text-3); font-weight:600; }
+    .game-ver-grid { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+    .game-ver-grid button { flex:1 1 30%; padding:8px 6px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); border-radius:10px; font-weight:700; cursor:pointer; font-size:13px; }
+    .game-ver-grid button.on { border-color:var(--c-blue); color:var(--c-blue); }
+    .game-ver-grid button:disabled { opacity:.4; cursor:default; }
+    .invite-cta { display:block; width:100%; padding:11px; border-radius:12px; border:none; font-weight:800; cursor:pointer; margin-top:8px; font-size:14.5px; }
+    .invite-cta.primary { background:var(--c-blue); color:#fff; }
+    .invite-cta.secondary { background:var(--surface-2); color:var(--text-2); border:1px solid var(--border); }
+    #trainer-badge-text { cursor:pointer; }
     .friends-modal-box { background:var(--surface); border-radius:20px; padding: 24px; max-width: 400px; width: 92%; border:2px solid #7ec8e3; box-sizing: border-box; max-height: 85vh; overflow-y: auto; }
     .friends-modal-box h2 { margin: 0 0 16px 0; color:var(--c-blue); font-size:20px; }
     .friends-search-row { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -877,7 +892,37 @@
     <div id="friends-pick-notifications"></div>
     <div id="friends-pending-section"></div>
     <div id="friends-list-section"></div>
+    <div class="friends-section-label">Invite someone new</div>
+    <div style="font-size:13px;color:var(--text-3);">Share a link: they start this game with your rules and are added as your friend.</div>
+    <button class="invite-cta secondary" onclick="copyInviteLink(this)">&#128279; Copy invite link</button>
     <button class="friends-modal-close" onclick="closeFriendsModal()">Close</button>
+  </div>
+</div>
+
+<div id="games-modal">
+  <div class="friends-modal-box">
+    <h2>&#127918; Your games</h2>
+    <div id="games-list"></div>
+    <div class="friends-section-label">Start another game on this account</div>
+    <div class="game-ver-grid" id="games-new-grid"></div>
+    <div class="mode-selector" style="margin-bottom:8px;">
+      <button class="mode-btn active" id="games-mode-solo" onclick="selectGamesMode('solo')">Solo</button>
+      <button class="mode-btn" id="games-mode-2player" onclick="selectGamesMode('2player')">2-Player</button>
+    </div>
+    <button class="invite-cta primary" id="games-start-btn" onclick="startNewGame()">Start game</button>
+    <div class="friends-section-label" style="margin-top:16px;">Invite a friend to this game</div>
+    <div style="font-size:13px;color:var(--text-3);margin-bottom:4px;">Anyone who opens the link can join with your rules for this game, and becomes your friend.</div>
+    <button class="invite-cta secondary" onclick="copyInviteLink(this)">&#128279; Copy invite link</button>
+    <div class="friends-error" id="games-error"></div>
+    <button class="friends-modal-close" onclick="closeGamesModal()">Close</button>
+  </div>
+</div>
+<div id="invite-modal">
+  <div class="friends-modal-box">
+    <h2>&#128140; You're invited!</h2>
+    <div id="invite-body"></div>
+    <div class="friends-error" id="invite-error"></div>
+    <button class="friends-modal-close" onclick="closeInviteModal()">Not now</button>
   </div>
 </div>
 
@@ -1005,7 +1050,7 @@
 <div id="app-container">
   <div id="top-bar">
     <button class="brand brand-btn" onclick="openHomeOverlay()" title="Home"><span class="brand-ball"></span><span class="brand-word">Lotto-Locke</span></button>
-    <span id="trainer-badge-text"><span class="badge-dot"></span><span id="trainer-badge-name"></span></span>
+    <span id="trainer-badge-text" onclick="openGamesModal()" title="Your games"><span class="badge-dot"></span><span id="trainer-badge-name"></span></span>
     <button class="top-bar-btn" id="mode-toggle-btn" onclick="toggleGameMode()" title="Switch game mode"><span class="mt-long">Switch to </span>2P</button>
     <button class="top-bar-btn" id="friends-btn" onclick="openFriendsModal()" title="Friends"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20.5c0-3.8 3.1-6.2 7-6.2s7 2.4 7 6.2z"/><path d="M15.8 14.4c3.6-.2 6.7 1.9 6.7 5.6h-5.3c0-2.2-.5-4-1.4-5.6z"/></svg></button>
     <button class="top-bar-btn" id="journey-share-btn" onclick="openShareModal()" title="Share your journey">&#128279;</button>
@@ -1151,6 +1196,7 @@ function startTips(){shuffleTips();var box=document.getElementById('tip-text');i
 var myTeam=[],evoMap={},nextEvoMap={},tradeData=[],sectionsData=[];
 var encounterData={},journeyResults=[],punishments=[],currentSectionIndex=0;
 var trainerName='',trainerDisplayName='',trainerShareCode='',sessionToken='';
+var accountName='',myRuns=[],pendingInvite=null,gamesNewVersion='',gamesNewMode='solo';
 var trainerModalMode='new',selectedVersion='FireRed',selectedModalMode='solo';
 var GAME_MODE='solo',GAME_VERSION='FireRed';
 var wheelSpinComplete=false,isPunishmentWheel=false,punishmentSectionName='';
@@ -1234,7 +1280,7 @@ function startNewAdventureFromHome(){resetState();document.getElementById('top-b
 function loadDifferentSave(){resetState();document.getElementById('top-bar').style.display='none';document.getElementById('team-section').style.display='none';document.getElementById('sections-container').innerHTML='<p style="color:var(--text-3);padding:10px 0;">Loading...</p>';openTrainerModal('resume');}
 
 function resetState(){
-  trainerName='';trainerDisplayName='';trainerShareCode='';sessionToken='';currentSectionIndex=0;
+  trainerName='';trainerDisplayName='';trainerShareCode='';sessionToken='';accountName='';myRuns=[];currentSectionIndex=0;
   journeyResults=[];myTeam=[];punishments=[];sectionsData=[];encounterData={};
   dataLoaded=false;elite4NoNewPokemon=false;bonusWheelData={};faintedPunishmentSpun={};punishmentSpinIsForFainted=false;
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];
@@ -1772,33 +1818,21 @@ function confirmTrainer(){
       GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';sessionToken=res.token||'';
       myFriends=[];myPendingRequests=[];pendingRequestsViewed=false;sentRequests={};
       try{localStorage.setItem('lottoLockeTrainerName',res.trainerName);}catch(e){}
+      accountName=res.trainerName;myRuns=[{trainer:res.trainerName,version:GAME_VERSION,gameMode:GAME_MODE}];
       loadRules(null);pendingRulesSetup=true;
+      if(pendingInvite){var inv=pendingInvite;pendingInvite=null;
+        if(inv.rules){loadRules(inv.rules);persistRules();pendingRulesSetup=false;}
+        apiPost('acceptInvite',{trainerName:res.trainerName,code:inv.code},function(r){if(r&&r.friend){myFriends.push(r.friend);friendDisplayNames[r.friend]=r.displayName;}},function(){});
+        clearInviteParam();
+      }
       updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(false);startOnboarding();
     },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
   }else{
-    apiPost('loadTrainer',{trainerName:input,pin:pin},function(res){
+    apiPost('loadTrainer',{trainerName:input,pin:pin,followActive:true},function(res){
       document.getElementById('trainer-confirm-btn').disabled=false;document.getElementById('trainer-confirm-btn').innerText='Resume!';
       if(res.error){errorEl.innerText=res.error;return;}
-      trainerName=res.trainerName;trainerDisplayName=res.displayName||res.trainerName;
-      GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';sessionToken=res.token||'';
-      journeyResults=res.journeyResults||[];myTeam=res.catches||[];punishments=res.punishments||[];loadRules(res.rules);
-
-      var culledNames=new Set(journeyResults.filter(function(r){return r.spinType==='BonusCull';}).map(function(r){return r.pokemon;}));
-
-      myTeam.forEach(function(p){p.culled=culledNames.has(p.name);});
-      myFriends=res.friends||[];myPendingRequests=res.pendingRequests||[];
-      var dnMap=res.friendDisplayNames||{};
-      Object.keys(dnMap).forEach(function(k){friendDisplayNames[k]=dnMap[k];});
-      var newAcceptances=res.newAcceptances||[];
-      if(newAcceptances.length>0){
-        pendingRequestsViewed=false;
-        myNewAcceptances=newAcceptances;
-        apiPost('markAcceptancesNotified',{trainerName:res.trainerName},function(){},function(){});
-      }else{pendingRequestsViewed=false;myNewAcceptances=[];}
-      myPickNotifications=res.pickNotifications||[];
-      sentRequests={};
-      try{localStorage.setItem('lottoLockeTrainerName',res.trainerName);}catch(e){}
-      updateFriendsBtnBadge();closeTrainerModal();onTrainerReady(true);
+      applyLoadedTrainer(res);closeTrainerModal();onTrainerReady(true);
+      if(pendingInvite)joinInviteAsExisting();
     },function(err){document.getElementById('trainer-confirm-btn').disabled=false;errorEl.innerText='Error: '+err.message;});
   }
 }
@@ -1819,6 +1853,7 @@ document.addEventListener('DOMContentLoaded',function(){
       document.getElementById('friend-view-content').innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--text-3);">This link may be invalid or expired.</div>';
       ov.classList.add('active');
     }else if(friendParam){document.getElementById('friend-view-overlay').classList.add('from-link');openInAppFriendView(friendParam);}
+    else if(qp.get('invite')){openInviteFromLink(qp.get('invite'),qp.get('v'));}
     else if(picksParam&&qp.get('section')){document.getElementById('friend-view-overlay').classList.add('from-link');openPicksForFriend(picksParam,qp.get('section'));}
   }catch(e){}
   var ni=document.getElementById('trainer-name-input'),pi=document.getElementById('trainer-pin-input');
@@ -1828,9 +1863,131 @@ document.addEventListener('DOMContentLoaded',function(){
   if(si)si.addEventListener('keydown',function(e){if(e.key==='Enter')searchFriends();});
 });
 
+function applyLoadedTrainer(res){
+      trainerName=res.trainerName;trainerDisplayName=res.displayName||res.trainerName;
+      GAME_VERSION=res.version||'FireRed';GAME_MODE=res.gameMode||'solo';trainerShareCode=res.shareCode||'';sessionToken=res.token||'';
+      journeyResults=res.journeyResults||[];myTeam=res.catches||[];punishments=res.punishments||[];loadRules(res.rules);
+
+      var culledNames=new Set(journeyResults.filter(function(r){return r.spinType==='BonusCull';}).map(function(r){return r.pokemon;}));
+
+      myTeam.forEach(function(p){p.culled=culledNames.has(p.name);});
+      myFriends=res.friends||[];myPendingRequests=res.pendingRequests||[];
+      var dnMap=res.friendDisplayNames||{};
+      Object.keys(dnMap).forEach(function(k){friendDisplayNames[k]=dnMap[k];});
+      var newAcceptances=res.newAcceptances||[];
+      if(newAcceptances.length>0){
+        pendingRequestsViewed=false;
+        myNewAcceptances=newAcceptances;
+        apiPost('markAcceptancesNotified',{trainerName:res.trainerName},function(){},function(){});
+      }else{pendingRequestsViewed=false;myNewAcceptances=[];}
+      myPickNotifications=res.pickNotifications||[];
+      sentRequests={};
+      accountName=res.account||res.trainerName;myRuns=res.runs||[];
+      try{localStorage.setItem('lottoLockeTrainerName',accountName);}catch(e){}
+      updateFriendsBtnBadge();
+}
+// ============================================================
+// MULTIPLE GAMES PER ACCOUNT + INVITE LINKS
+// ============================================================
+var GAME_LIST=['FireRed','LeafGreen','HeartGold','SoulSilver','BrilliantDiamond','ShiningPearl'];
+function verLabel(v){return({BrilliantDiamond:'Brilliant Diamond',ShiningPearl:'Shining Pearl'})[v]||v;}
+function openGamesModal(){
+  if(!trainerName)return;
+  document.getElementById('games-error').innerText='';
+  var runs=myRuns.length?myRuns:[{trainer:trainerName,version:GAME_VERSION,gameMode:GAME_MODE}];
+  var have={};runs.forEach(function(r){have[r.version]=r;});
+  var html='';
+  runs.forEach(function(r){
+    var cur=r.trainer===trainerName;
+    html+='<div class="game-row'+(cur?' current':'')+'"><div class="g-name">'+verLabel(r.version)+'<div class="g-sub">'+(r.gameMode==='2player'?'2-Player':'Solo')+(cur?' · playing now':'')+'</div></div>'+(cur?'':'<button class="friend-btn friend-btn-view" onclick="switchToRun(\''+esc(r.trainer)+'\')">Play</button>')+'</div>';
+  });
+  document.getElementById('games-list').innerHTML=html;
+  gamesNewVersion='';
+  document.getElementById('games-new-grid').innerHTML=GAME_LIST.map(function(v){return '<button data-v="'+v+'" '+(have[v]?'disabled title="Already on this account"':'')+' onclick="pickGamesVersion(\''+v+'\')">'+verLabel(v)+'</button>';}).join('');
+  selectGamesMode('solo');
+  document.getElementById('games-modal').classList.add('active');
+}
+function closeGamesModal(){document.getElementById('games-modal').classList.remove('active');}
+function pickGamesVersion(v){gamesNewVersion=v;document.querySelectorAll('#games-new-grid button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});}
+function selectGamesMode(m){gamesNewMode=m;document.getElementById('games-mode-solo').classList.toggle('active',m==='solo');document.getElementById('games-mode-2player').classList.toggle('active',m==='2player');}
+function startNewGame(){
+  var e=document.getElementById('games-error');
+  if(!gamesNewVersion){e.innerText='Pick a game first.';return;}
+  createRunAndLoad(gamesNewVersion,gamesNewMode,null,function(err){if(err)e.innerText=err;});
+}
+function createRunAndLoad(version,mode,rules,done){
+  apiPost('startRun',{trainerName:accountName||trainerName,version:version,gameMode:mode,rules:rules||undefined},function(res){
+    if(res.error){if(done)done(res.error);return;}
+    loadRun(res.trainerName,!rules,done);
+  },function(err){if(done)done(err.message);});
+}
+function switchToRun(run){
+  apiPost('switchRun',{trainerName:accountName||trainerName,run:run},function(){loadRun(run,false);},function(){loadRun(run,false);});
+}
+function loadRun(run,isNew,done){
+  apiPost('loadTrainer',{trainerName:run,token:sessionToken},function(res){
+    if(res.error){if(done)done(res.error);return;}
+    closeGamesModal();
+    var fresh=!(res.journeyResults||[]).length&&!(res.catches||[]).length;
+    applyLoadedTrainer(res);onTrainerReady(true);
+    if(fresh&&!(res.rules&&res.rules.configured)){pendingRulesSetup=false;openRulesModal(true);}
+    if(done)done(null);
+  },function(err){if(done)done(err.message);});
+}
+function inviteUrl(){
+  var acct=accountName||trainerName;
+  return location.origin+'/?invite='+encodeURIComponent(acct+'-'+trainerShareCode)+'&v='+encodeURIComponent(GAME_VERSION);
+}
+function copyInviteLink(btn){
+  if(!trainerName||!trainerShareCode)return;
+  var url=inviteUrl(),orig=btn.innerHTML;
+  function done(){btn.innerHTML='&#x2713; Link copied!';setTimeout(function(){btn.innerHTML=orig;},2000);}
+  if(navigator.share&&/Mobi/i.test(navigator.userAgent)){navigator.share({title:'Join my Lotto-Locke',text:'Play '+verLabel(GAME_VERSION)+' with my Lotto-Locke rules!',url:url}).catch(function(){});return;}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done).catch(function(){fallbackCopy(url,done);});else fallbackCopy(url,done);
+}
+function clearInviteParam(){try{var u=new URL(location.href);u.searchParams.delete('invite');u.searchParams.delete('v');history.replaceState(null,'',u.pathname+(u.search||''));}catch(e){}}
+function closeInviteModal(){document.getElementById('invite-modal').classList.remove('active');pendingInvite=null;clearInviteParam();}
+function openInviteFromLink(code,v){
+  var m=document.getElementById('invite-modal');
+  document.getElementById('invite-body').innerHTML='<p style="color:var(--text-3);">Loading invite…</p>';
+  document.getElementById('invite-error').innerText='';
+  m.classList.add('active');
+  apiGet('getInviteData',{code:code,v:v||''},function(res){
+    if(!res||res.error){document.getElementById('invite-body').innerHTML='';document.getElementById('invite-error').innerText=(res&&res.error)||'Invite not found.';return;}
+    pendingInvite={code:code,version:res.version,gameMode:res.gameMode,rules:res.rules,inviter:res.inviter,displayName:res.displayName};
+    var on=[],r=res.rules||{};
+    var html='<p style="color:var(--text-2);line-height:1.5;"><strong>'+escHtml(res.displayName)+'</strong> invited you to a <strong>'+verLabel(res.version)+'</strong> Lotto-Locke'+(res.gameMode==='2player'?' (2-Player)':'')+'. You\'ll start with their run rules and be added as friends.</p>';
+    html+='<button class="invite-cta primary" onclick="joinInviteNew()">Create a new trainer</button>';
+    html+='<button class="invite-cta secondary" onclick="joinInviteResume()">I already have an account</button>';
+    document.getElementById('invite-body').innerHTML=html;
+  },function(){document.getElementById('invite-error').innerText='Could not load the invite.';});
+}
+function escHtml(t){return String(t||'').replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+function joinInviteNew(){
+  if(!pendingInvite)return;
+  document.getElementById('invite-modal').classList.remove('active');
+  openTrainerModal('new',pendingInvite.version);selectModalMode(pendingInvite.gameMode||'solo');
+}
+function joinInviteResume(){
+  if(!pendingInvite)return;
+  document.getElementById('invite-modal').classList.remove('active');
+  if(trainerName){joinInviteAsExisting();return;}
+  openTrainerModal('resume');
+}
+function joinInviteAsExisting(){
+  var inv=pendingInvite;pendingInvite=null;clearInviteParam();if(!inv)return;
+  apiPost('acceptInvite',{trainerName:accountName||trainerName,code:inv.code},function(r){if(r&&r.friend&&myFriends.indexOf(r.friend)<0){myFriends.push(r.friend);friendDisplayNames[r.friend]=r.displayName;updateFriendsBtnBadge();}},function(){});
+  var existing=(myRuns||[]).filter(function(r){return r.version===inv.version;})[0];
+  if(existing){
+    if(existing.trainer!==trainerName)switchToRun(existing.trainer);
+    alert('You\'re now friends with '+inv.displayName+'. You already have a '+verLabel(inv.version)+' game on this account, so your own rules were kept.');
+    return;
+  }
+  createRunAndLoad(inv.version,inv.gameMode,inv.rules,function(err){if(err)alert(err);});
+}
 function onTrainerReady(isResume){
   document.getElementById('top-bar').style.display='flex';
-  document.getElementById('trainer-badge-name').innerText=trainerDisplayName;
+  document.getElementById('trainer-badge-name').innerText=trainerDisplayName+(myRuns.length>1?' · '+verLabel(GAME_VERSION):'');
   updateModeToggleBtn();closeHomeOverlay();
   elite4NoNewPokemon=false;faintedPunishmentSpun={};punishmentSpinIsForFainted=false;
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];twoPlayerWinners=[];twoPlayerSpinCount=0;
