@@ -111,6 +111,27 @@
     .team-regular-grid { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
     .team-member { background:var(--surface-2); border-radius:10px; padding: 8px; text-align: center; border:2px solid var(--border); position: relative; width: 80px; box-sizing: border-box; flex-shrink: 0; }
     .team-member img { width: 56px; height: 56px; }
+    .team-member { -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
+    .tm-more { position:absolute; top:2px; right:2px; border:none; background:transparent; color:var(--text-3); font-size:16px; line-height:1; padding:2px 4px; cursor:pointer; border-radius:6px; z-index:2; }
+    .tm-more:hover { background:var(--surface); color:var(--text); }
+    .tm-nick { font-weight:800; margin-top:4px; font-size:12px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tm-species { font-size:10.5px; color:var(--text-3); margin-top:-1px; }
+    #team-menu { display:none; position:fixed; inset:0; background:var(--overlay); z-index:7000; align-items:flex-end; justify-content:center; }
+    #team-menu.active { display:flex; }
+    #team-menu .tmm-box { background:var(--surface); width:100%; max-width:420px; border-radius:22px 22px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow:var(--shadow-lg); }
+    @media (min-width:600px){ #team-menu { align-items:center; } #team-menu .tmm-box { border-radius:22px; } }
+    .tmm-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+    .tmm-head img { width:56px; height:56px; }
+    .tmm-title { font-weight:800; font-size:17px; color:var(--text); }
+    .tmm-sub { font-size:12.5px; color:var(--text-3); }
+    .tmm-nick-row { display:flex; gap:8px; margin-bottom:10px; }
+    .tmm-nick-row input { flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:15px; }
+    .tmm-nick-row button { padding:10px 14px; border:none; border-radius:10px; background:var(--c-blue); color:#fff; font-weight:800; cursor:pointer; }
+    .tmm-actions { display:flex; flex-direction:column; gap:6px; }
+    .tmm-actions > * { width:100% !important; margin:0 !important; padding:10px !important; font-size:14px !important; box-sizing:border-box; }
+    .tmm-actions .evo-choices { display:flex; flex-direction:column; gap:6px; padding:0 !important; }
+    .tmm-close { display:block; width:100%; margin-top:10px; padding:10px; border-radius:10px; border:1px solid var(--border); background:transparent; color:var(--text-2); font-weight:700; cursor:pointer; }
+    @media (max-width:599px){ .team-member .tm-actions { display:none; } .team-member .tm-more { font-size:18px; } }
     .team-member.mandatory { border-color:#2ed573; background:var(--tint-green); }
     .team-member.fainted img { filter: grayscale(100%); opacity: 0.55; }
 
@@ -931,6 +952,8 @@
   </div>
 </div>
 
+<div id="team-menu" onclick="if(event.target===this&&Date.now()-teamMenuOpenedAt>700)closeTeamMenu()"><div class="tmm-box" id="team-menu-box"></div></div>
+
 <!-- HOME OVERLAY -->
 <div id="home-overlay">
   <header class="home-nav">
@@ -1693,7 +1716,8 @@ function sharePunishment(name,fullText,duration){
   showShareToast({title:meName()+' got punished!',subtitle:verLabel(GAME_VERSION)+' · '+(curSection()||''),big:{heading:name,body:fullText||'',color:'#cc88ff'},footer:'Lasts '+duration+' section'+(duration>1?'s':''),text:meName()+' spun a punishment: '+name+(fullText?' – '+fullText:''),file:'punishment.png'},'Punishment: '+name);
 }
 function shareFaint(name){
-  showShareToast({title:'RIP '+name,subtitle:meName()+' · '+verLabel(GAME_VERSION)+' · '+(curSection()||''),cards:[{name:name,label:'FAINTED',color:'#ff4757',faded:true}],footer:'Gone but not forgotten.',text:name+' has fainted in '+meName()+'\'s Lotto-Locke 😢',file:'fainted.png'},name+' fainted');
+  var nk=(myTeam.filter(function(m){return m.name===name&&m.nickname;})[0]||{}).nickname;
+  showShareToast({title:'RIP '+(nk?nk+' the '+name:name),subtitle:meName()+' · '+verLabel(GAME_VERSION)+' · '+(curSection()||''),cards:[{name:name,label:'FAINTED',color:'#ff4757',faded:true}],footer:'Gone but not forgotten.',text:name+' has fainted in '+meName()+'\'s Lotto-Locke 😢',file:'fainted.png'},name+' fainted');
 }
 function shareBossTeam(sn,slots,won){
   showShareToast({title:won?meName()+' beat '+sn+'!':meName()+' vs '+sn,subtitle:verLabel(GAME_VERSION)+(won?' · Victory':' · Team registered'),cards:slots.map(function(n){return{name:n,color:won?'#2ed573':'#7ec8e3'};}),footer:won?'Badge earned!':'Wish me luck!',text:won?meName()+' beat '+sn+' with '+slots.join(', ')+'!':meName()+' is taking on '+sn+' with '+slots.join(', '),file:won?'victory.png':'boss-team.png'},won?'Beat '+sn+'!':'Team registered for '+sn);
@@ -2311,13 +2335,17 @@ function buildTeamCard(pkmn,isMandatory){
   var fainted=isDown(pkmn);
   var pkmnKey=pkmn.name+'|'+pkmn.route;var rev=revivalOf(pkmn);
   var safeId=pkmn.route.replace(/[^a-zA-Z0-9]/g,'-');
-  var html='<div class="team-member'+(isMandatory?' mandatory':'')+(fainted?' fainted':'')+'" id="teamcard-'+safeId+'">';
+  var html='<div class="team-member'+(isMandatory?' mandatory':'')+(fainted?' fainted':'')+'" id="teamcard-'+safeId+'" data-route="'+escHtml(pkmn.route)+'">';
   if(fainted)html+='<div class="fainted-overlay" onclick="toggleFainted(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\','+isMandatory+')" title="Click to undo">&#128128;</div>';
   html+=fainted?getPokemonSpriteTag(pkmn.name,'style="width:56px;height:56px;"','pokemon-static',''):'<div class="ani-wrap">'+animatedSpriteTag(pkmn.name,56)+'</div>';
-  html+='<div style="font-weight:bold;margin-top:4px;font-size:11.5px;color:var(--text);">'+pkmn.name+'</div>'+typeBadges(pkmn.name);
+  html+='<button class="tm-more" onclick="event.stopPropagation();openTeamMenu(\''+esc(pkmn.route)+'\')" title="Options" aria-label="Options">&#8943;</button>';
+  if(pkmn.nickname)html+='<div class="tm-nick">'+escHtml(pkmn.nickname)+'</div><div class="tm-species">'+pkmn.name+'</div>';
+  else html+='<div style="font-weight:bold;margin-top:4px;font-size:11.5px;color:var(--text);">'+pkmn.name+'</div>';
+  html+=typeBadges(pkmn.name);
   if(fainted&&pkmn.faintedInSection)html+='<div class="fell-at">Fell at '+pkmn.faintedInSection+'</div>';
   var routeLabel=pkmn.traded?'Trade':pkmn.route.replace('route-','').replace(/-/g,' ');
   html+='<div style="font-size:11px;color:'+(pkmn.traded?'#f0a500':'#bbb')+';">'+routeLabel+'</div>';
+  html+='<div class="tm-actions">';
   if(!fainted){
     if(rev&&REVIVE_AGAIN[rev])html+='<div class="revived-tag">&#10024; Revived</div>';
     html+=faintButtonHtml(pkmn,isMandatory,false);
@@ -2332,9 +2360,42 @@ function buildTeamCard(pkmn,isMandatory){
   if(fainted&&R('faintRule')==='revival'){if(!rev||REVIVE_AGAIN[rev])html+='<button class="revival-btn" onclick="openRevivalWheel(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\')">&#127905; Spin Revival Wheel</button>';else html+='<div class="revival-failed">Revival failed</div>';}
   if(fainted&&isMandatory&&R('faintPunishment')&&(R('faintRule')!=='revival'||rev==='gone')&&!faintedPunishmentSpun[pkmnKey])html+='<button class="faint-mandatory-btn" onclick="initFaintedPunishmentWheelForPkmn(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\')">Spin punishment wheel</button>';
   html+='</div>';
+  html+='</div>';
   return html;
 }
 
+// ---------- team member options (tap & hold / right-click / ⋯) ----------
+var teamMenuRoute='',teamMenuOpenedAt=0;
+function teamMember(route){for(var i=0;i<myTeam.length;i++){if(myTeam[i].route===route)return myTeam[i];}return null;}
+function openTeamMenu(route){
+  var p=teamMember(route);if(!p)return;teamMenuRoute=route;
+  var card=document.querySelector('.team-member[data-route="'+route.replace(/"/g,'\\"')+'"]');
+  var actions=card?card.querySelector('.tm-actions'):null;
+  var html='<div class="tmm-head">'+getPokemonSpriteTag(p.name,'','pokemon-static','')+'<div><div class="tmm-title">'+escHtml(p.nickname||p.name)+'</div><div class="tmm-sub">'+(p.nickname?p.name+' · ':'')+(p.traded?'Trade':route.replace('route-','').replace(/-/g,' '))+'</div></div></div>';
+  html+='<div class="tmm-nick-row"><input id="tmm-nick" maxlength="20" placeholder="Nickname" value="'+escHtml(p.nickname||'')+'"><button onclick="saveNicknameFromMenu()">Save</button></div>';
+  html+='<div class="tmm-actions">'+(actions?actions.innerHTML:'')+'</div>';
+  html+='<button class="tmm-close" onclick="closeTeamMenu()">Close</button>';
+  var box=document.getElementById('team-menu-box');box.innerHTML=html;
+  box.querySelectorAll('.tmm-actions button').forEach(function(b){b.addEventListener('click',function(){closeTeamMenu();});});
+  var inp=document.getElementById('tmm-nick');inp.addEventListener('keydown',function(e){if(e.key==='Enter')saveNicknameFromMenu();});
+  teamMenuOpenedAt=Date.now();document.getElementById('team-menu').classList.add('active');
+}
+function closeTeamMenu(){document.getElementById('team-menu').classList.remove('active');}
+function saveNicknameFromMenu(){
+  var p=teamMember(teamMenuRoute);if(!p)return;
+  var v=document.getElementById('tmm-nick').value.replace(/[<>]/g,'').trim().slice(0,20);
+  p.nickname=v;closeTeamMenu();renderTeam();
+  apiPost('saveNickname',{trainerName:trainerName,routeId:p.route,nickname:v,version:GAME_VERSION},function(){},function(){});
+}
+(function(){
+  var t=null,sx=0,sy=0;
+  function cardOf(e){return e.target.closest?e.target.closest('#team-section .team-member[data-route]'):null;}
+  document.addEventListener('touchstart',function(e){var c=cardOf(e);if(!c||e.target.closest('button'))return;var pt=e.touches[0];sx=pt.clientX;sy=pt.clientY;
+    t=setTimeout(function(){t=null;if(navigator.vibrate)navigator.vibrate(15);openTeamMenu(c.getAttribute('data-route'));},450);},{passive:true});
+  document.addEventListener('touchmove',function(e){if(!t)return;var pt=e.touches[0];if(Math.abs(pt.clientX-sx)>10||Math.abs(pt.clientY-sy)>10){clearTimeout(t);t=null;}},{passive:true});
+  document.addEventListener('touchend',function(){if(t){clearTimeout(t);t=null;}});
+  document.addEventListener('contextmenu',function(e){var c=cardOf(e);if(!c)return;e.preventDefault();openTeamMenu(c.getAttribute('data-route'));});
+})();
 function toggleFainted(pkmnName,routeId,isMandatory){
   var p=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===pkmnName&&myTeam[i].route===routeId){p=myTeam[i];break;}}if(!p)return;
   p.fainted=!p.fainted;if(!p.fainted)delete faintedPunishmentSpun[pkmnName+'|'+routeId];

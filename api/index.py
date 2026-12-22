@@ -153,7 +153,8 @@ def load_trainer(body):
                 "fainted": r.get("status", "") == "fainted",
                 "faintedInSection": r.get("fainted_in_section", ""),
                 "originalName": r.get("original_pokemon", ""),
-                "traded": r.get("trade_status", "") == "traded"
+                "traded": r.get("trade_status", "") == "traded",
+                "nickname": r.get("nickname") or ""
             }
             for r in catches_data.data
         ]
@@ -970,6 +971,17 @@ def record_catch(body):
     except Exception as e:
         return err(str(e))
 
+def save_nickname(body):
+    try:
+        trainer = body.get("trainerName", "").strip().lower()
+        ver = body.get("version", "") or get_trainer_version(trainer)
+        route_id = pfx(ver, body.get("routeId", "").strip())
+        nick = re.sub(r"[<>]", "", str(body.get("nickname", "")).strip())[:20]
+        db().table("trainer_catches").update({"nickname": nick or None}).eq("trainer", trainer).eq("route_id", route_id).execute()
+        return ok({"success": True, "nickname": nick})
+    except Exception as e:
+        return err(str(e))
+
 def save_fainted_pokemon(body):
     try:
         trainer = body.get("trainerName", "").strip().lower()
@@ -1279,7 +1291,8 @@ def get_friend_view_data(params):
                 "name": r["pokemon"],
                 "fainted": r.get("status", "") == "fainted",
                 "originalName": r.get("original_pokemon", ""),
-                "traded": r.get("trade_status", "") == "traded"
+                "traded": r.get("trade_status", "") == "traded",
+                "nickname": r.get("nickname") or ""
             }
 
         current_section_index = 0
@@ -2105,6 +2118,7 @@ POST_ACTIONS = {
     "markPickNotificationsViewed": mark_pick_notifications_viewed,
     "saveRules": save_rules,
     "getFriendUpdates": get_friend_updates,
+    "saveNickname": save_nickname,
     "startRun": start_run,
     "switchRun": switch_run,
     "acceptInvite": accept_invite,
