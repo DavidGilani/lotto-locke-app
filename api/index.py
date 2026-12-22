@@ -666,6 +666,26 @@ def get_encounter_data(params):
     except Exception as e:
         return err(str(e))
 
+def get_encounter_details(params):
+    """Encounter rates / time of day per route and Pokemon (BDSP so far)."""
+    try:
+        version = params.get("version", [""])[0]
+        if version not in ALL_VERSIONS:
+            return ok({})
+        rows = []
+        start = 0
+        while True:
+            r = db().table("encounter_details").select("route,pokemon,details").eq("version", version).range(start, start + 999).execute()
+            rows += r.data
+            if len(r.data) < 1000: break
+            start += 1000
+        out = {}
+        for r in rows:
+            out.setdefault(r["route"], {})[r["pokemon"]] = r["details"]
+        return ok(out)
+    except Exception as e:
+        return err(str(e))
+
 def get_evolution_data(params):
     try:
         evo_map = evo_family_map(params.get("version", [""])[0])
@@ -2088,6 +2108,7 @@ GET_ACTIONS = {
     "getFriendShareUrl": get_friend_share_url,
     "getPicksState": get_picks_state,
     "getInviteData": get_invite_data,
+    "getEncounterDetails": get_encounter_details,
     "getJourneyImageData": get_journey_image_data,
     "getSpriteBase64": get_sprite_base64,
     "getImageProxy": get_image_proxy,
