@@ -1444,7 +1444,7 @@ function buildInAppFriendViewHtml(data){
 
     if(p.culled)html+='<div class="culled-overlay">&#10060;</div>';
     html+='<img src="'+pkmnImgF(p.name)+'" style="width:56px;height:56px;" onerror="this.onerror=null;">';
-    html+='<div style="font-weight:bold;margin-top:4px;font-size:11.5px;color:var(--text);">'+p.name+'</div>'+typeBadges(p.name);
+    html+='<div style="font-weight:bold;margin-top:4px;font-size:11.5px;color:var(--text);">'+escHtml(p.nickname||p.name)+'</div>'+(p.nickname?'<div style="font-size:10.5px;color:var(--text-3);">'+p.name+'</div>':'')+typeBadges(p.name);
     html+='<div style="font-size:11px;color:'+(p.traded?'#f0a500':'#bbb')+';">'+routeLabel+'</div>';
     html+='</div>';return html;
   }
@@ -1536,7 +1536,7 @@ function buildInAppFriendViewHtml(data){
       catchRoutes.forEach(function(route){
         var routeId='route-'+route.name.replace(/\s+/g,'-').replace(/'/g,'');
         var caughtHere=catchMap[routeId]||null;
-        card+='<div class="route-row'+(caughtHere?' completed':'')+'"><div class="route-label">'+route.name+'</div><div class="pkmn-grid">';
+        card+='<div class="route-row'+(caughtHere?' completed':'')+'"><div class="route-label">'+route.name+(caughtHere?'<span class="rl-caught">'+escHtml(caughtHere.nickname||caughtHere.name)+'</span>':'')+'</div><div class="pkmn-grid">';
         route.entries.forEach(function(en){
           var pkmnName=en.p;
           var isCaught=caughtHere&&caughtHere.name===pkmnName;

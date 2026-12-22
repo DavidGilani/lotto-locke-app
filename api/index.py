@@ -1345,7 +1345,7 @@ def get_friend_view_data(params):
             fam = get_family(catch_name)
             fam_orig = get_family(original_name) if original_name else {}
             is_mand = any(mn in fam or mn in fam_orig for mn in all_mandate_names)
-            entry = {"name": catch_name, "route": route, "fainted": fainted, "traded": traded, "originalName": original_name, "isMand": is_mand}
+            entry = {"name": catch_name, "route": route, "fainted": fainted, "traded": traded, "originalName": original_name, "isMand": is_mand, "nickname": r.get("nickname") or ""}
             if fainted:
                 team_graveyard.append(entry)
             elif is_mand:
