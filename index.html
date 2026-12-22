@@ -1681,20 +1681,28 @@ function loadImgViaProxy(url){
 }
 function spriteUrl(n){return 'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(n)+'.png';}
 function rr(x,a,b,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);}
+function countLines(x,t,maxW,maxLines){var words=String(t||'').split(' '),line='',n=1;for(var i=0;i<words.length;i++){var test=line?line+' '+words[i]:words[i];if(x.measureText(test).width>maxW&&line){n++;line=words[i];}else line=test;}return Math.min(n,maxLines);}
 function wrapText(x,t,cx,y,maxW,lh,maxLines){var words=String(t||'').split(' '),line='',n=0;for(var i=0;i<words.length;i++){var test=line?line+' '+words[i]:words[i];if(x.measureText(test).width>maxW&&line){x.fillText(line,cx,y);y+=lh;line=words[i];if(++n>=maxLines-1){line+=words.slice(i+1).length?'…':'';break;}}else line=test;}if(line)x.fillText(line,cx,y);return y+lh;}
 // o: {title, subtitle, cards:[{name,label,color}], big:{heading,body,color}, footer, text, file}
 function makeShareCard(o){
   var cards=o.cards||[];
   return Promise.all(cards.map(function(c){return c.name?loadImgViaProxy(spriteUrl(c.name)):Promise.resolve(null);})).then(function(imgs){
-    var W=1080,H=1080,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
+    var W=1080,H=1080,boxH=560;
+    if(o.big){ // size the box (and the image) to the text instead of a fixed square
+      var m=document.createElement('canvas').getContext('2d');
+      m.font='bold 64px system-ui,sans-serif';var hl=countLines(m,o.big.heading,W-260,2);
+      m.font='38px system-ui,sans-serif';var bl=o.big.body?countLines(m,o.big.body,W-260,6):0;
+      boxH=70+hl*74+(bl?20+bl*52:0)+30;H=330+boxH+190;
+    }
+    var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
     var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b2140');g.addColorStop(1,'#2b1838');x.fillStyle=g;x.fillRect(0,0,W,H);
     x.textAlign='center';x.fillStyle='#ffd166';x.font='bold 44px system-ui,sans-serif';x.fillText('LOTTO-LOCKE',W/2,110);
     x.fillStyle='#fff';x.font='bold 58px system-ui,sans-serif';x.fillText(o.title||'',W/2,210,W-80);
     x.fillStyle='#c9cbe0';x.font='36px system-ui,sans-serif';x.fillText(o.subtitle||'',W/2,270,W-80);
     if(o.big){
-      x.fillStyle='rgba(155,89,182,.18)';x.strokeStyle=o.big.color||'#9b59b6';x.lineWidth=6;rr(x,90,330,W-180,560,32);x.fill();x.stroke();
-      x.fillStyle=o.big.color||'#cc88ff';x.font='bold 64px system-ui,sans-serif';var y=wrapText(x,o.big.heading,W/2,450,W-260,74,2);
-      x.fillStyle='#e6e7f5';x.font='38px system-ui,sans-serif';wrapText(x,o.big.body,W/2,y+30,W-260,52,6);
+      x.fillStyle='rgba(155,89,182,.18)';x.strokeStyle=o.big.color||'#9b59b6';x.lineWidth=6;rr(x,90,330,W-180,boxH,32);x.fill();x.stroke();
+      x.fillStyle=o.big.color||'#cc88ff';x.font='bold 64px system-ui,sans-serif';var y=wrapText(x,o.big.heading,W/2,330+86,W-260,74,2);
+      x.fillStyle='#e6e7f5';x.font='38px system-ui,sans-serif';wrapText(x,o.big.body,W/2,y+16,W-260,52,6);
     }else if(cards.length){
       var n=cards.length,cols=n<=3?n:3,rows=Math.ceil(n/cols),gap=24,cw=Math.min(300,(W-120-(cols-1)*gap)/cols),ch=rows>1?270:520,top=rows>1?320:340;
       cards.forEach(function(cd,i){
@@ -1708,8 +1716,8 @@ function makeShareCard(o){
           x.fillStyle=cd.labelInk||'#fff';x.font='bold '+(rows>1?24:29)+'px system-ui,sans-serif';x.fillText(cd.label,cx+cw/2,cy+ch-(rows>1?14:40)-lh/2+(rows>1?9:11));}
       });
     }
-    x.fillStyle='#c9cbe0';x.font='32px system-ui,sans-serif';x.fillText(o.footer||'',W/2,960,W-80);
-    x.fillStyle='#8c90b8';x.font='28px system-ui,sans-serif';x.fillText('lotto-locke.com',W/2,1020);
+    x.fillStyle='#c9cbe0';x.font='32px system-ui,sans-serif';x.fillText(o.footer||'',W/2,H-120,W-80);
+    x.fillStyle='#8c90b8';x.font='28px system-ui,sans-serif';x.fillText('lotto-locke.com',W/2,H-60);
     return c;
   });
 }
@@ -1739,9 +1747,11 @@ function hideShareToast(){var t=document.getElementById('share-toast');if(t)t.cl
 function meName(){return trainerDisplayName||trainerName||'A trainer';}
 function curSection(){return sectionsData[currentSectionIndex]?sectionsData[currentSectionIndex].shortName:'';}
 function sharePunishment(name,fullText,duration){
-  showShareToast({title:meName()+' got punished!',subtitle:verLabel(GAME_VERSION)+' · '+(curSection()||''),big:{heading:name,body:fullText||'',color:'#cc88ff'},footer:'Lasts '+duration+' section'+(duration>1?'s':''),text:meName()+' spun a punishment: '+name+(fullText?' – '+fullText:''),file:'punishment.png'},'Punishment: '+name);
+  var p=punishments[punishments.length-1];if(!p||p.punishment!==name)p={punishment:name,fullText:fullText,duration:duration};
+  showShareToast(punShareObj(p),'Punishment: '+name);
 }
-function punShareObj(p){var d=p.duration||1;return{title:meName()+' got punished!',subtitle:verLabel(GAME_VERSION)+' · '+(curSection()||''),big:{heading:p.punishment,body:p.fullText||'',color:'#cc88ff'},footer:p.expiresAfterSection?'Until after '+p.expiresAfterSection:'Lasts '+d+' section'+(d>1?'s':''),text:meName()+' spun a punishment: '+p.punishment+(p.fullText?' – '+p.fullText:''),file:'punishment.png'};}
+function punShareObj(p){var d=p.duration||1;return{title:meName()+' got punished!',subtitle:verLabel(GAME_VERSION)+' · '+(curSection()||''),big:{heading:p.punishment,body:p.fullText||'',color:'#cc88ff'},footer:p.expiresAfterSection?'Until after '+p.expiresAfterSection:'Lasts '+d+' section'+(d>1?'s':''),text:punMsg(p.sectionSpun,p.expiresAfterSection),file:'punishment.png'};}
+function punMsg(sec,until){sec=String(sec||curSection()||'').replace(/-(extra|fainted).*/,'');return 'Here\u2019s the punishment I got'+(sec?' for the '+sec+' section':'')+' \uD83D\uDE08'+(until?' It lasts until after '+until+'.':'');}
 function sharePunishmentByName(name,btn){for(var i=punishments.length-1;i>=0;i--){if(punishments[i].punishment===name){shareEvent(punShareObj(punishments[i]),btn);return;}}}
 function shareFaint(name){
   var nk=(myTeam.filter(function(m){return m.name===name&&m.nickname;})[0]||{}).nickname;
