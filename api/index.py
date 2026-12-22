@@ -319,7 +319,8 @@ def get_invite_data(params):
             r = db().table("trainers").select("*").eq("trainer", run_name(row["trainer"], version)).execute()
             if r.data: src = r.data[0]
         return ok({"success": True, "inviter": row["trainer"], "displayName": row.get("display_name") or row["trainer"],
-                   "version": version, "gameMode": src.get("game_mode") or "solo", "rules": src.get("rules")})
+                   "version": version, "gameMode": src.get("game_mode") or "solo",
+                   "rules": {k: v for k, v in (src.get("rules") or {}).items() if k not in ("abilities", "revivals", "revivalSpins")} or None})
     except Exception as e:
         return err(str(e))
 

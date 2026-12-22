@@ -1479,20 +1479,26 @@ function buildInAppFriendViewHtml(data){
       var cutF=(pgF<0||(data.rules&&data.rules.postgame)||currentSectionIndexF>=pgF)?undefined:pgF;
       fModel=mergeRoutes(encounterDataF,sectionsDataF.map(function(s){return s.shortName;}),data.rules&&data.rules.giftsCount===false,cutF);
     }
-    var catchRoutes=(fModel.bySection[index]||[]).map(function(r){return{name:r.name,pokemon:r.entries.map(function(e){return e.p;})};}).filter(function(r){return!(section.shortName==='Brock'&&r.name==="Oak's Lab");});
+    var fAbil=(data.rules&&data.rules.abilities)||{};
+    var entryLockReasonF=function(e){var parts=[];e.opts.forEach(function(o){var when=(sectionsDataF[o.s]?sectionsDataF[o.s].shortName:'later');if(ABILITY_INFO[o.m])parts.push('needs '+ABILITY_INFO[o.m].l);else if(METHOD_NAME[o.m]&&o.m!=='walk')parts.push(METHOD_NAME[o.m]+', '+when);else parts.push('from '+when);});return parts.join(' or ')||'later';};
+    var catchRoutes=(fModel.bySection[index]||[]).map(function(r){return{name:r.name,first:r.first,entries:r.entries,pokemon:r.entries.map(function(e){return e.p;})};}).filter(function(r){return!(section.shortName==='Brock'&&r.name==="Oak's Lab");});
     if(catchRoutes.length>0){
       card+='<div class="encounter-section">';
       catchRoutes.forEach(function(route){
         var routeId='route-'+route.name.replace(/\s+/g,'-').replace(/'/g,'');
         var caughtHere=catchMap[routeId]||null;
         card+='<div class="route-row'+(caughtHere?' completed':'')+'"><div class="route-label">'+route.name+'</div><div class="pkmn-grid">';
-        route.pokemon.forEach(function(pkmnName){
+        route.entries.forEach(function(en){
+          var pkmnName=en.p;
           var isCaught=caughtHere&&caughtHere.name===pkmnName;
           var isUnavail=!isCaught&&isCaughtOrFamilyCaughtF(pkmnName);
           var mStatus=getMandateStatusF(pkmnName);
-          var cc='';if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(caughtHere||isUnavail)cc='locked';
+          var openF=en.opts.some(function(o){
+            if(ABILITY_INFO[o.m]){var ov=fAbil[o.m];if(ov===true||ov===false)return ov;var a=fModel.abilityAuto[o.m];return a!==undefined&&currentSectionIndexF>=a;}
+            return o.s<=Math.max(route.first,currentSectionIndexF);});
+          var cc='',why='';if(isCaught)cc='selected';else if(mStatus==='exclude')cc='excluded';else if(caughtHere||isUnavail)cc='locked';else if(!openF){cc='later';why=entryLockReasonF(en);}
           var cs=mStatus==='mandate'?'outline:2px solid #2ed573;outline-offset:1px;':'';
-          card+='<div class="pkmn-card '+cc+'" style="'+cs+'cursor:default;"><img src="'+pkmnImgF(pkmnName)+'" onerror="this.onerror=null;" loading="lazy"><br>'+pkmnName+typeBadges(pkmnName)+'</div>';
+          card+='<div class="pkmn-card '+cc+'" style="'+cs+'cursor:default;" title="'+(why?'Not yet: '+why:'')+'"><img src="'+pkmnImgF(pkmnName)+'" onerror="this.onerror=null;" loading="lazy"><br>'+pkmnName+typeBadges(pkmnName)+(why?'<div class="later-why">'+why+'</div>':'')+'</div>';
         });
         card+='</div></div>';
       });
@@ -2599,10 +2605,11 @@ function loadRules(obj){
     if(typeof obj.revivalSpins==='number')rulesExtra.revivalSpins=obj.revivalSpins;
     for(var k in RULE_DEFAULTS){if(Object.prototype.hasOwnProperty.call(obj,k))runRules[k]=obj[k];}
     if(obj.revivals&&typeof obj.revivals==='object')rulesExtra.revivals=obj.revivals;
+    if(obj.abilities&&typeof obj.abilities==='object')rulesExtra.abilities=obj.abilities;
     rulesConfigured=!!obj.configured;
   }
 }
-function rulesPayload(){var o={configured:true};for(var k in RULE_DEFAULTS)o[k]=rv(runRules,k);o.revivals=rulesExtra.revivals||{};o.revivalSpins=rulesExtra.revivalSpins||0;return o;}
+function rulesPayload(){var o={configured:true};for(var k in RULE_DEFAULTS)o[k]=rv(runRules,k);o.revivals=rulesExtra.revivals||{};o.revivalSpins=rulesExtra.revivalSpins||0;if(rulesExtra.abilities)o.abilities=rulesExtra.abilities;return o;}
 function persistRules(cb){rulesConfigured=true;apiPost('saveRules',{trainerName:trainerName,rules:rulesPayload()},function(){if(cb)cb();},function(){if(cb)cb();});}
 
 var RULE_PRESETS=[
