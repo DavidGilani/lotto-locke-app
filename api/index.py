@@ -821,6 +821,7 @@ def get_punishment_data(params):
                 "name": name,
                 "image": r.get("image", ""),
                 "fullText": r.get("full_text", ""),
+                "requires": r.get("requires") or None,
                 "weight": random.randint(1, 3),
                 "type": "normal"
             })

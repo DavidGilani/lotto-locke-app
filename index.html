@@ -2445,7 +2445,7 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
   var html='<div class="boss-challenge-area"><div class="boss-challenge-title">&#9876; Challenge the Boss</div>';
   if(!hasMandateResult||(!mandateCaught&&hasMandateResult)){var msg=!hasMandateResult?'Spin the mandate wheel first.':'Catch your mandated Pok\u00e9mon before challenging the boss.';return html+'<div class="boss-not-ready-msg">'+msg+'</div></div>';}
   var br=bossRules(sectionName);
-  var enforceMand=R('mandatoryInBoss');
+  var enforceMand=RAt('mandatoryInBoss',sectionIndex);
   var free=!!state.overrideMode;
   var maxSlots=free?6:br.max;
   if(br.rules.length||br.reminders.length){
@@ -2462,7 +2462,7 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
     var blockedMand=[];
     if(state.slots.length===0&&!free){
       var tryAdd=function(name,isMand){if(state.slots.length>=maxSlots||state.slots.indexOf(name)>=0)return;if(bossBlockReason(name,br,state.slots,isMand))return;state.slots.push(name);};
-      if(sectionMandateResult&&(R('mandatoryLeads')||enforceMand)){var lead=teamMemberForMandate(sectionMandateResult.pokemon);if(lead)tryAdd(lead.name,true);}
+      if(sectionMandateResult&&(RAt('mandatoryLeads',sectionIndex)||enforceMand)){var lead=teamMemberForMandate(sectionMandateResult.pokemon);if(lead)tryAdd(lead.name,true);}
       if(enforceMand)mandatoryAvailable.forEach(function(p){tryAdd(p.name,true);});
       if(br.fresh)tryAdd(br.fresh,false);
     }
@@ -2471,7 +2471,7 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
     else{
       var tips=[];
       if(enforceMand)tips.push(mandatoryAvailable.length>1?'All mandatory Pok\u00e9mon must be taken into boss fights.':'Your mandatory Pok\u00e9mon must battle.');
-      if(R('mandatoryLeads')&&!br.randomLead)tips.push('Your most recently mandated Pok\u00e9mon leads.');
+      if(RAt('mandatoryLeads',sectionIndex)&&!br.randomLead)tips.push('Your most recently mandated Pok\u00e9mon leads.');
       tips.push('Pick up to '+maxSlots+' Pok\u00e9mon.');
       html+='<div style="font-size:12.5px;color:var(--text-3);margin-bottom:8px;line-height:1.5;">'+tips.join(' ')+'</div>';
       if(blockedMand.length)html+='<div class="boss-pun-warn">&#9888; Punishments win over the mandatory rule, so these can\'t battle this time: '+blockedMand.join(', ')+'.</div>';
@@ -2509,7 +2509,7 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
       available.forEach(function(p){html+=pickCard(p,isMandatoryMember(p));});
       html+='</div>';
     }
-    var capSec=sectionsData[sectionIndex],cap=capSec&&R('levelCaps')?parseInt(capSec.levelCap,10):NaN;
+    var capSec=sectionsData[sectionIndex],cap=capSec&&RAt('levelCaps',sectionIndex)?parseInt(capSec.levelCap,10):NaN;
     if(!isNaN(cap)&&hasPunAt(sectionIndex,'Reduced level cap'))cap-=2;
     var needCap=!isNaN(cap)&&!state.overrideMode;
     if(needCap)html+='<label class="cap-check"><input type="checkbox" id="capchk-'+sectionIndex+'"'+(state.capOk?' checked':'')+' onchange="getBossState(\''+esc(sectionName)+'\').capOk=this.checked;renderSections();"> Everyone in this team is <b>Lv.'+cap+' or lower</b></label>';
@@ -2519,7 +2519,7 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
     var leadName=null,leadWhy='';
     if(state.slots.length){
       if(br.randomLead&&!free){leadName=randomLeadFor(sectionName,state.slots);leadWhy='picked at random (Random lead punishment)';}
-      else if(R('mandatoryLeads')){var smr=getMandateResultForSection(sectionName);var lm=smr?teamMemberForMandate(smr.pokemon):null;if(lm&&state.slots.indexOf(lm.name)>=0){leadName=lm.name;leadWhy='your newest mandatory Pok\u00e9mon';}}
+      else if(RAt('mandatoryLeads',sectionIndex)){var smr=getMandateResultForSection(sectionName);var lm=smr?teamMemberForMandate(smr.pokemon):null;if(lm&&state.slots.indexOf(lm.name)>=0){leadName=lm.name;leadWhy='your newest mandatory Pok\u00e9mon';}}
     }
     if(leadName)html+='<div class="boss-lead">&#9654; <b>'+leadName+'</b> leads: '+leadWhy+'.</div>';
     html+='<div style="font-size:12.5px;color:var(--text-3);margin-bottom:6px;">Registered team:</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">';
@@ -2585,7 +2585,10 @@ function setBossOverride(sn,si){var s=getBossState(sn);s.overrideMode=true;s.slo
 var RULE_DEFAULTS={excludeWheel:true,sectionPunishment:true,mandatoryInBoss:true,mandatoryLeads:true,levelCaps:true,faintRule:'nuzlocke',faintPunishment:true,dupesClause:true,setMode:true,noBattleItems:true,noLegendaries:true,shinyClause:true,giftsCount:true,nicknames:true,postgame:false};
 var runRules={},rulesExtra={revivals:{},revivalSpins:0},rulesConfigured=false,rulesDraft=null,rulesFirstSetup=false;
 function rv(obj,k){return(obj&&Object.prototype.hasOwnProperty.call(obj,k))?obj[k]:RULE_DEFAULTS[k];}
-function R(k){return rv(runRules,k);}
+// Punishments that temporarily switch a rule on while they are active
+var PUN_FORCES={levelCaps:'Level caps enforced',mandatoryLeads:'Newest mandatory leads',mandatoryInBoss:'Mandatories must battle',setMode:'Set battle style',noBattleItems:'No items in battle',noLegendaries:'No legendaries'};
+function RAt(k,idx){var v=rv(runRules,k);if(v===false&&PUN_FORCES[k]&&punishments&&punishments.length&&sectionsData&&sectionsData.length&&hasPunAt(idx,PUN_FORCES[k]))return true;return v;}
+function R(k){return RAt(k,currentSectionIndex);}
 function loadRules(obj){
   runRules={};rulesExtra={revivals:{},revivalSpins:0};rulesConfigured=false;
   if(obj&&typeof obj==='object'){
@@ -2595,7 +2598,7 @@ function loadRules(obj){
     rulesConfigured=!!obj.configured;
   }
 }
-function rulesPayload(){var o={configured:true};for(var k in RULE_DEFAULTS)o[k]=R(k);o.revivals=rulesExtra.revivals||{};o.revivalSpins=rulesExtra.revivalSpins||0;return o;}
+function rulesPayload(){var o={configured:true};for(var k in RULE_DEFAULTS)o[k]=rv(runRules,k);o.revivals=rulesExtra.revivals||{};o.revivalSpins=rulesExtra.revivalSpins||0;return o;}
 function persistRules(cb){rulesConfigured=true;apiPost('saveRules',{trainerName:trainerName,rules:rulesPayload()},function(){if(cb)cb();},function(){if(cb)cb();});}
 
 var RULE_PRESETS=[
@@ -2632,7 +2635,7 @@ var RULE_GROUPS=[
 
 function openRulesModal(firstTime){
   rulesFirstSetup=!!firstTime;
-  rulesDraft={};for(var k in RULE_DEFAULTS)rulesDraft[k]=R(k);
+  rulesDraft={};for(var k in RULE_DEFAULTS)rulesDraft[k]=rv(runRules,k);
   renderRulesModal();
   document.getElementById('rules-modal').classList.add('active');
 }
@@ -2790,7 +2793,8 @@ function hasPunAt(idx,name){return punishmentsActiveAt(idx).some(function(p){ret
 function hasPunNow(name){return hasPunAt(currentSectionIndex,name);}
 function filterPunishmentWheel(list){
   return(list||[]).filter(function(p){
-    if(p.name==='Reduced level cap'&&!R('levelCaps'))return false;
+    if(p.name==='Reduced level cap'&&!rv(runRules,'levelCaps'))return false;
+    if(p.requires&&typeof p.requires==='object'){for(var k in p.requires){if(rv(runRules,k)!==p.requires[k])return false;}}
     if(p.name==='Mandatory only'&&!R('mandatoryInBoss'))return true;
     return true;
   });
@@ -2829,7 +2833,7 @@ function bossRules(sectionName){
   if(r.noOverlap)r.rules.push('No overlapping types: no two Pok\u00e9mon can share a type');
   if(has('Fresh blood')){var fb=newestCatch();if(fb){r.fresh=fb.name;r.rules.push('Fresh blood: your newest catch, '+fb.name+', must battle');}}
   if(r.randomLead)r.rules.push('Random lead: the site picks who leads');
-  ['Limited moves','No super-effective','No swapping','No held items','Attack moves only','No using items','No healing'].forEach(function(n){if(has(n)){var pd=punishments.filter(function(p){return p.punishment===n;})[0];r.reminders.push(n+(pd&&pd.fullText?': '+pd.fullText:''));}});
+  ['Limited moves','No super-effective','No swapping','No held items','Attack moves only','No using items','No healing','Set battle style','No items in battle','No legendaries','Level caps enforced'].forEach(function(n){if(has(n)){var pd=punishments.filter(function(p){return p.punishment===n;})[0];r.reminders.push(n+(pd&&pd.fullText?': '+pd.fullText:''));}});
   return r;
 }
 function bossBlockReason(name,r,slots,isMand){
@@ -3067,7 +3071,7 @@ function renderSections(){
     card+='<div class="section-card-header" onclick="toggleSectionCard('+index+')">';
     card+=bossImgHtml;
     card+='<div class="section-info"><div class="section-name">'+section.shortName+(isCurrent?' <span class="current-badge">CURRENT</span>':'')+'</div><div class="section-fullname">'+section.fullName+'</div></div>';
-    if(R('levelCaps')&&section.levelCap){var lc=parseInt(section.levelCap,10);if(hasPunAt(index,'Reduced level cap')&&!isNaN(lc))card+='<div class="section-levelcap reduced" title="Reduced level cap punishment"><s>Lv.'+lc+'</s> Lv.'+(lc-2)+'</div>';else card+='<div class="section-levelcap">Lv.'+section.levelCap+'</div>';}
+    if(RAt('levelCaps',index)&&section.levelCap){var lc=parseInt(section.levelCap,10);if(hasPunAt(index,'Reduced level cap')&&!isNaN(lc))card+='<div class="section-levelcap reduced" title="Reduced level cap punishment"><s>Lv.'+lc+'</s> Lv.'+(lc-2)+'</div>';else card+='<div class="section-levelcap">Lv.'+section.levelCap+'</div>';}
     if(badgeHtml)card+=badgeHtml;
     card+='</div>';
     card+='<div class="section-card-body'+(isCurrent?' open':'')+'" id="section-body-'+index+'">';
