@@ -2461,7 +2461,7 @@ function buildTeamCard(pkmn,isMandatory){
   var pkmnKey=pkmn.name+'|'+pkmn.route;var rev=revivalOf(pkmn);
   var safeId=pkmn.route.replace(/[^a-zA-Z0-9]/g,'-');
   var html='<div class="team-member'+(isMandatory?' mandatory':'')+(fainted?' fainted':'')+(isBoxed(pkmn)?' boxed':'')+'" id="teamcard-'+safeId+'" data-route="'+escHtml(pkmn.route)+'">';
-  if(fainted)html+='<div class="fainted-overlay" onclick="toggleFainted(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\','+isMandatory+')" title="Click to undo">&#128128;</div>';
+  if(fainted)html+='<div class="fainted-overlay" style="cursor:inherit;pointer-events:none;">&#128128;</div>';
   html+=fainted?getPokemonSpriteTag(pkmn.name,'style="width:56px;height:56px;"','pokemon-static',''):'<div class="ani-wrap">'+animatedSpriteTag(pkmn.name,56)+'</div>';
   html+='<button class="tm-more" onclick="event.stopPropagation();openTeamMenu(\''+esc(pkmn.route)+'\')" title="Options" aria-label="Options">&#8943;</button>';
   if(pkmn.nickname)html+='<div class="tm-nick">'+escHtml(pkmn.nickname)+'</div><div class="tm-species">'+pkmn.name+'</div>';
@@ -2485,6 +2485,7 @@ function buildTeamCard(pkmn,isMandatory){
   }
   if(fainted&&R('faintRule')==='revival'){if(!rev||REVIVE_AGAIN[rev])html+='<button class="revival-btn" onclick="openRevivalWheel(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\')">&#127905; Spin Revival Wheel</button>';else html+='<div class="revival-failed">Revival failed</div>';}
   if(fainted&&isMandatory&&R('faintPunishment')&&(R('faintRule')!=='revival'||rev==='gone')&&!faintedPunishmentSpun[pkmnKey])html+='<button class="faint-mandatory-btn" onclick="initFaintedPunishmentWheelForPkmn(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\')">Spin punishment wheel</button>';
+  if(fainted)html+=undoFaintButtonHtml(pkmn);
   html+='</div>';
   html+='</div>';
   return html;
@@ -2579,6 +2580,19 @@ function saveNicknameFromMenu(){
   // on phones a plain tap opens the options too
   document.addEventListener('click',function(e){var c=cardOf(e);if(!c||e.target.closest('button,input,a'))return;if(!window.matchMedia('(max-width:599px)').matches)return;if(Date.now()-teamMenuOpenedAt<700)return;openTeamMenu(c.getAttribute('data-route'));});
 })();
+function undoFaintButtonHtml(p){return'<button class="deevo-btn" onclick="undoFaint(\''+esc(p.name)+'\',\''+esc(p.route)+'\')">&#x21A9; Undo faint</button>';}
+// Marked by mistake: bring it back and clear whatever that faint cost (punishment, failed revival spin)
+function undoFaint(name,route){
+  var p=teamMember(route);if(!p||p.name!==name||!p.fainted)return;
+  var key=name+'|'+route,rev=rulesExtra.revivals[key],costs=[];
+  var puns=punishments.filter(function(x){return x.faintedKey===key;});
+  if(rev&&!REVIVE_AGAIN[rev])costs.push('its failed revival spin');
+  puns.forEach(function(x){costs.push('the "'+x.punishment+'" punishment it cost you');});
+  if(costs.length&&!confirm('Undo '+(p.nickname||name)+' fainting? This also removes '+costs.join(' and ')+'.'))return;
+  puns.forEach(function(x){var i=punishments.indexOf(x);if(i>=0)punishments.splice(i,1);apiPost('deletePunishmentResult',{trainerName:trainerName,punishment:x.punishment,sectionSpun:x.sectionSpun},function(){},function(){});});
+  toggleFainted(name,route);
+  renderAll();
+}
 function toggleFainted(pkmnName,routeId,isMandatory){
   var p=null;for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===pkmnName&&myTeam[i].route===routeId){p=myTeam[i];break;}}if(!p)return;
   p.fainted=!p.fainted;if(!p.fainted)delete faintedPunishmentSpun[pkmnName+'|'+routeId];
@@ -2800,6 +2814,7 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
       html+='<div class="boss-reg-card'+(isFainted?' down':'')+(n===leadName?' lead':'')+'">';
       html+=getPokemonSpriteTag(n,'style="width:50px;height:50px;'+(isFainted?'filter:grayscale(1);':'')+'"','pokemon-static',sectionName);
       html+='<div class="boss-reg-name">'+n+(isFainted?' \u2620':'')+'</div>';
+      if(isFainted)html+=undoFaintButtonHtml(pkmnInTeam);
       if(pkmnInTeam&&!isFainted)html+=faintButtonHtml(pkmnInTeam,isMandatoryMember(pkmnInTeam),true);
       html+='</div>';
     });
@@ -4024,7 +4039,7 @@ function finishPunishmentSpin(){
   var storeSectionName=punishmentSpinIsForFainted?punishmentSectionName+'-fainted-'+Date.now():punishmentSectionName;
   apiPost('savePunishmentResult',{trainerName:trainerName,punishment:winner.name,fullText:winner.fullText||'',duration:duration,sectionSpun:storeSectionName,expiresAfterSection:expiresAfterSection,faintedKey:punishmentSpinIsForFainted?punishmentSpinFaintedKey:''},function(){
     if(wheelCancelled)return;
-    punishments.push({punishment:winner.name,fullText:winner.fullText||'',duration:duration,sectionSpun:storeSectionName,expiresAfterSection:expiresAfterSection});
+    punishments.push({punishment:winner.name,fullText:winner.fullText||'',duration:duration,sectionSpun:storeSectionName,expiresAfterSection:expiresAfterSection,faintedKey:punishmentSpinIsForFainted?punishmentSpinFaintedKey:''});
     sharePunishment(winner.name,winner.fullText,duration);
     setTimeout(function(){
       if(wheelCancelled)return;
