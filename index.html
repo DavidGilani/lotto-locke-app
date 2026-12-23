@@ -65,7 +65,7 @@
     .mode-btn.active.twoPlayer { border-color:#f0a500; color:var(--c-amber); background:rgba(240,165,0,0.1); }
     #trainer-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background:var(--overlay); z-index: 6000; flex-direction: column; align-items: center; justify-content: center; }
     #trainer-modal.active { display: flex; }
-    .trainer-modal-box { background:var(--surface); border-radius:20px; padding: 30px; max-width: 360px; width: 90%; text-align: center; border:2px solid var(--border); box-sizing: border-box; }
+    .trainer-modal-box { background:var(--surface); border-radius:20px; padding: 30px; max-width: 360px; width: 90%; text-align: center; border:2px solid var(--border); box-sizing: border-box; max-height:calc(100% - 24px); overflow-y:auto; }
     .trainer-modal-box h2 { margin: 0 0 10px 0; color:var(--c-red); }
     .trainer-modal-box p { color:var(--text-3); font-size:14.5px; margin-bottom: 20px; }
     .trainer-input { width: 100%; box-sizing: border-box; padding: 14px; font-size:17.5px; border-radius:10px; border:2px solid var(--border); background:var(--surface-3); color:var(--text); margin-bottom: 12px; text-align: center; }
@@ -146,6 +146,10 @@
     .team-member.mandatory { border-color:#2ed573; background:var(--tint-green); }
     .team-member.fainted img { filter: grayscale(100%); opacity: 0.55; }
 
+    .team-member.boxed img { filter: grayscale(70%); opacity: 0.55; }
+    .boxed-tag { font-size:10.5px; font-weight:800; color:var(--c-amber); margin-top:3px; }
+    .lg-note { background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:9px 11px; margin:10px 0; font-size:12.5px; line-height:1.5; color:var(--text-2); }
+    .lg-note b { color:var(--text); }
     .team-member.culled img { filter: grayscale(100%) sepia(40%); opacity: 0.45; }
 
     .culled-overlay { position: absolute; top: 3px; right: 5px; font-size:15.5px; cursor: default; pointer-events: none; line-height: 1; }
@@ -857,6 +861,8 @@
       <button id="btn-soulsilver" onclick="selectVersion('SoulSilver')" style="flex:1 1 45%;padding:10px;border:2px solid var(--border);background:transparent;color:var(--text-3);border-radius:10px;font-weight:bold;cursor:pointer;">SoulSilver</button>
       <button id="btn-brilliantdiamond" onclick="selectVersion('BrilliantDiamond')" style="flex:1 1 45%;padding:10px;border:2px solid var(--border);background:transparent;color:var(--text-3);border-radius:10px;font-weight:bold;cursor:pointer;">Brilliant Diamond</button>
       <button id="btn-shiningpearl" onclick="selectVersion('ShiningPearl')" style="flex:1 1 45%;padding:10px;border:2px solid var(--border);background:transparent;color:var(--text-3);border-radius:10px;font-weight:bold;cursor:pointer;">Shining Pearl</button>
+      <button id="btn-letsgopikachu" onclick="selectVersion('LetsGoPikachu')" style="flex:1 1 45%;padding:10px;border:2px solid var(--border);background:transparent;color:var(--text-3);border-radius:10px;font-weight:bold;cursor:pointer;">Let's Go Pikachu</button>
+      <button id="btn-letsgoeevee" onclick="selectVersion('LetsGoEevee')" style="flex:1 1 45%;padding:10px;border:2px solid var(--border);background:transparent;color:var(--text-3);border-radius:10px;font-weight:bold;cursor:pointer;">Let's Go Eevee</button>
     </div>
     <div id="mode-selector" style="display:none;margin-bottom:12px;">
       <div style="font-size:13.5px;color:var(--text-3);margin-bottom:8px;">Game Mode</div>
@@ -1297,7 +1303,9 @@ var GAMES=[
   {v:'HeartGold',name:'HeartGold',region:'Johto',gen:'Gen IV',mon:'ho-oh',c1:'#f5b301',c2:'#ff8a00',fg:'#3a2600'},
   {v:'SoulSilver',name:'SoulSilver',region:'Johto',gen:'Gen IV',mon:'lugia',c1:'#8fa3b8',c2:'#c9d6e3',fg:'#1d2733'},
   {v:'BrilliantDiamond',name:'Brilliant Diamond',region:'Sinnoh',gen:'Gen IV remake',mon:'dialga',c1:'#3d6fd1',c2:'#7fb2ff',fg:'#fff'},
-  {v:'ShiningPearl',name:'Shining Pearl',region:'Sinnoh',gen:'Gen IV remake',mon:'palkia',c1:'#d977a8',c2:'#f6b8d4',fg:'#3a1028'}
+  {v:'ShiningPearl',name:'Shining Pearl',region:'Sinnoh',gen:'Gen IV remake',mon:'palkia',c1:'#d977a8',c2:'#f6b8d4',fg:'#3a1028'},
+  {v:'LetsGoPikachu',name:'Let\'s Go Pikachu',region:'Kanto',gen:'Switch',mon:'pikachu',c1:'#f2b90f',c2:'#ffe27a',fg:'#3a2600'},
+  {v:'LetsGoEevee',name:'Let\'s Go Eevee',region:'Kanto',gen:'Switch',mon:'eevee',c1:'#9a6433',c2:'#d9a56b',fg:'#fff'}
 ];
 function gameInfo(v){for(var i=0;i<GAMES.length;i++)if(GAMES[i].v===v)return GAMES[i];return GAMES[0];}
 function renderGameGrid(){
@@ -1406,7 +1414,7 @@ function openInAppFriendView(friendTrainerName,friendDisplayName){
       content.innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--c-red);">Could not load run data: '+(data?data.error:'Unknown error')+'</div>';
       label.innerText='Error';return;
     }
-    label.innerText='Viewing '+data.displayName+'\'s run - '+data.version;
+    label.innerText='Viewing '+data.displayName+'\'s run - '+verLabel(data.version);
     content.innerHTML=buildInAppFriendViewHtml(data);
   },function(err){
     content.innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--c-red);">Error loading run: '+err.message+'</div>';
@@ -1423,11 +1431,7 @@ function buildInAppFriendViewHtml(data){
   var teamMandatory=data.teamMandatory||[],teamRegular=data.teamRegular||[],teamGraveyard=data.teamGraveyard||[];
   var activePunishments=data.activePunishments||[],evoMapF=data.evoMap||{};
 
-  function pkmnImgF(name){
-    if(name==='Nidoran\u2640')return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/nidoran-f.png';
-    if(name==='Nidoran\u2642')return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/nidoran-m.png';
-    return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+name.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'')+'.png';
-  }
+  function pkmnImgF(name){return monSprite(name);}
   function getPokemonFamilyF(pkmnName){
     var family={};family[pkmnName]=true;var toCheck=[pkmnName];
     while(toCheck.length>0){var cur=toCheck.pop();var rels=evoMapF[cur]||[];for(var i=0;i<rels.length;i++){if(!family[rels[i]]){family[rels[i]]=true;toCheck.push(rels[i]);}}}
@@ -1445,8 +1449,9 @@ function buildInAppFriendViewHtml(data){
   }
   var starterCatch=catchMap['route-oaks-lab']||null;
   function buildTeamCard(p){
-    var routeLabel=p.traded?'Trade':p.route.replace('route-','').replace(/-/g,' ');
-    var html='<div class="team-member'+(p.isMand?' mandatory':'')+(p.fainted?' fainted':'')+(p.culled?' culled':'')+'">';
+    var boxed=isPartner(p)&&partnerBoxedIn(teamMandatory.concat(teamRegular,teamGraveyard),data.rules);
+    var routeLabel=p.traded?'Trade':isPartner(p)?(boxed?'\uD83D\uDCE6 Partner (boxed)':'Partner'):p.route.replace('route-','').replace(/-/g,' ');
+    var html='<div class="team-member'+(p.isMand?' mandatory':'')+(p.fainted?' fainted':'')+(boxed?' boxed':'')+(p.culled?' culled':'')+'">';
     if(p.fainted)html+='<div class="fainted-overlay" style="cursor:default;pointer-events:none;">&#128128;</div>';
 
     if(p.culled)html+='<div class="culled-overlay">&#10060;</div>';
@@ -1515,7 +1520,7 @@ function buildInAppFriendViewHtml(data){
         card+='</div></div>';
       }else{card+='<div style="font-size:12.5px;color:var(--text-4);font-style:italic;padding:4px 0;">Picks not yet generated.</div>';}
     }
-    if(section.shortName==='Brock'){
+    if(section.shortName==='Brock'&&isFRLG(version)){
       card+='<div class="step-label">Step '+stepNum+': Starter Pok\u00e9mon</div>';stepNum++;
       var oaksLab=(encounterDataF[section.shortName]||[]).filter(function(r){return r.name==="Oak's Lab";})[0]||null;
       var starterPool=oaksLab?oaksLab.pokemon:STARTERS;
@@ -1648,8 +1653,7 @@ function buildInlinePicksHtml(senderTrainer,senderDisplay,sectionName,picks,mand
     var isMand=mandate===pkmn,isExcl=exclude===pkmn;
     var border=isMand?'#2ed573':(isExcl?'#ff4757':'var(--border)');
     var bg=isMand?'var(--tint-green)':(isExcl?'var(--tint-red)':'var(--surface-2)');
-    var imgName=getPokemonImgName(pkmn);
-    var imgUrl='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+imgName+'.png';
+    var imgUrl=monSprite(pkmn);
     html+='<div style="background:'+bg+';border-radius:14px;padding:16px;text-align:center;border:2px solid '+border+';flex:1;min-width:110px;max-width:160px;">';
     html+='<div style="color:var(--text-3);font-size:12.5px;margin-bottom:6px;">Option '+(idx+1)+'</div>';
     html+='<img src="'+imgUrl+'" style="width:70px;height:70px;" onerror="this.onerror=null;">';
@@ -1683,7 +1687,7 @@ function loadImgViaProxy(url){
     },function(){res(null);});
   });
 }
-function spriteUrl(n){return 'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(n)+'.png';}
+function spriteUrl(n){return monSprite(n);}
 function rr(x,a,b,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);}
 function countLines(x,t,maxW,maxLines){var words=String(t||'').split(' '),line='',n=1;for(var i=0;i<words.length;i++){var test=line?line+' '+words[i]:words[i];if(x.measureText(test).width>maxW&&line){n++;line=words[i];}else line=test;}return Math.min(n,maxLines);}
 function wrapText(x,t,cx,y,maxW,lh,maxLines){var words=String(t||'').split(' '),line='',n=0;for(var i=0;i<words.length;i++){var test=line?line+' '+words[i]:words[i];if(x.measureText(test).width>maxW&&line){x.fillText(line,cx,y);y+=lh;line=words[i];if(++n>=maxLines-1){line+=words.slice(i+1).length?'…':'';break;}}else line=test;}if(line)x.fillText(line,cx,y);return y+lh;}
@@ -1959,8 +1963,8 @@ function closeWheel(){
 // ============================================================
 function selectVersion(v){
   selectedVersion=v;
-  var VER={FireRed:['#ff4757','white'],LeafGreen:['#2ed573','black'],HeartGold:['#f5b301','black'],SoulSilver:['#9aa7b3','black'],BrilliantDiamond:['#4a7fd4','white'],ShiningPearl:['#e58fb8','black']};
-  var IDS={FireRed:'btn-firered',LeafGreen:'btn-leafgreen',HeartGold:'btn-heartgold',SoulSilver:'btn-soulsilver',BrilliantDiamond:'btn-brilliantdiamond',ShiningPearl:'btn-shiningpearl'};
+  var VER={FireRed:['#ff4757','white'],LeafGreen:['#2ed573','black'],HeartGold:['#f5b301','black'],SoulSilver:['#9aa7b3','black'],BrilliantDiamond:['#4a7fd4','white'],ShiningPearl:['#e58fb8','black'],LetsGoPikachu:['#f7c948','black'],LetsGoEevee:['#b07a45','white']};
+  var IDS={FireRed:'btn-firered',LeafGreen:'btn-leafgreen',HeartGold:'btn-heartgold',SoulSilver:'btn-soulsilver',BrilliantDiamond:'btn-brilliantdiamond',ShiningPearl:'btn-shiningpearl',LetsGoPikachu:'btn-letsgopikachu',LetsGoEevee:'btn-letsgoeevee'};
   for(var k in IDS){var b=document.getElementById(IDS[k]);if(!b)continue;var on=(k===v);b.style.background=on?VER[k][0]:'transparent';b.style.color=on?VER[k][1]:'var(--text-3)';b.style.borderColor=on?VER[k][0]:'var(--border)';}
 }
 function selectModalMode(mode){
@@ -2129,8 +2133,8 @@ function applyLoadedTrainer(res){
 // ============================================================
 // MULTIPLE GAMES PER ACCOUNT + INVITE LINKS
 // ============================================================
-var GAME_LIST=['FireRed','LeafGreen','HeartGold','SoulSilver','BrilliantDiamond','ShiningPearl'];
-function verLabel(v){return({BrilliantDiamond:'Brilliant Diamond',ShiningPearl:'Shining Pearl'})[v]||v;}
+var GAME_LIST=['FireRed','LeafGreen','HeartGold','SoulSilver','BrilliantDiamond','ShiningPearl','LetsGoPikachu','LetsGoEevee'];
+function verLabel(v){return({BrilliantDiamond:'Brilliant Diamond',ShiningPearl:'Shining Pearl',LetsGoPikachu:'Let\'s Go Pikachu',LetsGoEevee:'Let\'s Go Eevee'})[v]||v;}
 function openGamesModal(){
   if(!trainerName)return;
   document.getElementById('games-error').innerText='';
@@ -2168,7 +2172,7 @@ function loadRun(run,isNew,done){
   apiPost('loadTrainer',{trainerName:run,token:sessionToken},function(res){
     if(res.error){if(done)done(res.error);return;}
     closeGamesModal();
-    var fresh=!(res.journeyResults||[]).length&&!(res.catches||[]).length;
+    var fresh=!(res.journeyResults||[]).length&&!realCatchCount(res.catches||[]);
     applyLoadedTrainer(res);onTrainerReady(true);
     if(fresh&&!(res.rules&&res.rules.configured)){pendingRulesSetup=false;openRulesModal(true);}
     if(done)done(null);
@@ -2229,14 +2233,17 @@ function onTrainerReady(isResume){
   startFriendPolling();
   document.getElementById('top-bar').style.display='flex';
   document.getElementById('trainer-badge-name').innerText=trainerDisplayName+(myRuns.length>1?' · '+verLabel(GAME_VERSION):'');
-  updateModeToggleBtn();closeHomeOverlay();
+  updateModeToggleBtn();closeHomeOverlay();applyGameLabels();
   elite4NoNewPokemon=false;faintedPunishmentSpun={};punishmentSpinIsForFainted=false;
   twoPlayerPicks={};twoPlayerSections={};twoPlayerFullPool=[];twoPlayerRemainingPool=[];twoPlayerWinners=[];twoPlayerSpinCount=0;
   bossBattleState={};bossCache={};bonusWheelData={};currentSectionIndex=0;
-  if(!isResume){journeyResults=[];myTeam=[];punishments=[];}
+  if(!isResume){journeyResults=[];myTeam=isLGPE()?[{name:partnerName(GAME_VERSION),route:PARTNER_ROUTE,fainted:false}]:[];punishments=[];}
   else{punishments.forEach(function(p){if(p.faintedKey)faintedPunishmentSpun[p.faintedKey]=true;});}
   stampCatchOrder();
   loadAllData();
+}
+function applyGameLabels(){
+  var l=isLGPE()?'Sea Skim':'Surf';ABILITY_INFO.surf.l=l;METHOD_NAME.surf=l;EP_M.surf=isLGPE()?'On the water':'Surfing';
 }
 function stampCatchOrder(){
   myTeam.forEach(function(p,idx){p.catchOrder=idx;});
@@ -2343,14 +2350,30 @@ function getMandateInPartyEvenFainted(sectionName){var r=getMandateResultForSect
 function getStarterCatch(){for(var i=0;i<myTeam.length;i++){if(myTeam[i].route==='route-oaks-lab')return myTeam[i];}return null;}
 function inferStarterFamily(){var s=getStarterCatch();if(!s)return null;var n=s.name;if(BULBASAUR_FAMILY.indexOf(n)>=0)return'Bulbasaur';if(CHARMANDER_FAMILY.indexOf(n)>=0)return'Charmander';if(SQUIRTLE_FAMILY.indexOf(n)>=0)return'Squirtle';return null;}
 function esc(str){return(str||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+function isLGPE(v){return /^LetsGo/.test(v===undefined?GAME_VERSION:(v||''));}
+function isFRLG(v){return /^(FireRed|LeafGreen)$/.test(v===undefined?GAME_VERSION:(v||''));}
+// Let's Go: the partner is stored as "Partner Pikachu"/"Partner Eevee" on its own route, so it never
+// counts as a catch, a dupe or a mandate, and can't evolve or be traded
+var PARTNER_ROUTE='route-partner';
+function isPartner(p){return!!p&&p.route===PARTNER_ROUTE;}
+function partnerName(v){return v==='LetsGoEevee'?'Partner Eevee':'Partner Pikachu';}
+function speciesName(n){return String(n||'').replace(/^Partner /,'');}
+function realCatchCount(team){return team.filter(function(p){return!isPartner(p);}).length;}
+function partnerBoxedIn(team,rules){return!!rv(rules,'boxPartner')&&realCatchCount(team)>=2;}
+function isBoxed(p){return isPartner(p)&&isLGPE()&&partnerBoxedIn(myTeam,runRules);}
+function monSprite(name){
+  var a=/^Alolan (.+)$/.exec(name||'');
+  if(a)return'https://img.pokemondb.net/sprites/home/normal/'+getPokemonImgName(a[1])+'-alolan.png';
+  return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(name)+'.png';
+}
 function getPokemonImgName(pkmnName){
+  pkmnName=speciesName(pkmnName);
   if(pkmnName==='Nidoran\u2640')return'nidoran-f';
   if(pkmnName==='Nidoran\u2642')return'nidoran-m';
   return pkmnName.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'');
 }
 function getPokemonSpriteTag(pkmnName,extraAttrs,imageType,gameSection){
-  var imgName=getPokemonImgName(pkmnName);
-  var hgUrl='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+imgName+'.png';
+  var hgUrl=monSprite(pkmnName);
   var err='logErr(\''+esc(trainerName)+'\',\''+esc(imageType||'pokemon-static')+'\',\''+GAME_VERSION+'\',\''+esc(gameSection||'')+'\',\''+esc(pkmnName)+'\');this.onerror=null;';
   return '<img src="'+hgUrl+'" onerror="'+err+'" '+(extraAttrs||'')+' >';
 }
@@ -2424,7 +2447,7 @@ function buildTeamCard(pkmn,isMandatory){
   var fainted=isDown(pkmn);
   var pkmnKey=pkmn.name+'|'+pkmn.route;var rev=revivalOf(pkmn);
   var safeId=pkmn.route.replace(/[^a-zA-Z0-9]/g,'-');
-  var html='<div class="team-member'+(isMandatory?' mandatory':'')+(fainted?' fainted':'')+'" id="teamcard-'+safeId+'" data-route="'+escHtml(pkmn.route)+'">';
+  var html='<div class="team-member'+(isMandatory?' mandatory':'')+(fainted?' fainted':'')+(isBoxed(pkmn)?' boxed':'')+'" id="teamcard-'+safeId+'" data-route="'+escHtml(pkmn.route)+'">';
   if(fainted)html+='<div class="fainted-overlay" onclick="toggleFainted(\''+esc(pkmn.name)+'\',\''+esc(pkmn.route)+'\','+isMandatory+')" title="Click to undo">&#128128;</div>';
   html+=fainted?getPokemonSpriteTag(pkmn.name,'style="width:56px;height:56px;"','pokemon-static',''):'<div class="ani-wrap">'+animatedSpriteTag(pkmn.name,56)+'</div>';
   html+='<button class="tm-more" onclick="event.stopPropagation();openTeamMenu(\''+esc(pkmn.route)+'\')" title="Options" aria-label="Options">&#8943;</button>';
@@ -2432,7 +2455,8 @@ function buildTeamCard(pkmn,isMandatory){
   else html+='<div style="font-weight:bold;margin-top:4px;font-size:11.5px;color:var(--text);">'+pkmn.name+'</div>';
   html+=typeBadges(pkmn.name);
   if(fainted&&pkmn.faintedInSection)html+='<div class="fell-at">Fell at '+pkmn.faintedInSection+'</div>';
-  var routeLabel=pkmn.traded?'Trade':pkmn.route.replace('route-','').replace(/-/g,' ');
+  if(isBoxed(pkmn)&&!fainted)html+='<div class="boxed-tag">&#128230; In the box</div>';
+  var routeLabel=pkmn.traded?'Trade':isPartner(pkmn)?'Your partner':pkmn.route.replace('route-','').replace(/-/g,' ');
   html+='<div style="font-size:11px;color:'+(pkmn.traded?'#f0a500':'#bbb')+';">'+routeLabel+'</div>';
   html+='<div class="tm-actions">';
   if(!fainted){
@@ -2461,7 +2485,7 @@ function ensureEncDetails(cb){
   apiGet('getEncounterDetails',{version:GAME_VERSION},function(r){encDetailsLoading=false;encDetails=r&&!r.error?r:{};encDetailsVer=GAME_VERSION;cb();},function(){encDetailsLoading=false;encDetails={};encDetailsVer=GAME_VERSION;cb();});
 }
 function routeNameById(id){var m=getRouteModel();for(var k in m.bySection){var l=m.bySection[k];for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i].name;}return '';}
-var EP_M={walk:'Walking',surf:'Surfing',old_rod:'Old Rod',good_rod:'Good Rod',super_rod:'Super Rod',rock_smash:'Rock Smash',headbutt:'Headbutt tree',gift:'Gift',static:'One-off encounter'};
+var EP_M={walk:'Walking',surf:'Surfing',old_rod:'Old Rod',good_rod:'Good Rod',super_rod:'Super Rod',rock_smash:'Rock Smash',headbutt:'Headbutt tree',gift:'Gift',static:'One-off encounter',rare:'Rare spawn',sky:'In the sky'};
 function encDetailHtml(pkmn,routeName){
   var rows=encDetails&&encDetails[routeName]&&encDetails[routeName][pkmn];
   var h='<div class="ep-title">'+escHtml(pkmn)+' · '+escHtml(routeName)+'</div>';
@@ -2475,7 +2499,7 @@ function encDetailHtml(pkmn,routeName){
     if(r.pg)h+='<div class="ep-extra">&#128213; After you get the National Dex</div>';
     h+='</div>';
   });
-  return h+'<div class="ep-src">Rates per encounter, from '+(/BrilliantDiamond|ShiningPearl/.test(GAME_VERSION)?'altissimo1.github.io':'PokeAPI')+'</div>';
+  return h+'<div class="ep-src">Rates per encounter, from '+(isLGPE()?'Serebii':/BrilliantDiamond|ShiningPearl/.test(GAME_VERSION)?'altissimo1.github.io':'PokeAPI')+'</div>';
 }
 function showEncPop(card,x,y,sticky){
   var name=card.getAttribute('data-name'),route=routeNameById(card.getAttribute('data-route'));if(!name||!route)return;
@@ -2512,7 +2536,7 @@ function openTeamMenu(route){
   var p=teamMember(route);if(!p)return;teamMenuRoute=route;
   var card=document.querySelector('.team-member[data-route="'+route.replace(/"/g,'\\"')+'"]');
   var actions=card?card.querySelector('.tm-actions'):null;
-  var html='<div class="tmm-head">'+getPokemonSpriteTag(p.name,'','pokemon-static','')+'<div><div class="tmm-title">'+escHtml(p.nickname||p.name)+'</div><div class="tmm-sub">'+(p.nickname?p.name+' · ':'')+(p.traded?'Trade':route.replace('route-','').replace(/-/g,' '))+'</div></div></div>';
+  var html='<div class="tmm-head">'+getPokemonSpriteTag(p.name,'','pokemon-static','')+'<div><div class="tmm-title">'+escHtml(p.nickname||p.name)+'</div><div class="tmm-sub">'+(p.nickname?p.name+' · ':'')+(p.traded?'Trade':isPartner(p)?'Your partner':route.replace('route-','').replace(/-/g,' '))+'</div></div></div>';
   html+='<div class="tmm-nick-row"><input id="tmm-nick" maxlength="20" placeholder="Nickname" value="'+escHtml(p.nickname||'')+'"><button onclick="saveNicknameFromMenu()">Save</button></div>';
   html+='<div class="tmm-actions">'+(actions?actions.innerHTML:'')+'</div>';
   html+='<button class="tmm-close" onclick="closeTeamMenu()">Close</button>';
@@ -2577,9 +2601,9 @@ function deEvolve(currentName,routeId,previousName){
 function openTradeModal(giveName,routeId,receiveName){
   pendingTradeData={giveName:giveName,routeId:routeId,receiveName:receiveName};
   document.getElementById('trade-modal-text').innerText='Have you traded your '+giveName+' with an in-game NPC?';
-  document.getElementById('trade-give-img').src='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(giveName)+'.png';
+  document.getElementById('trade-give-img').src=monSprite(giveName);
   document.getElementById('trade-give-name').innerText=giveName;
-  document.getElementById('trade-receive-img').src='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(receiveName)+'.png';
+  document.getElementById('trade-receive-img').src=monSprite(receiveName);
   document.getElementById('trade-receive-name').innerText=receiveName;
   document.getElementById('trade-modal').classList.add('active');
 }
@@ -2669,7 +2693,9 @@ function buildBossChallengeHtml(sectionName,sectionIndex){
   var state=getBossState(sectionName);
   var hasMandateResult=getMandateResultForSection(sectionName)!==null;
   var mandateCaught=getMandateInPartyEvenFainted(sectionName);
-  var available=myTeam.filter(function(p){return!isDown(p)&&!p.culled;});
+  var available=aliveTeam();
+  // a partner that has since been boxed drops out of a team that hasn't been locked in yet
+  if(!state.registered&&!state.result)state.slots=state.slots.filter(function(n){return!myTeam.some(function(p){return p.name===n&&isBoxed(p);});});
   if(state.result==='Defeated'){return'<div class="boss-challenge-area"><div class="boss-challenge-title">&#x2713; Boss Defeated</div><div style="font-size:12.5px;color:var(--c-green);margin-bottom:6px;">Section complete!</div><button class="boss-reset-btn" onclick="resetBossResult(\''+esc(sectionName)+'\')">Undo</button></div>';}
   var html='<div class="boss-challenge-area"><div class="boss-challenge-title">&#9876; Challenge the Boss</div>';
   if(!hasMandateResult||(!mandateCaught&&hasMandateResult)){var msg=!hasMandateResult?'Spin the mandate wheel first.':'Catch your mandated Pok\u00e9mon before challenging the boss.';return html+'<div class="boss-not-ready-msg">'+msg+'</div></div>';}
@@ -2812,7 +2838,7 @@ function setBossOverride(sn,si){var s=getBossState(sn);s.overrideMode=true;s.slo
 // ============================================================
 // RUN RULES (chosen per run, saved on the trainer)
 // ============================================================
-var RULE_DEFAULTS={excludeWheel:true,sectionPunishment:true,mandatoryInBoss:true,mandatoryLeads:true,levelCaps:true,faintRule:'nuzlocke',faintPunishment:true,dupesClause:true,setMode:true,noBattleItems:true,noLegendaries:true,shinyClause:true,giftsCount:true,nicknames:true,postgame:false};
+var RULE_DEFAULTS={excludeWheel:true,sectionPunishment:true,mandatoryInBoss:true,mandatoryLeads:true,levelCaps:true,faintRule:'nuzlocke',faintPunishment:true,dupesClause:true,setMode:true,noBattleItems:true,noLegendaries:true,shinyClause:true,giftsCount:true,nicknames:true,postgame:false,boxPartner:false,noCandy:true};
 var runRules={},rulesExtra={revivals:{},revivalSpins:0},rulesConfigured=false,rulesDraft=null,rulesFirstSetup=false;
 function rv(obj,k){return(obj&&Object.prototype.hasOwnProperty.call(obj,k))?obj[k]:RULE_DEFAULTS[k];}
 // Punishments that temporarily switch a rule on while they are active
@@ -2835,7 +2861,8 @@ function persistRules(cb){rulesConfigured=true;apiPost('saveRules',{trainerName:
 var RULE_PRESETS=[
   {id:'classic',icon:'\uD83C\uDFB0',name:'Classic',desc:'The original Lotto-Locke: both wheels, punishments, Nuzlocke fainting and level caps.',vals:{}},
   {id:'revival',icon:'\uD83C\uDFA1',name:'Second chances',desc:'Classic rules, but fainted Pok\u00e9mon spin the Revival Wheel. It starts kind and gets harsher every time you use it.',vals:{faintRule:'revival'}},
-  {id:'chill',icon:'\uD83E\uDE79',name:'Chill',desc:'All of the lottery, none of the permadeath. Fainted Pok\u00e9mon stay and there are no level caps.',vals:{faintRule:'casual',levelCaps:false,setMode:false,noBattleItems:false,noLegendaries:false}}
+  {id:'chill',icon:'\uD83E\uDE79',name:'Chill',desc:'All of the lottery, none of the permadeath. Fainted Pok\u00e9mon stay and there are no level caps.',vals:{faintRule:'casual',levelCaps:false,setMode:false,noBattleItems:false,noLegendaries:false}},
+  {id:'partnerbox',lg:true,icon:'\uD83D\uDCE6',name:'No partner',desc:'A harder Classic: your overpowered partner goes in the box as soon as you have caught two other Pok\u00e9mon.',vals:{boxPartner:true}}
 ];
 var FAINT_OPTIONS=[
   {v:'nuzlocke',icon:'\u26B0\uFE0F',t:'Nuzlocke',d:'Fainted Pok\u00e9mon are gone for good: box or release them.'},
@@ -2856,6 +2883,9 @@ var RULE_GROUPS=[
     {k:'dupesClause',t:'Dupes clause',d:'One Pok\u00e9mon per evolution family. Once you have one, the rest of its family is locked.'},
     {k:'postgame',t:'Show post-game Pok\u00e9mon early',d:'Off: Pok\u00e9mon you can only catch after beating the Champion (Pok\u00e9 Radar, swarms, National Dex\u2026) are hidden until you reach the Post-game section.'},
     {k:'giftsCount',t:'Gifts count as encounters',d:'A gift Pok\u00e9mon (eggs, fossils, Eevee\u2026) uses up that area\'s one catch. Turn off to track gifts as a separate catch.'}]},
+  {title:'Let\'s Go',icon:'\uD83D\uDC9B',lg:true,items:[
+    {k:'boxPartner',t:'Box your partner',d:'Your partner Pikachu or Eevee goes in the box after your second catch, and can\'t be picked for boss battles. It still rides on your shoulder, and Chop Down, Sea Skim and the rest still work.'},
+    {k:'noCandy',honour:true,t:'No stat candies',d:'No Health, Mighty, Tough, Smart, Courage, Quick or species candies: they raise stats past what the level cap allows.'}]},
   {title:'Honour rules',icon:'\uD83E\uDD1D',note:'The site can\'t check these. They\'re listed so friends can see how you\'re playing.',items:[
     {k:'setMode',t:'Set battle style',d:'Battle Style is "Set" in the options, so no free switch after a KO.'},
     {k:'noBattleItems',t:'No items in battle',d:'No potions, revives or X items from the bag during battles.'},
@@ -2879,9 +2909,9 @@ function renderRulesModal(){
   var d=rulesDraft;var html='';
   html+='<div class="rm-head"><div><div class="rm-kicker">'+(rulesFirstSetup?'Set up your run':'Your run')+'</div><h2>Choose your rules</h2><p>Pick a preset, then tweak anything you like. Rules marked <span class="rm-site">Site</span> change how the tracker works. You can change these any time. <a href="#" class="rm-help" onclick="closeRulesModal();startOnboarding();return false;">How to play</a></p></div><button class="rm-x" onclick="closeRulesModal()" aria-label="Close">&#x2715;</button></div>';
   html+='<div class="rm-presets">';
-  RULE_PRESETS.forEach(function(p){html+='<button class="rm-preset'+(draftMatchesPreset(p)?' active':'')+'" onclick="applyRulePreset(\''+p.id+'\')"><span class="rm-preset-icon">'+p.icon+'</span><span class="rm-preset-name">'+p.name+'</span><span class="rm-preset-desc">'+p.desc+'</span></button>';});
+  RULE_PRESETS.filter(function(p){return!p.lg||isLGPE();}).forEach(function(p){html+='<button class="rm-preset'+(draftMatchesPreset(p)?' active':'')+'" onclick="applyRulePreset(\''+p.id+'\')"><span class="rm-preset-icon">'+p.icon+'</span><span class="rm-preset-name">'+p.name+'</span><span class="rm-preset-desc">'+p.desc+'</span></button>';});
   html+='</div>';
-  RULE_GROUPS.forEach(function(g){
+  RULE_GROUPS.filter(function(g){return!g.lg||isLGPE();}).forEach(function(g){
     html+='<div class="rm-group"><div class="rm-group-title">'+g.icon+' '+g.title+'</div>';
     if(g.note)html+='<div class="rm-note">'+g.note+'</div>';
     if(g.faint){
@@ -2890,7 +2920,7 @@ function renderRulesModal(){
       html+='</div>';
     }
     g.items.forEach(function(it){
-      var on=!!d[it.k];var siteRule=(g.title!=='Honour rules');
+      var on=!!d[it.k];var siteRule=(g.title!=='Honour rules'&&!it.honour);
       html+='<label class="rm-row'+(on?' on':'')+'"><span class="rm-row-text"><span class="rm-row-t">'+it.t+(siteRule?' <span class="rm-site">Site</span>':'')+'</span><span class="rm-row-d">'+it.d+'</span></span><span class="rm-switch"><input type="checkbox"'+(on?' checked':'')+' onchange="toggleDraftRule(\''+it.k+'\')"><span class="rm-slider"></span></span></label>';
     });
     html+='</div>';
@@ -2911,6 +2941,7 @@ function rulesChipsHtml(obj,withEdit,unset){
   if(!rv(obj,'excludeWheel'))chips.push('\uD83D\uDEAB No exclude wheel');
   if(!rv(obj,'sectionPunishment'))chips.push('\uD83D\uDE0C No section punishments');
   if(!rv(obj,'mandatoryInBoss'))chips.push('\uD83C\uDD93 Free boss teams');
+  if(isLGPE()&&rv(obj,'boxPartner'))chips.push('\uD83D\uDCE6 Partner boxed');
   if(!rv(obj,'dupesClause'))chips.push('\uD83D\uDC6F Dupes allowed');
   var honour=0;RULE_GROUPS[RULE_GROUPS.length-1].items.forEach(function(it){if(rv(obj,it.k))honour++;});
   chips.push('\uD83E\uDD1D '+honour+' honour rule'+(honour===1?'':'s'));
@@ -3024,6 +3055,7 @@ function hasPunAt(idx,name){return punishmentsActiveAt(idx).some(function(p){ret
 function hasPunNow(name){return hasPunAt(currentSectionIndex,name);}
 function filterPunishmentWheel(list){
   return(list||[]).filter(function(p){
+    if(p.name==='No held items'&&isLGPE())return false; // no held items in Let's Go
     if(p.name==='Reduced level cap'&&!rv(runRules,'levelCaps'))return false;
     if(p.requires&&typeof p.requires==='object'){for(var k in p.requires){if(rv(runRules,k)!==p.requires[k])return false;}}
     if(p.name==='Mandatory only'&&!R('mandatoryInBoss'))return true;
@@ -3044,7 +3076,7 @@ function newestMandateMember(uptoIdx){
   return null;
 }
 function newestCatch(){
-  var best=null;myTeam.forEach(function(p){if(isDown(p)||p.culled||p.route==='route-oaks-lab')return;if(!best||(p.catchOrder||0)>(best.catchOrder||0))best=p;});return best;
+  var best=null;myTeam.forEach(function(p){if(isDown(p)||p.culled||p.route==='route-oaks-lab'||isPartner(p))return;if(!best||(p.catchOrder||0)>(best.catchOrder||0))best=p;});return best;
 }
 function typeNames(n){return pokemonTypes(n).map(function(t){return t[0];});}
 function bossRules(sectionName){
@@ -3091,7 +3123,8 @@ var TYPE_LIST=[['Normal','NOR','#9fa19f'],['Fighting','FIG','#d56723'],['Flying'
 var TYPE_MAP=(function(){var m={};'bulbasaur:ld,ivysaur:ld,venusaur:ld,charmander:j,charmeleon:j,charizard:jc,squirtle:k,wartortle:k,blastoise:k,caterpie:g,metapod:g,butterfree:gc,weedle:gd,kakuna:gd,beedrill:gd,pidgey:ac,pidgeotto:ac,pidgeot:ac,rattata:a,raticate:a,spearow:ac,fearow:ac,ekans:d,arbok:d,pikachu:m,raichu:m,sandshrew:e,sandslash:e,nidoran-f:d,nidorina:d,nidoqueen:de,nidoran-m:d,nidorino:d,nidoking:de,clefairy:a,clefable:a,vulpix:j,ninetales:j,jigglypuff:a,wigglytuff:a,zubat:dc,golbat:dc,oddish:ld,gloom:ld,vileplume:ld,paras:gl,parasect:gl,venonat:gd,venomoth:gd,diglett:e,dugtrio:e,meowth:a,persian:a,psyduck:k,golduck:k,mankey:b,primeape:b,growlithe:j,arcanine:j,poliwag:k,poliwhirl:k,poliwrath:kb,abra:n,kadabra:n,alakazam:n,machop:b,machoke:b,machamp:b,bellsprout:ld,weepinbell:ld,victreebel:ld,tentacool:kd,tentacruel:kd,geodude:fe,graveler:fe,golem:fe,ponyta:j,rapidash:j,slowpoke:kn,slowbro:kn,magnemite:mi,magneton:mi,farfetchd:ac,doduo:ac,dodrio:ac,seel:k,dewgong:ko,grimer:d,muk:d,shellder:k,cloyster:ko,gastly:hd,haunter:hd,gengar:hd,onix:fe,drowzee:n,hypno:n,krabby:k,kingler:k,voltorb:m,electrode:m,exeggcute:ln,exeggutor:ln,cubone:e,marowak:e,hitmonlee:b,hitmonchan:b,lickitung:a,koffing:d,weezing:d,rhyhorn:ef,rhydon:ef,chansey:a,tangela:l,kangaskhan:a,horsea:k,seadra:k,goldeen:k,seaking:k,staryu:k,starmie:kn,mr-mime:n,scyther:gc,jynx:on,electabuzz:m,magmar:j,pinsir:g,tauros:a,magikarp:k,gyarados:kc,lapras:ko,ditto:a,eevee:a,vaporeon:k,jolteon:m,flareon:j,porygon:a,omanyte:fk,omastar:fk,kabuto:fk,kabutops:fk,aerodactyl:fc,snorlax:a,articuno:oc,zapdos:mc,moltres:jc,dratini:p,dragonair:p,dragonite:pc,mewtwo:n,mew:n,chikorita:l,bayleef:l,meganium:l,cyndaquil:j,quilava:j,typhlosion:j,totodile:k,croconaw:k,feraligatr:k,sentret:a,furret:a,hoothoot:ac,noctowl:ac,ledyba:gc,ledian:gc,spinarak:gd,ariados:gd,crobat:dc,chinchou:km,lanturn:km,pichu:m,cleffa:a,igglybuff:a,togepi:a,togetic:ac,natu:nc,xatu:nc,mareep:m,flaaffy:m,ampharos:m,bellossom:l,marill:k,azumarill:k,sudowoodo:f,politoed:k,hoppip:lc,skiploom:lc,jumpluff:lc,aipom:a,sunkern:l,sunflora:l,yanma:gc,wooper:ke,quagsire:ke,espeon:n,umbreon:q,murkrow:qc,slowking:kn,misdreavus:h,unown:n,wobbuffet:n,girafarig:an,pineco:g,forretress:gi,dunsparce:a,gligar:ec,steelix:ie,snubbull:a,granbull:a,qwilfish:kd,scizor:gi,shuckle:gf,heracross:gb,sneasel:qo,teddiursa:a,ursaring:a,slugma:j,magcargo:jf,swinub:oe,piloswine:oe,corsola:kf,remoraid:k,octillery:k,delibird:oc,mantine:kc,skarmory:ic,houndour:qj,houndoom:qj,kingdra:kp,phanpy:e,donphan:e,porygon2:a,stantler:a,smeargle:a,tyrogue:b,hitmontop:b,smoochum:on,elekid:m,magby:j,miltank:a,blissey:a,raikou:m,entei:j,suicune:k,larvitar:fe,pupitar:fe,tyranitar:fq,lugia:nc,ho-oh:jc,celebi:nl,treecko:l,grovyle:l,sceptile:l,torchic:j,combusken:jb,blaziken:jb,mudkip:k,marshtomp:ke,swampert:ke,poochyena:q,mightyena:q,zigzagoon:a,linoone:a,wurmple:g,silcoon:g,beautifly:gc,cascoon:g,dustox:gd,lotad:kl,lombre:kl,ludicolo:kl,seedot:l,nuzleaf:lq,shiftry:lq,taillow:ac,swellow:ac,wingull:kc,pelipper:kc,ralts:n,kirlia:n,gardevoir:n,surskit:gk,masquerain:gc,shroomish:l,breloom:lb,slakoth:a,vigoroth:a,slaking:a,nincada:ge,ninjask:gc,shedinja:gh,whismur:a,loudred:a,exploud:a,makuhita:b,hariyama:b,azurill:a,nosepass:f,skitty:a,delcatty:a,sableye:qh,mawile:i,aron:if,lairon:if,aggron:if,meditite:bn,medicham:bn,electrike:m,manectric:m,plusle:m,minun:m,volbeat:g,illumise:g,roselia:ld,gulpin:d,swalot:d,carvanha:kq,sharpedo:kq,wailmer:k,wailord:k,numel:je,camerupt:je,torkoal:j,spoink:n,grumpig:n,spinda:a,trapinch:e,vibrava:ep,flygon:ep,cacnea:l,cacturne:lq,swablu:ac,altaria:pc,zangoose:a,seviper:d,lunatone:fn,solrock:fn,barboach:ke,whiscash:ke,corphish:k,crawdaunt:kq,baltoy:en,claydol:en,lileep:fl,cradily:fl,anorith:fg,armaldo:fg,feebas:k,milotic:k,castform:a,kecleon:a,shuppet:h,banette:h,duskull:h,dusclops:h,tropius:lc,chimecho:n,absol:q,wynaut:n,snorunt:o,glalie:o,spheal:ok,sealeo:ok,walrein:ok,clamperl:k,huntail:k,gorebyss:k,relicanth:kf,luvdisc:k,bagon:p,shelgon:p,salamence:pc,beldum:in,metang:in,metagross:in,regirock:f,regice:o,registeel:i,latias:pn,latios:pn,kyogre:k,groudon:e,rayquaza:pc,jirachi:in,deoxys:n,turtwig:l,grotle:l,torterra:le,chimchar:j,monferno:jb,infernape:jb,piplup:k,prinplup:k,empoleon:ki,starly:ac,staravia:ac,staraptor:ac,bidoof:a,bibarel:ak,kricketot:g,kricketune:g,shinx:m,luxio:m,luxray:m,budew:ld,roserade:ld,cranidos:f,rampardos:f,shieldon:fi,bastiodon:fi,burmy:g,wormadam:gl,mothim:gc,combee:gc,vespiquen:gc,pachirisu:m,buizel:k,floatzel:k,cherubi:l,cherrim:l,shellos:k,gastrodon:ke,ambipom:a,drifloon:hc,drifblim:hc,buneary:a,lopunny:a,mismagius:h,honchkrow:qc,glameow:a,purugly:a,chingling:n,stunky:dq,skuntank:dq,bronzor:in,bronzong:in,bonsly:f,mime-jr:n,happiny:a,chatot:ac,spiritomb:hq,gible:pe,gabite:pe,garchomp:pe,munchlax:a,riolu:b,lucario:bi,hippopotas:e,hippowdon:e,skorupi:dg,drapion:dq,croagunk:db,toxicroak:db,carnivine:l,finneon:k,lumineon:k,mantyke:kc,snover:lo,abomasnow:lo,weavile:qo,magnezone:mi,lickilicky:a,rhyperior:ef,tangrowth:l,electivire:m,magmortar:j,togekiss:ac,yanmega:gc,leafeon:l,glaceon:o,gliscor:ec,mamoswine:oe,porygon-z:a,gallade:nb,probopass:fi,dusknoir:h,froslass:oh,rotom:mh,uxie:n,mesprit:n,azelf:n,dialga:ip,palkia:kp,heatran:ji,regigigas:a,giratina:hp,cresselia:n,phione:k,manaphy:k,darkrai:q,shaymin:l,arceus:a'.split(',').forEach(function(e){var p=e.split(':');m[p[0]]=p[1];});return m;})();
 function typeKey(n){return String(n).toLowerCase().replace(/\u2640/g,'-f').replace(/\u2642/g,'-m').replace(/[.'\u2019]/g,'').trim().replace(/\s+/g,'-').replace(/-+/g,'-');}
 var FAIRY_FIX={clefairy:'r',clefable:'r',cleffa:'r',jigglypuff:'ar',wigglytuff:'ar',igglybuff:'ar',togepi:'r',togetic:'rc',togekiss:'rc',marill:'kr',azumarill:'kr',azurill:'ar',snubbull:'r',granbull:'r',ralts:'nr',kirlia:'nr',gardevoir:'nr','mr-mime':'nr','mime-jr':'nr',mawile:'ir'};
-function pokemonTypes(n){var k=typeKey(n);var c=(isModernGen()&&FAIRY_FIX[k])||TYPE_MAP[k];if(!c)return[];return c.split('').map(function(ch){return TYPE_LIST[ch.charCodeAt(0)-97];});}
+var ALOLA_TYPES={rattata:'qa',raticate:'qa',raichu:'mn',sandshrew:'oi',sandslash:'oi',vulpix:'o',ninetales:'or',diglett:'ei',dugtrio:'ei',meowth:'q',persian:'q',geodude:'fm',graveler:'fm',golem:'fm',grimer:'dq',muk:'dq',exeggutor:'lp',marowak:'jh'};
+function pokemonTypes(n){n=speciesName(n);var k=typeKey(n),al=/^alolan-(.+)$/.exec(k);var c=(al&&ALOLA_TYPES[al[1]])||(isModernGen()&&FAIRY_FIX[k])||TYPE_MAP[k];if(!c)return[];return c.split('').map(function(ch){return TYPE_LIST[ch.charCodeAt(0)-97];});}
 function typeBadges(n){var t=pokemonTypes(n);if(!t.length)return'';return'<div class="types">'+t.map(function(x){return'<span class="tb" style="background:'+x[2]+'" title="'+x[0]+'">'+x[1]+'</span>';}).join('')+'</div>';}
 // ============================================================
 // ROUTES: each area shown once, later unlocks greyed out until you have the ability
@@ -3102,8 +3135,8 @@ var ABILITY_INFO={
   ug:{l:'Grand Underground',i:'\u26CF\uFE0F'},ug_strength:{l:'Underground: Strength',i:'\uD83D\uDCAA'},ug_defog:{l:'Underground: Defog',i:'\uD83C\uDF2B\uFE0F'},
   ug_icicle:{l:'Underground: Icicle Badge',i:'\u2744\uFE0F'},ug_waterfall:{l:'Underground: Waterfall',i:'\uD83D\uDCA7'},ug_natdex:{l:'National Dex',i:'\uD83D\uDCD5'}
 };
-var METHOD_TAG={rock_smash:'\uD83E\uDEA8',headbutt:'\uD83C\uDF33',old_rod:'\uD83C\uDFA3',good_rod:'\uD83C\uDFA3',super_rod:'\uD83C\uDFA3',surf:'\uD83C\uDF0A',radar:'\uD83D\uDCE1',ug:'\u26CF\uFE0F',ug_strength:'\u26CF\uFE0F',ug_defog:'\u26CF\uFE0F',ug_icicle:'\u26CF\uFE0F',ug_waterfall:'\u26CF\uFE0F',ug_natdex:'\u26CF\uFE0F',swarm:'\uD83D\uDCE2',daily:'\uD83D\uDCC5',honey:'\uD83C\uDF6F',gift:'\uD83C\uDF81',static:'\u2B50'};
-var METHOD_NAME={rock_smash:'Rock Smash',headbutt:'Headbutt',old_rod:'Old Rod',good_rod:'Good Rod',super_rod:'Super Rod',surf:'Surf',radar:'Pok\u00e9 Radar',ug:'Grand Underground',ug_strength:'Underground (after Strength)',ug_defog:'Underground (after Defog)',ug_icicle:'Underground (after Icicle Badge)',ug_waterfall:'Underground (after Waterfall)',ug_natdex:'Underground (National Dex)',swarm:'Swarm',daily:'Daily visitor',honey:'Honey tree',gift:'Gift',static:'Special encounter',walk:'Walking',starter:'Starter'};
+var METHOD_TAG={rock_smash:'\uD83E\uDEA8',headbutt:'\uD83C\uDF33',old_rod:'\uD83C\uDFA3',good_rod:'\uD83C\uDFA3',super_rod:'\uD83C\uDFA3',rare:'\u2728',sky:'\uD83E\uDEBD',surf:'\uD83C\uDF0A',radar:'\uD83D\uDCE1',ug:'\u26CF\uFE0F',ug_strength:'\u26CF\uFE0F',ug_defog:'\u26CF\uFE0F',ug_icicle:'\u26CF\uFE0F',ug_waterfall:'\u26CF\uFE0F',ug_natdex:'\u26CF\uFE0F',swarm:'\uD83D\uDCE2',daily:'\uD83D\uDCC5',honey:'\uD83C\uDF6F',gift:'\uD83C\uDF81',static:'\u2B50'};
+var METHOD_NAME={rock_smash:'Rock Smash',headbutt:'Headbutt',old_rod:'Old Rod',good_rod:'Good Rod',super_rod:'Super Rod',surf:'Surf',radar:'Pok\u00e9 Radar',ug:'Grand Underground',ug_strength:'Underground (after Strength)',ug_defog:'Underground (after Defog)',ug_icicle:'Underground (after Icicle Badge)',ug_waterfall:'Underground (after Waterfall)',ug_natdex:'Underground (National Dex)',swarm:'Swarm',daily:'Daily visitor',honey:'Honey tree',gift:'Gift',static:'Special encounter',walk:'Walking',starter:'Starter',rare:'Rare spawn',sky:'In the sky'};
 function routeIdFor(name){return'route-'+name.replace(/\s+/g,'-').replace(/'/g,'');}
 // Merge per-section encounter lists into one entry per area (in the first section it appears)
 function mergeRoutes(encData,sectionNames,giftsSeparate,cutoff){
@@ -3352,7 +3385,8 @@ function renderSections(){
         else card+=build2PlayerRequestHtml(section.shortName,index);
       }
     }
-    var isBrock=(section.shortName==='Brock');
+    var isBrock=(section.shortName==='Brock'&&isFRLG());
+    if(isLGPE())card+=lgSectionNote(section.shortName);
     if(isBrock){
       card+='<div class="step-label">Step '+stepNum+': Catch Your Starter Pok\u00e9mon</div>';stepNum++;
       card+=buildStarterSection(section.shortName,index);
@@ -3380,6 +3414,27 @@ function renderSections(){
   container.innerHTML=allCardsHtml;
   sectionsData.forEach(function(s,i){if(routeFilterState[s.shortName])applyRouteFilter(i,s.shortName);});
   renderAbilitiesBar();
+}
+
+// ============================================================
+// LET'S GO: partner + gym entry rules
+// ============================================================
+var LG_GYM={
+  Brock:'you need a <b>Grass or Water type</b> in your party to get in. It doesn\'t have to battle.',
+  Misty:'you need a Pok\u00e9mon at <b>level 15 or higher</b> to get in.',
+  Surge:'you need <b>Chop Down</b>, from the captain of the S.S. Anne.',
+  Erika:'you need to show a <b>cute Pok\u00e9mon</b>. Your partner counts.',
+  Koga:'you need <b>50 species</b> in your Pok\u00e9dex. Catching extras for this is fine: just send them to Professor Oak.',
+  Sabrina:'you need a Pok\u00e9mon at <b>level 45 or higher</b> to get in, which is one above the level cap. Show any spare Pok\u00e9mon at the door, but don\'t battle with it.'
+};
+function lgSectionNote(sn){
+  var h='';
+  if(sn==='Brock'){
+    var sp=speciesName(partnerName(GAME_VERSION));
+    h+='<div class="lg-note">&#128153; <b>Your partner '+sp+'</b> is already in your team. It doesn\'t count as a catch, and wild '+sp+' can still come up on the wheel.'+(R('boxPartner')?' With <b>Box your partner</b> on, it goes in the box after your second catch.':'')+'</div>';
+  }
+  if(LG_GYM[sn])h+='<div class="lg-note">&#128682; <b>Gym entry:</b> '+LG_GYM[sn]+(sn==='Erika'&&R('boxPartner')?' If yours is boxed, you can take it out just for the door.':'')+'</div>';
+  return h;
 }
 
 // ============================================================
@@ -3652,7 +3707,7 @@ function start2PlayerSpin(){
   wheelData.forEach(function(item){
     var img=new Image();
     img.onload=function(){if(!wheelCancelled){wheelImages[item.name]=img;drawWheel();}};
-    img.src='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(item.name)+'.png';
+    img.src=monSprite(item.name);
   });
   setTimeout(function(){if(!isSpinning&&!wheelCancelled)spin2Player();},1000);
 }
@@ -3673,7 +3728,7 @@ function finish2PlayerSpin(){
   var pickNumber=twoPlayerSpinCount+1;var spinType='Pick'+pickNumber;
   document.getElementById('punishment-rounds').innerText='Pick '+pickNumber+':';
   document.getElementById('winner-text').innerHTML=winner.name+savingDotsHtml(false);
-  document.getElementById('winner-img').src='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(winner.name)+'.png';
+  document.getElementById('winner-img').src=monSprite(winner.name);
   document.getElementById('winner-overlay').classList.add('show');
   fireConfetti({particleCount:100,spread:60,origin:{y:0.6}});
   twoPlayerWinners.push(winner.name);
@@ -3819,7 +3874,7 @@ function startWheelProcess(isPunishment){
 }
 function loadImagesAndSpin(isPunishment){
   wheelData.forEach(function(item){
-    var imgUrl=isPunishment?(item.image||''):('https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(item.name)+'.png');
+    var imgUrl=isPunishment?(item.image||''):(monSprite(item.name));
     if(!imgUrl)return;
     var img=new Image();
     img.onload=function(){if(wheelCancelled)return;wheelImages[item.name]=img;if(isPunishment)drawPunishmentWheel();else drawWheel();};
@@ -3827,7 +3882,7 @@ function loadImagesAndSpin(isPunishment){
       if(!isPunishment){
         var fb=new Image();
         fb.onload=function(){if(!wheelCancelled){wheelImages[item.name]=fb;drawWheel();}};
-        fb.src='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(item.name)+'.png';
+        fb.src=monSprite(item.name);
       }
     };
     img.src=imgUrl;
@@ -3862,7 +3917,7 @@ function finishSpin(){
   var isExclude=(wheelSpinType==='Exclude');
   document.getElementById('punishment-rounds').innerText=isExclude?'Excluded:':'Mandated:';
   document.getElementById('winner-text').innerHTML=winner.name+savingDotsHtml(!isExclude);
-  var hgUrl='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(winner.name)+'.png';
+  var hgUrl=monSprite(winner.name);
   document.getElementById('winner-img').src=winner.image||hgUrl;
   var overlay=document.getElementById('winner-overlay');
   if(isExclude){overlay.style.background='#ff4757';overlay.style.color='var(--text)';}
@@ -3964,10 +4019,7 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
   function pkmnImg(name,grayscale){
     if(grayscale&&grayBase64Map[name])return grayBase64Map[name];
     if(base64Map[name])return base64Map[name];
-    var n=name.toLowerCase().replace(/\s+/g,'-').replace(/\./g,'').replace(/'/g,'');
-    if(name==='Nidoran\u2640')n='nidoran-f';
-    if(name==='Nidoran\u2642')n='nidoran-m';
-    return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+n+'.png';
+    return monSprite(name);
   }
 
   function proxiedImg(url){
@@ -3997,7 +4049,7 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){
   html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid #333;">';
   html+='<div>';
   html+='<div style="font-size:26px;font-weight:bold;color:#ff4757;">Pok\u00e9mon Lotto-Locke</div>';
-  html+='<div style="font-size:15px;color:#aaa;margin-top:4px;">'+displayName+'\'s journey through '+version+'</div>';
+  html+='<div style="font-size:15px;color:#aaa;margin-top:4px;">'+displayName+'\'s journey through '+verLabel(version)+'</div>';
   html+='</div>';
   html+='<div style="font-size:11px;color:#555;">lotto-locke.com</div>';
   html+='</div>';
@@ -4162,7 +4214,7 @@ var TYPE_CHART={
   Dark:{s:['Psychic','Ghost'],h:['Fighting','Dark','Fairy']},
   Fairy:{s:['Fighting','Dragon','Dark'],h:['Fire','Poison','Steel']}
 };
-function isModernGen(){return /Diamond|Pearl/.test(GAME_VERSION||'');}
+function isModernGen(){return /Diamond|Pearl|^LetsGo/.test(GAME_VERSION||'');}
 function gameTypes(){var t=Object.keys(TYPE_CHART);return isModernGen()?t:t.filter(function(x){return x!=='Fairy';});}
 function typeEff(atk,defTypes){
   var c=TYPE_CHART[atk];if(!c)return 1;var m=1;
@@ -4176,7 +4228,7 @@ function typeEff(atk,defTypes){
 }
 function bestStab(attacker,defender){var a=typeNames(attacker),d=typeNames(defender);if(!a.length||!d.length)return null;var b=0;a.forEach(function(t){b=Math.max(b,typeEff(t,d));});return b;}
 function multLabel(m){return m===0?'\u00d70':(m===0.25?'\u00d7\u00bc':(m===0.5?'\u00d7\u00bd':'\u00d7'+m));}
-function aliveTeam(){return myTeam.filter(function(p){return!isDown(p)&&!p.culled;});}
+function aliveTeam(){return myTeam.filter(function(p){return!isDown(p)&&!p.culled&&!isBoxed(p);});}
 
 function coverageHidden(){try{return localStorage.getItem('llHideCoverage')==='1';}catch(e){return false;}}
 function setCoverageHidden(v){try{localStorage.setItem('llHideCoverage',v?'1':'0');}catch(e){}renderTeam();}
@@ -4231,7 +4283,7 @@ function bossMatchupHtml(bossNames,sectionName){
 function bossMemberHtml(m,det){
   var hasDet=det&&det.moves&&det.moves.length;
   var html='<div class="boss-team-member'+(hasDet?' has-det':'')+'"'+(hasDet?' onclick="this.classList.toggle(\'open\')" title="Tap for moves"':'')+'>';
-  html+='<img src="https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(m.name)+'.png" onerror="this.onerror=null;" title="'+m.name+'">';
+  html+='<img src="'+monSprite(m.name)+'" onerror="this.onerror=null;" title="'+m.name+'">';
   html+='<div>'+m.name+'</div>'+typeBadges(m.name)+'<div class="boss-team-level">Lv.'+m.level+'</div>';
   if(det&&det.item)html+='<div class="bm-item" title="Held item">\uD83C\uDF92 '+det.item+'</div>';
   if(hasDet){
@@ -4271,7 +4323,7 @@ function openJournal(tab){
 function closeJournal(){document.getElementById('journal-modal').classList.remove('active');}
 function routeSectionMap(){var m=getRouteModel(),out={};m.order.forEach(function(n){var r=m.routes[n];out[r.id]=r.first;});return out;}
 function isMandName(p){var fam=getPokemonFamily(p.name);var fo=p.originalName?getPokemonFamily(p.originalName):new Set();return journeyResults.some(function(r){return(r.spinType==='Mandate'||r.spinType==='BonusMandate')&&(fam.has(r.pokemon)||fo.has(r.pokemon));});}
-function routeLabel(id){return String(id||'').replace(/^route-/,'').replace(/-/g,' ').replace(/\b([a-z])/g,function(m){return m.toUpperCase();});}
+function routeLabel(id){if(id===PARTNER_ROUTE)return'Pallet Town (partner)';return String(id||'').replace(/^route-/,'').replace(/-/g,' ').replace(/\b([a-z])/g,function(m){return m.toUpperCase();});}
 function runStats(){
   var bh=bossHistory||[];
   var beaten={},whiteouts=0;bh.forEach(function(r){if(r.result==='Defeated')beaten[r.section]=1;if(r.result==='Whited Out')whiteouts++;});
@@ -4295,7 +4347,7 @@ function runStats(){
 function renderJournal(){
   var el=document.getElementById('journal-body');if(!el)return;
   var tabs=[['stats','\uD83D\uDCCA Stats'],['timeline','\uD83D\uDCDC Timeline'],['graveyard','\uD83E\uDEA6 Graveyard']];
-  var html='<div class="rm-head"><div><div class="rm-kicker">'+esc(trainerDisplayName||trainerName)+' \u00b7 '+GAME_VERSION+'</div><h2>Run journal</h2></div><button class="rm-x" onclick="closeJournal()" aria-label="Close">&#x2715;</button></div>';
+  var html='<div class="rm-head"><div><div class="rm-kicker">'+esc(trainerDisplayName||trainerName)+' \u00b7 '+verLabel(GAME_VERSION)+'</div><h2>Run journal</h2></div><button class="rm-x" onclick="closeJournal()" aria-label="Close">&#x2715;</button></div>';
   html+='<div class="jr-tabs">'+tabs.map(function(t){return'<button class="jr-tab'+(journalTab===t[0]?' active':'')+'" onclick="journalTab=\''+t[0]+'\';renderJournal()">'+t[1]+'</button>';}).join('')+'</div>';
   if(journalTab==='stats'){
     html+='<div class="jr-stats">'+runStats().map(function(s){return'<div class="jr-stat"><span class="jr-ico">'+s[0]+'</span><span class="jr-val">'+s[2]+'</span><span class="jr-lab">'+s[1]+'</span></div>';}).join('')+'</div>';
@@ -4352,9 +4404,9 @@ function graveyardHtml(){
 // ============================================================
 // ANIMATED TEAM SPRITES
 // ============================================================
-function showdownId(n){return String(n||'').toLowerCase().replace(/\u2640/g,'f').replace(/\u2642/g,'m').replace(/[^a-z0-9]/g,'');}
+function showdownId(n){var a=/^Alolan (.+)$/.exec(n||'');if(a)return showdownId(a[1])+'-alola';if(/^Partner /.test(n||''))return speciesName(n).toLowerCase()+'-starter';return String(n||'').toLowerCase().replace(/\u2640/g,'f').replace(/\u2642/g,'m').replace(/[^a-z0-9]/g,'');}
 function animatedSpriteTag(name,size){
-  var still='https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(name)+'.png';
+  var still=monSprite(name);
   return'<img class="ani-sprite" style="height:'+size+'px;" src="https://play.pokemonshowdown.com/sprites/gen5ani/'+showdownId(name)+'.gif" onerror="this.onerror=null;this.src=\''+still+'\'" alt="'+esc(name)+'" loading="lazy">';
 }
 

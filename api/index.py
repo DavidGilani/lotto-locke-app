@@ -80,6 +80,7 @@ def create_trainer(body):
             "game_mode": mode,
             "share_code": share_code
         }).execute()
+        add_partner(name, game_version)
 
         return ok({"success": True, "trainerName": name, "displayName": display_name,
                    "version": game_version, "gameMode": mode, "shareCode": share_code,
@@ -276,6 +277,7 @@ def start_run(body):
                 if isinstance(body.get("rules"), dict):
                     row["rules"] = body["rules"]
                 db().table("trainers").insert(row).execute()
+                add_partner(name, version)
         db().table("trainers").update({"active_run": name}).eq("trainer", account).execute()
         return ok({"success": True, "trainerName": name})
     except Exception as e:
@@ -410,18 +412,33 @@ def save_game_mode(body):
 
 HGSS_VERSIONS = ("HeartGold", "SoulSilver")
 BDSP_VERSIONS = ("BrilliantDiamond", "ShiningPearl")
-ALL_VERSIONS = ("FireRed", "LeafGreen") + HGSS_VERSIONS + BDSP_VERSIONS
+LGPE_VERSIONS = ("LetsGoPikachu", "LetsGoEevee")
+ALL_VERSIONS = ("FireRed", "LeafGreen") + HGSS_VERSIONS + BDSP_VERSIONS + LGPE_VERSIONS
 
 def version_filter(version):
     """Reference-table version values that apply to this game (shared rows + exclusives)."""
     if version in HGSS_VERSIONS: return ["BothHGSS", version]
     if version in BDSP_VERSIONS: return ["BothBDSP", version]
+    if version in LGPE_VERSIONS: return ["BothLGPE", version]
     return ["Both", version]
 
 def game_prefix(version):
     if version in HGSS_VERSIONS: return "hgss:"
     if version in BDSP_VERSIONS: return "bdsp:"
+    if version in LGPE_VERSIONS: return "lgpe:"
     return "frlg:"
+
+PARTNER_ROUTE = "route-partner"
+
+def add_partner(name, version):
+    """Let's Go runs start with the partner Pokemon already in the team."""
+    if version not in LGPE_VERSIONS:
+        return
+    db().table("trainer_catches").insert({
+        "trainer": name, "route_id": "lgpe:" + PARTNER_ROUTE,
+        "pokemon": "Partner Eevee" if version == "LetsGoEevee" else "Partner Pikachu",
+        "version": version, "status": "", "original_pokemon": "", "trade_status": ""
+    }).execute()
 
 # ============================================================
 # AUTH HELPERS
@@ -488,7 +505,19 @@ def dex_types():
 
 def evo_rows(version=None):
     """Evolution rows that exist in this game. Rows tagged games='BDSP' are Gen 4
-    evolutions (e.g. Magneton -> Magnezone) that FRLG/HGSS can't do."""
+    evolutions (e.g. Magneton -> Magnezone) that FRLG/HGSS can't do. Let's Go only
+    has the original 151 and their Alolan forms (rows tagged 'LGPE')."""
+    if version in LGPE_VERSIONS:
+        kanto = {r["name"] for r in ref_table("pokedex") if (r.get("id") or 999) <= 151} | {"Nidoran\u2640", "Nidoran\u2642"}
+        out = []
+        for r in ref_table("evolutions"):
+            if r.get("games") == "LGPE":
+                out.append(r)
+            elif not r.get("games"):
+                chain = [n for n in (r["base"], r["evolved"], r.get("stage3")) if n in kanto]
+                if len(chain) > 1:
+                    out.append({"base": chain[0], "evolved": chain[1], "stage3": chain[2] if len(chain) > 2 else ""})
+        return out
     bdsp = version in BDSP_VERSIONS
     return [r for r in ref_table("evolutions") if not r.get("games") or (r.get("games") == "BDSP" and bdsp)]
 
@@ -549,7 +578,7 @@ def pfx(version, name):
 
 def strip(val):
     if not val: return val
-    for p in ("frlg:", "hgss:", "bdsp:"):
+    for p in ("frlg:", "hgss:", "bdsp:", "lgpe:"):
         if val.startswith(p): return val[len(p):]
     return val
 
@@ -601,7 +630,8 @@ def _bonus_wheels(trainer_name, version, only_section=None):
         return {"name": p, "image": "", "type": dex_map.get(p, "normal"), "weight": 1}
 
     non_mandatory_alive = [r["pokemon"] for r in catches
-                           if r.get("status", "") != "fainted" and r["pokemon"] not in mandated and r["pokemon"] not in culled]
+                           if r.get("status", "") != "fainted" and r["pokemon"] not in mandated and r["pokemon"] not in culled
+                           and not r["pokemon"].startswith("Partner ")]
     cull_eligible = len(non_mandatory_alive) >= 10
     cull_items = [item(p) for p in non_mandatory_alive] if cull_eligible else []
 
@@ -1455,10 +1485,13 @@ def get_sprite_base64(params):
         name = params.get("name", [""])[0].strip()
         if not name:
             return err("No name provided.")
-        img_name = name.lower().replace(" ", "-").replace(".", "").replace("'", "")
+        folder, plain = "heartgold-soulsilver", re.sub(r"^Partner ", "", name)
+        if plain.startswith("Alolan "):
+            folder, plain = "home", plain[7:] + " alolan"
+        img_name = plain.lower().replace(" ", "-").replace(".", "").replace("'", "")
         if name == "Nidoran\u2640": img_name = "nidoran-f"
         if name == "Nidoran\u2642": img_name = "nidoran-m"
-        url = f"https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/{img_name}.png"
+        url = f"https://img.pokemondb.net/sprites/{folder}/normal/{img_name}.png"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=5) as resp:
             import base64
@@ -1470,7 +1503,7 @@ def get_sprite_base64(params):
 # Generic image proxy - fetches an arbitrary external image URL server-side and
 # returns it as base64, so the frontend can embed it without canvas-tainting it
 # during journey image generation (boss images, badge images, etc.)
-ALLOWED_IMAGE_HOSTS = ("archives.bulbagarden.net", "img.pokemondb.net", "raw.githubusercontent.com")
+ALLOWED_IMAGE_HOSTS = ("archives.bulbagarden.net", "img.pokemondb.net", "raw.githubusercontent.com", "play.pokemonshowdown.com")
 
 def get_image_proxy(params):
     try:
@@ -1559,6 +1592,7 @@ def get_journey_image_data(params):
             # a route can now span sections (later unlocks) - it belongs to the first one
             route_to_section.setdefault(route_id, r["section"])
         route_to_section["route-oaks-lab"] = "Brock"
+        route_to_section[PARTNER_ROUTE] = "Brock"
 
         catches_by_section = {}
         graveyard_no_section = []
@@ -1645,7 +1679,7 @@ def get_picks_state(params):
         section_name = params.get("section", [""])[0].strip()
 
         # Section may be stored with a game prefix — try all known prefixes
-        possible_sections = [section_name, f"frlg:{section_name}", f"hgss:{section_name}", f"bdsp:{section_name}"]
+        possible_sections = [section_name, f"frlg:{section_name}", f"hgss:{section_name}", f"bdsp:{section_name}", f"lgpe:{section_name}"]
         result = db().table("journey_results").select("*").eq("trainer", trainer).in_("section", possible_sections).execute()
         picks = sorted(
             [{"spinType": r["spin_type"], "pokemon": r["pokemon"]} for r in result.data if r["spin_type"] in ["Pick1","Pick2","Pick3"]],
@@ -1749,6 +1783,7 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){{
   base64Map=base64Map||{{}};urlBase64Map=urlBase64Map||{{}};grayBase64Map=grayBase64Map||{{}};
   var displayName=data.displayName||'Trainer';
   var version=data.version||'FireRed';
+  version=version.replace(/^LetsGo/,'Let\\'s Go ').replace(/([a-z])([A-Z])/g,'$1 $2').replace('Fire Red','FireRed').replace('Leaf Green','LeafGreen').replace('Heart Gold','HeartGold').replace('Soul Silver','SoulSilver');
   var sections=data.sections||[];
   var spinMap=data.spinMap||{{}};
   var catchesBySection=data.catchesBySection||{{}};
@@ -1760,7 +1795,9 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){{
   function pkmnImg(name,grayscale){{
     if(grayscale&&grayBase64Map[name])return grayBase64Map[name];
     if(base64Map[name])return base64Map[name];
+    var al=/^Alolan (.+)$/.exec(name);name=name.replace(/^(Partner|Alolan) /,'');
     var n=name.toLowerCase().replace(/\\s+/g,'-').replace(/\\./g,'').replace(/'/g,'');
+    if(al)return'https://img.pokemondb.net/sprites/home/normal/'+n+'-alolan.png';
     if(name==='Nidoran\\u2640')n='nidoran-f';
     if(name==='Nidoran\\u2642')n='nidoran-m';
     return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+n+'.png';
