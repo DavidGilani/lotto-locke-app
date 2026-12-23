@@ -152,6 +152,7 @@
     .boxed-tag { font-size:10.5px; font-weight:800; color:var(--c-amber); margin-top:3px; }
     .lg-note { background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:9px 11px; margin:10px 0; font-size:12.5px; line-height:1.5; color:var(--text-2); }
     .lg-note b { color:var(--text); }
+    .area-note { flex:0 0 100%; grid-column:1/-1; box-sizing:border-box; padding:4px 6px 8px; font-size:12.5px; line-height:1.5; color:var(--text-2); text-align:left; }
     .honey-guide summary { cursor:pointer; list-style-position:outside; margin-left:16px; }
     .honey-guide summary span { display:block; font-size:11.5px; color:var(--text-3); }
     .honey-guide ol { margin:8px 0; padding-left:20px; }
@@ -3263,7 +3264,7 @@ function buildRouteRowHtml(route,sectionShort,noCatch){
   var done=routeDoneBy(route);var st=routeStatus(route);
   var isUg=/Cave|Cavern|Underground/.test(route.name)&&route.entries.some(function(e){return e.opts.some(function(o){return o.m.indexOf('ug')===0;});});
   var icons={};route.entries.forEach(function(e){e.opts.forEach(function(o){if(METHOD_TAG[o.m]&&o.m.indexOf('ug')!==0)icons[METHOD_TAG[o.m]]=1;});});
-  var html='<div class="route-row'+(done?' completed':'')+'" id="'+route.id+'" data-status="'+st+'"'+(isUg?' data-ug="1"':'')+'><div class="route-label"'+(done?' onclick="this.parentNode.classList.toggle(\'expanded\')"':'')+'>'+route.name+(done?'<span class="rl-caught">'+getPokemonSpriteTag(done.name,'loading="lazy"','',sectionShort)+' '+escHtml(done.nickname||done.name)+'</span><span class="rl-chev">\u25BE</span>':(Object.keys(icons).length?'<div class="route-icons">'+Object.keys(icons).join(' ')+'</div>':''))+'</div><div class="pkmn-grid">';
+  var html='<div class="route-row'+(done?' completed':'')+'" id="'+route.id+'" data-status="'+st+'"'+(isUg?' data-ug="1"':'')+'><div class="route-label"'+(done?' onclick="this.parentNode.classList.toggle(\'expanded\')"':'')+'>'+route.name+(done?'<span class="rl-caught">'+getPokemonSpriteTag(done.name,'loading="lazy"','',sectionShort)+' '+escHtml(done.nickname||done.name)+'</span><span class="rl-chev">\u25BE</span>':(Object.keys(icons).length?'<div class="route-icons">'+Object.keys(icons).join(' ')+'</div>':''))+'</div><div class="pkmn-grid">'+areaNoteHtml(route);
   route.entries.forEach(function(e){
     var p=e.p;var isCaught=!!(done&&done.name===p)||myTeam.some(function(t){return t.route===route.id&&(t.name===p||t.originalName===p);});
     var isUnavail=isPokemonUnavailable(p)&&!isCaught;
@@ -3287,6 +3288,13 @@ function buildRouteRowHtml(route,sectionShort,noCatch){
   return html+'</div></div>';
 }
 // Brilliant Diamond / Shining Pearl: how honey trees work, shown where there's still a tree to use
+function areaNoteHtml(route){
+  if(!/^(BrilliantDiamond|ShiningPearl)$/.test(GAME_VERSION)||routeDoneBy(route))return'';
+  var sp=GAME_VERSION==='ShiningPearl',t='';
+  if(route.name==='Grand Underground')t='<b>How to get here:</b> talk to the Underground Man in the house next to Eterna City\'s Pok\u00e9mon Center. He gives you the <b>Explorer Kit</b>, and you don\'t need to beat Gardenia first.';
+  else if(/^Oreburgh City/.test(route.name)&&route.byMon[sp?'Shieldon':'Cranidos'])t='<b>How to get '+(sp?'Shieldon':'Cranidos')+':</b> get the Explorer Kit in Eterna City, dig up '+(sp?'an <b>Armor Fossil</b>':'a <b>Skull Fossil</b>')+' in the Grand Underground (it\'s rare), then go back to Oreburgh City and have it revived at the Mining Museum.';
+  return t?'<div class="area-note">'+t+'</div>':'';
+}
 function honeyGuideHtml(routes){
   var trees=routes.filter(function(r){return!routeDoneBy(r)&&r.entries.some(function(e){return e.opts.some(function(o){return o.m==='honey'&&o.s===r.first;});});});
   if(!trees.length)return'';
