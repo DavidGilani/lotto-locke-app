@@ -1581,7 +1581,7 @@ function buildInAppFriendViewHtml(data){
     card+='</div></div>';
     sectionsHtml+=card;
   });
-  var rulesHtml=data.rules?rulesChipsHtml(data.rules,false,false):'';
+  var rulesHtml=data.rules?rulesChipsHtml(data.rules,false,false,data.version):'';
   return '<div style="max-width:780px;margin:0 auto;">'+rulesHtml+teamHtml+punHtml+'<div>'+sectionsHtml+'</div></div>';
 }
 
@@ -2369,7 +2369,9 @@ function speciesName(n){return String(n||'').replace(/^Partner /,'');}
 function realCatchCount(team){return team.filter(function(p){return!isPartner(p);}).length;}
 function partnerBoxedIn(team,rules){return!!rv(rules,'boxPartner')&&realCatchCount(team)>=2;}
 function isBoxed(p){return isPartner(p)&&isLGPE()&&partnerBoxedIn(myTeam,runRules);}
+var FOSSIL_PAIR='Omanyte/Kabuto'; // one wheel slice: whichever Mt. Moon fossil you took
 function monSprite(name){
+  if(name===FOSSIL_PAIR)return'/data/omanyte-kabuto.png';
   var a=/^Alolan (.+)$/.exec(name||'');
   if(a)return'https://img.pokemondb.net/sprites/home/normal/'+getPokemonImgName(a[1])+'-alolan.png';
   return'https://img.pokemondb.net/sprites/heartgold-soulsilver/normal/'+getPokemonImgName(name)+'.png';
@@ -2848,7 +2850,7 @@ function setBossOverride(sn,si){var s=getBossState(sn);s.overrideMode=true;s.slo
 // ============================================================
 // RUN RULES (chosen per run, saved on the trainer)
 // ============================================================
-var RULE_DEFAULTS={excludeWheel:true,sectionPunishment:true,mandatoryInBoss:true,mandatoryLeads:true,levelCaps:true,faintRule:'nuzlocke',faintPunishment:true,dupesClause:true,setMode:true,noBattleItems:true,noLegendaries:true,shinyClause:true,giftsCount:true,nicknames:true,postgame:false,boxPartner:false,noCandy:true};
+var RULE_DEFAULTS={excludeWheel:true,sectionPunishment:true,mandatoryInBoss:true,mandatoryLeads:true,levelCaps:true,faintRule:'nuzlocke',faintPunishment:true,dupesClause:true,setMode:true,noBattleItems:true,noLegendaries:true,shinyClause:true,giftsCount:true,nicknames:true,postgame:false,boxPartner:false,noCandy:true,noMega:false,noCoop:false,noGoTransfer:false};
 var runRules={},rulesExtra={revivals:{},revivalSpins:0},rulesConfigured=false,rulesDraft=null,rulesFirstSetup=false;
 function rv(obj,k){return(obj&&Object.prototype.hasOwnProperty.call(obj,k))?obj[k]:RULE_DEFAULTS[k];}
 // Punishments that temporarily switch a rule on while they are active
@@ -2895,7 +2897,10 @@ var RULE_GROUPS=[
     {k:'giftsCount',t:'Gifts count as encounters',d:'A gift Pok\u00e9mon (eggs, fossils, Eevee\u2026) uses up that area\'s one catch. Turn off to track gifts as a separate catch.'}]},
   {title:'Let\'s Go',icon:'\uD83D\uDC9B',lg:true,items:[
     {k:'boxPartner',t:'Box your partner',d:'Your partner Pikachu or Eevee goes in the box after your second catch, and can\'t be picked for boss battles. It still rides on your shoulder, and Chop Down, Sea Skim and the rest still work.'},
-    {k:'noCandy',honour:true,t:'No stat candies',d:'No Health, Mighty, Tough, Smart, Courage, Quick or species candies: they raise stats past what the level cap allows.'}]},
+    {k:'noCandy',honour:true,t:'No stat candies',d:'No Health, Mighty, Tough, Smart, Courage, Quick or species candies: they raise stats past what the level cap allows.'},
+    {k:'noMega',honour:true,t:'No Mega Evolution',d:'Don\'t Mega Evolve in battle. You can get your first Mega Stone after beating Blaine.'},
+    {k:'noCoop',honour:true,t:'No co-op',d:'No second player joining in to help you battle or catch.'},
+    {k:'noGoTransfer',honour:true,t:'No GO transfers',d:'Pok\u00e9mon brought over from Pok\u00e9mon GO can\'t join your run.'}]},
   {title:'Honour rules',icon:'\uD83E\uDD1D',note:'The site can\'t check these. They\'re listed so friends can see how you\'re playing.',items:[
     {k:'setMode',t:'Set battle style',d:'Battle Style is "Set" in the options, so no free switch after a KO.'},
     {k:'noBattleItems',t:'No items in battle',d:'No potions, revives or X items from the bag during battles.'},
@@ -2945,15 +2950,15 @@ function saveRulesFromModal(){
   renderAll();updateWelcomeScreen();
   if(first)setTimeout(showRunSummary,250);
 }
-function rulesChipsHtml(obj,withEdit,unset){
+function rulesChipsHtml(obj,withEdit,unset,version){
   var fo=FAINT_OPTIONS.filter(function(o){return o.v===rv(obj,'faintRule');})[0]||FAINT_OPTIONS[0];
   var chips=[fo.icon+' '+fo.t+' fainting',(rv(obj,'levelCaps')?'\uD83D\uDCC8 Level caps':'\uD83D\uDCC8 No level caps')];
   if(!rv(obj,'excludeWheel'))chips.push('\uD83D\uDEAB No exclude wheel');
   if(!rv(obj,'sectionPunishment'))chips.push('\uD83D\uDE0C No section punishments');
   if(!rv(obj,'mandatoryInBoss'))chips.push('\uD83C\uDD93 Free boss teams');
-  if(isLGPE()&&rv(obj,'boxPartner'))chips.push('\uD83D\uDCE6 Partner boxed');
+  if(isLGPE(version)&&rv(obj,'boxPartner'))chips.push('\uD83D\uDCE6 Partner boxed');
   if(!rv(obj,'dupesClause'))chips.push('\uD83D\uDC6F Dupes allowed');
-  var honour=0;RULE_GROUPS[RULE_GROUPS.length-1].items.forEach(function(it){if(rv(obj,it.k))honour++;});
+  var honour=0;RULE_GROUPS.forEach(function(g){if(g.lg&&!isLGPE(version))return;g.items.forEach(function(it){if((g.title==='Honour rules'||it.honour)&&rv(obj,it.k))honour++;});});
   chips.push('\uD83E\uDD1D '+honour+' honour rule'+(honour===1?'':'s'));
   var html='<div class="rules-summary'+(unset?' unset':'')+'"><span class="rs-title">\uD83D\uDCDC '+(unset?'New: choose your run rules':'Rules')+'</span>';
   chips.forEach(function(c){html+='<span class="rs-chip">'+c+'</span>';});
@@ -3134,7 +3139,7 @@ var TYPE_MAP=(function(){var m={};'bulbasaur:ld,ivysaur:ld,venusaur:ld,charmande
 function typeKey(n){return String(n).toLowerCase().replace(/\u2640/g,'-f').replace(/\u2642/g,'-m').replace(/[.'\u2019]/g,'').trim().replace(/\s+/g,'-').replace(/-+/g,'-');}
 var FAIRY_FIX={clefairy:'r',clefable:'r',cleffa:'r',jigglypuff:'ar',wigglytuff:'ar',igglybuff:'ar',togepi:'r',togetic:'rc',togekiss:'rc',marill:'kr',azumarill:'kr',azurill:'ar',snubbull:'r',granbull:'r',ralts:'nr',kirlia:'nr',gardevoir:'nr','mr-mime':'nr','mime-jr':'nr',mawile:'ir'};
 var ALOLA_TYPES={rattata:'qa',raticate:'qa',raichu:'mn',sandshrew:'oi',sandslash:'oi',vulpix:'o',ninetales:'or',diglett:'ei',dugtrio:'ei',meowth:'q',persian:'q',geodude:'fm',graveler:'fm',golem:'fm',grimer:'dq',muk:'dq',exeggutor:'lp',marowak:'jh'};
-function pokemonTypes(n){n=speciesName(n);var k=typeKey(n),al=/^alolan-(.+)$/.exec(k);var c=(al&&ALOLA_TYPES[al[1]])||(isModernGen()&&FAIRY_FIX[k])||TYPE_MAP[k];if(!c)return[];return c.split('').map(function(ch){return TYPE_LIST[ch.charCodeAt(0)-97];});}
+function pokemonTypes(n){n=speciesName(n);if(n===FOSSIL_PAIR)n='Omanyte';var k=typeKey(n),al=/^alolan-(.+)$/.exec(k);var c=(al&&ALOLA_TYPES[al[1]])||(isModernGen()&&FAIRY_FIX[k])||TYPE_MAP[k];if(!c)return[];return c.split('').map(function(ch){return TYPE_LIST[ch.charCodeAt(0)-97];});}
 function typeBadges(n){var t=pokemonTypes(n);if(!t.length)return'';return'<div class="types">'+t.map(function(x){return'<span class="tb" style="background:'+x[2]+'" title="'+x[0]+'">'+x[1]+'</span>';}).join('')+'</div>';}
 // ============================================================
 // ROUTES: each area shown once, later unlocks greyed out until you have the ability

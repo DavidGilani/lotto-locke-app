@@ -500,8 +500,12 @@ def cached_rows(table, version=None, section=None):
         rows = [r for r in rows if r.get("section") == section]
     return _Rows(rows)
 
+FOSSIL_PAIR = "Omanyte/Kabuto"  # one wheel slice for whichever fossil the player took
+
 def dex_types():
-    return {r["name"]: (r.get("type1") or "normal").lower() for r in ref_table("pokedex")}
+    types = {r["name"]: (r.get("type1") or "normal").lower() for r in ref_table("pokedex")}
+    types[FOSSIL_PAIR] = "rock"
+    return types
 
 def evo_rows(version=None):
     """Evolution rows that exist in this game. Rows tagged games='BDSP' are Gen 4
@@ -532,6 +536,11 @@ def evo_family_map(version=None):
             evo_map[base].append(evolved)
         if base not in evo_map[evolved]:
             evo_map[evolved].append(base)
+    # You only get one of the two Mt. Moon fossils, so either one settles a wheel result
+    if version in ("FireRed", "LeafGreen") + LGPE_VERSIONS:
+        evo_map[FOSSIL_PAIR] = ["Omanyte", "Kabuto"]
+        for p in ("Omanyte", "Kabuto"):
+            evo_map.setdefault(p, []).append(FOSSIL_PAIR)
     return evo_map
 
 # Badge images per boss section (kept in step with BADGE_MAP in the frontend index.html)
@@ -621,9 +630,13 @@ def _bonus_wheels(trainer_name, version, only_section=None):
     catches = db().table("trainer_catches").select("pokemon,status").eq("trainer", trainer_name).order("id").execute().data
     spins = db().table("journey_results").select("pokemon,spin_type").eq("trainer", trainer_name).in_("spin_type", ["Exclude", "BonusCull", "Mandate", "BonusMandate"]).execute().data
     caught = {r["pokemon"] for r in catches}
+    if caught & {"Omanyte", "Omastar", "Kabuto", "Kabutops"}:
+        caught.add(FOSSIL_PAIR)
     excluded = {r["pokemon"] for r in spins if r["spin_type"] in ("Exclude", "BonusCull")}
     culled = {r["pokemon"] for r in spins if r["spin_type"] == "BonusCull"}
     mandated = {r["pokemon"] for r in spins if r["spin_type"] in ("Mandate", "BonusMandate")}
+    if FOSSIL_PAIR in mandated:
+        mandated |= {"Omanyte", "Omastar", "Kabuto", "Kabutops"}
     dex_map = dex_types()
 
     def item(p):
@@ -1492,6 +1505,7 @@ def get_sprite_base64(params):
         if name == "Nidoran\u2640": img_name = "nidoran-f"
         if name == "Nidoran\u2642": img_name = "nidoran-m"
         url = f"https://img.pokemondb.net/sprites/{folder}/normal/{img_name}.png"
+        if name == FOSSIL_PAIR: url = FRONTEND_URL.rstrip("/") + "/data/omanyte-kabuto.png"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=5) as resp:
             import base64
@@ -1795,6 +1809,7 @@ function buildJourneyImageHtml(data,base64Map,urlBase64Map,grayBase64Map){{
   function pkmnImg(name,grayscale){{
     if(grayscale&&grayBase64Map[name])return grayBase64Map[name];
     if(base64Map[name])return base64Map[name];
+    if(name==='Omanyte/Kabuto')return'https://lotto-locke.com/data/omanyte-kabuto.png';
     var al=/^Alolan (.+)$/.exec(name);name=name.replace(/^(Partner|Alolan) /,'');
     var n=name.toLowerCase().replace(/\\s+/g,'-').replace(/\\./g,'').replace(/'/g,'');
     if(al)return'https://img.pokemondb.net/sprites/home/normal/'+n+'-alolan.png';
