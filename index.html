@@ -150,6 +150,14 @@
     .boxed-tag { font-size:10.5px; font-weight:800; color:var(--c-amber); margin-top:3px; }
     .lg-note { background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:9px 11px; margin:10px 0; font-size:12.5px; line-height:1.5; color:var(--text-2); }
     .lg-note b { color:var(--text); }
+    .honey-guide summary { cursor:pointer; list-style-position:outside; margin-left:16px; }
+    .honey-guide summary span { display:block; font-size:11.5px; color:var(--text-3); }
+    .honey-guide ol { margin:8px 0; padding-left:20px; }
+    .honey-guide p { margin:8px 0; }
+    .honey-guide table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .honey-guide th { text-align:right; font-weight:800; color:var(--text-3); }
+    .honey-guide td { padding:3px 0; border-top:1px solid var(--border); text-align:right; }
+    .honey-guide td:first-child { text-align:left; font-weight:700; }
     .team-member.culled img { filter: grayscale(100%) sepia(40%); opacity: 0.45; }
 
     .culled-overlay { position: absolute; top: 3px; right: 5px; font-size:15.5px; cursor: default; pointer-events: none; line-height: 1; }
@@ -2485,7 +2493,7 @@ function ensureEncDetails(cb){
   apiGet('getEncounterDetails',{version:GAME_VERSION},function(r){encDetailsLoading=false;encDetails=r&&!r.error?r:{};encDetailsVer=GAME_VERSION;cb();},function(){encDetailsLoading=false;encDetails={};encDetailsVer=GAME_VERSION;cb();});
 }
 function routeNameById(id){var m=getRouteModel();for(var k in m.bySection){var l=m.bySection[k];for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i].name;}return '';}
-var EP_M={walk:'Walking',surf:'Surfing',old_rod:'Old Rod',good_rod:'Good Rod',super_rod:'Super Rod',rock_smash:'Rock Smash',headbutt:'Headbutt tree',gift:'Gift',static:'One-off encounter',rare:'Rare spawn',sky:'In the sky'};
+var EP_M={walk:'Walking',surf:'Surfing',old_rod:'Old Rod',good_rod:'Good Rod',super_rod:'Super Rod',rock_smash:'Rock Smash',headbutt:'Headbutt tree',gift:'Gift',static:'One-off encounter',rare:'Rare spawn',sky:'In the sky',honey:'Honey tree'};
 function encDetailHtml(pkmn,routeName){
   var rows=encDetails&&encDetails[routeName]&&encDetails[routeName][pkmn];
   var h='<div class="ep-title">'+escHtml(pkmn)+' · '+escHtml(routeName)+'</div>';
@@ -2494,11 +2502,13 @@ function encDetailHtml(pkmn,routeName){
     var t=r.t||{},same=t.morning===t.day&&t.day===t.night;
     h+='<div class="ep-row"><span class="ep-m">'+(EP_M[r.m]||r.m)+'</span>'+(r.a?' · '+escHtml(r.a):'')+(r.lv?' · Lv '+r.lv:'');
     if(t.morning||t.day||t.night)h+=same?'<div class="ep-times"><span>Any time <b>'+t.day+'%</b></span></div>':'<div class="ep-times"><span>&#127749; Morning <b>'+t.morning+'%</b></span><span>&#9728;&#65039; Day <b>'+t.day+'%</b></span><span>&#127769; Night <b>'+t.night+'%</b></span></div>';
+    if(r.h)h+='<div class="ep-times"><span>'+(r.h[0]?'Normal tree <b>'+r.h[0]+'%</b>':'Never at a normal tree')+'</span><span>&#11088; Special tree <b>'+r.h[1]+'%</b></span></div><div class="ep-extra">Chance each time you slather it. Wait 6 hours, and be back within 24.</div>';
     if(r.sw)h+='<div class="ep-extra">&#128029; During a swarm: '+r.sw+'%</div>';
     if(r.rd)h+='<div class="ep-extra">&#128225; With the Pok&#233; Radar: '+r.rd+'%</div>';
     if(r.pg)h+='<div class="ep-extra">&#128213; After you get the National Dex</div>';
     h+='</div>';
   });
+  if(rows.every(function(r){return r.m==='honey';}))return h+'<div class="ep-src">Odds from Serebii</div>';
   return h+'<div class="ep-src">Rates per encounter, from '+(isLGPE()?'Serebii':/BrilliantDiamond|ShiningPearl/.test(GAME_VERSION)?'altissimo1.github.io':'PokeAPI')+'</div>';
 }
 function showEncPop(card,x,y,sticky){
@@ -3246,6 +3256,22 @@ function buildRouteRowHtml(route,sectionShort,noCatch){
   });
   return html+'</div></div>';
 }
+// Brilliant Diamond / Shining Pearl: how honey trees work, shown where there's still a tree to use
+function honeyGuideHtml(routes){
+  var trees=routes.filter(function(r){return!routeDoneBy(r)&&r.entries.some(function(e){return e.opts.some(function(o){return o.m==='honey'&&o.s===r.first;});});});
+  if(!trees.length)return'';
+  var coc=GAME_VERSION==='ShiningPearl'?'Cascoon':'Silcoon';
+  var rows=[['Wurmple',29,11.5],['Combee',22,32],[coc,14,4],['Burmy',11,16],['Cherubi',7.5,15],['Aipom',5.5,8],['Heracross',1,3.5],['Munchlax',0,1],['Nothing',10,9]];
+  return'<details class="lg-note honey-guide"><summary>\uD83C\uDF6F <b>How honey trees work</b><span>Trees here: '+trees.map(function(r){return r.name;}).join(', ')+'</span></summary>'
+    +'<ol><li>Buy <b>Honey</b> from the man in Floaroma Meadow, once you\'ve cleared out Team Galactic.</li>'
+    +'<li>Press A at a <b>golden tree</b> to slather it.</li>'
+    +'<li>Come back after <b>6 real hours</b>. If the tree is shaking, press A to battle. If it isn\'t, nothing came: slather it again.</li>'
+    +'<li>Get there within <b>24 hours</b> of slathering, or the Pok\u00e9mon leaves.</li></ol>'
+    +'<p>The Town Map shows which trees are waiting (press +, then L or R): a sparkle means something is there. Don\'t change the Switch\'s clock to skip the wait.</p>'
+    +'<p>Four of the 21 trees are <b>special</b>: better odds for rarer Pok\u00e9mon, and the only ones with Munchlax. Which four depends on your save, and the game doesn\'t tell you.</p>'
+    +'<table><tr><th></th><th>Normal</th><th>\u2B50 Special</th></tr>'+rows.map(function(r){return'<tr><td>'+r[0]+'</td><td>'+(r[1]?r[1]+'%':'\u2013')+'</td><td>'+r[2]+'%</td></tr>';}).join('')+'</table>'
+    +'<p>It still counts as that area\'s one catch. Hold a Pok\u00e9mon below to see where its tree is.</p></details>';
+}
 // Earlier areas that gain new catches in this section
 function newUnlocksHtml(index){
   var m=getRouteModel();var items=[];
@@ -3398,6 +3424,7 @@ function renderSections(){
       card+=buildRouteToolbar(section.shortName,index,catchRoutes);
       var noCatch=hasPunNow('No catching');
       if(noCatch&&isCurrent)card+='<div class="pun-notice">&#128683; <b>No catching</b> is active: you can only catch your mandated Pok\u00e9mon right now.</div>';
+      card+=honeyGuideHtml(catchRoutes);
       card+='<div class="encounter-section" id="enc-'+index+'" data-filter="'+(routeFilterState[section.shortName]||'all')+'">';
       catchRoutes.forEach(function(route){card+=buildRouteRowHtml(route,section.shortName,noCatch);});
       card+='<div class="rt-empty">No routes match this filter.</div></div>';
