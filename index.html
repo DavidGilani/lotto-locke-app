@@ -121,6 +121,8 @@
     #team-menu.active { display:flex; }
     #enc-pop { position:fixed; z-index:7500; max-width:300px; background:var(--surface); color:var(--text); border:1px solid var(--border); box-shadow:var(--shadow-lg); border-radius:14px; padding:10px 12px; font-size:13px; pointer-events:none; display:none; }
     #enc-pop.show { display:block; }
+    .ep-last { margin-top:8px; padding-top:8px; border-top:1px solid var(--border); }
+    .lc-key { font-size:12px; color:var(--text-3); font-weight:700; margin:0 0 10px; }
     .ep-title { font-weight:800; font-size:14.5px; margin-bottom:4px; }
     .ep-row { padding:5px 0; border-top:1px solid var(--border); }
     .ep-row:first-of-type { border-top:none; }
@@ -2496,13 +2498,13 @@ function ensureEncDetails(cb){
 }
 function routeNameById(id){var m=getRouteModel();for(var k in m.bySection){var l=m.bySection[k];for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i].name;}return '';}
 var EP_M={walk:'Walking',surf:'Surfing',old_rod:'Old Rod',good_rod:'Good Rod',super_rod:'Super Rod',rock_smash:'Rock Smash',headbutt:'Headbutt tree',gift:'Gift',static:'One-off encounter',rare:'Rare spawn',sky:'In the sky',honey:'Honey tree'};
-function encDetailHtml(pkmn,routeName){
+function encDetailHtml(pkmn,routeName,entry){
   var rows=encDetails&&encDetails[routeName]&&encDetails[routeName][pkmn];
   var h='<div class="ep-title">'+escHtml(pkmn)+' · '+escHtml(routeName)+'</div>';
-  if(!rows||!rows.length)return h+'<div style="color:var(--text-3);">No rate data for this one (usually a gift, trade, static or Underground encounter).</div>';
+  if(!rows||!rows.length)return h+(entry?entry.opts.map(function(o){return o.m;}).filter(function(m,i,a){return m&&a.indexOf(m)===i;}).map(function(m){return'<div class="ep-row"><span class="ep-m">'+(METHOD_TAG[m]?METHOD_TAG[m]+' ':'')+(METHOD_NAME[m]||m)+'</span></div>';}).join(''):'')+'<div style="color:var(--text-3);">No rate data for this one (usually a gift, trade, static or Underground encounter).</div>';
   rows.forEach(function(r){
     var t=r.t||{},same=t.morning===t.day&&t.day===t.night;
-    h+='<div class="ep-row"><span class="ep-m">'+(EP_M[r.m]||r.m)+'</span>'+(r.a?' · '+escHtml(r.a):'')+(r.lv?' · Lv '+r.lv:'');
+    h+='<div class="ep-row"><span class="ep-m">'+(METHOD_TAG[r.m]?METHOD_TAG[r.m]+' ':'')+(EP_M[r.m]||r.m)+'</span>'+(r.a?' · '+escHtml(r.a):'')+(r.lv?' · Lv '+r.lv:'');
     if(t.morning||t.day||t.night)h+=same?'<div class="ep-times"><span>Any time <b>'+t.day+'%</b></span></div>':'<div class="ep-times"><span>&#127749; Morning <b>'+t.morning+'%</b></span><span>&#9728;&#65039; Day <b>'+t.day+'%</b></span><span>&#127769; Night <b>'+t.night+'%</b></span></div>';
     if(r.h)h+='<div class="ep-times"><span>'+(r.h[0]?'Normal tree <b>'+r.h[0]+'%</b>':'Never at a normal tree')+'</span><span>&#11088; Special tree <b>'+r.h[1]+'%</b></span></div><div class="ep-extra">Chance each time you slather it. Wait 6 hours, and be back within 24.</div>';
     if(r.sw)h+='<div class="ep-extra">&#128029; During a swarm: '+r.sw+'%</div>';
@@ -2515,11 +2517,12 @@ function encDetailHtml(pkmn,routeName){
 }
 function showEncPop(card,x,y,sticky){
   var name=card.getAttribute('data-name'),route=routeNameById(card.getAttribute('data-route'));if(!name||!route)return;
+  var rt=findRouteForEntry(card.getAttribute('data-route')),en=rt&&rt.byMon[name],lc=en?lastChance(name,rt):null;
   ensureEncDetails(function(){
     var p=document.getElementById('enc-pop');if(!p){p=document.createElement('div');p.id='enc-pop';document.body.appendChild(p);}
-    p.innerHTML=encDetailHtml(name,route);p.classList.add('show');p.style.pointerEvents=sticky?'auto':'none';
+    p.innerHTML=encDetailHtml(name,route,en)+(lc?'<div class="ep-last">'+LAST_ICON+' <b>'+lastChanceText(lc)+'</b> Catch something else here and you\'ll miss it.</div>':'');p.classList.add('show');p.style.pointerEvents=sticky?'auto':'none';
     var w=p.offsetWidth,h=p.offsetHeight,vw=window.innerWidth,vh=window.innerHeight;
-    var left=Math.min(Math.max(8,x-w/2),vw-w-8),top=y-h-14;if(top<8)top=Math.min(vh-h-8,y+18);
+    var left=Math.min(Math.max(8,x-w/2),vw-w-8),top=y-h-14;if(top<8)top=y+18;top=Math.max(8,Math.min(vh-h-8,top));
     p.style.left=left+'px';p.style.top=top+'px';
   });
 }
@@ -3180,7 +3183,7 @@ function getRouteModel(){
   if(!routeModel)routeModel=mergeRoutes(encounterData,sectionsData.map(function(s){return s.shortName;}),!R('giftsCount'),postgameCutoff());
   return routeModel;
 }
-function resetRouteModel(){routeModel=null;}
+function resetRouteModel(){routeModel=null;lastChanceIdx=null;}
 // Post-game-only Pokémon stay hidden until you reach the Post-game section (unless the rule says show them)
 function postgameCutoff(){var pi=sectionIdxOf('Post-game');if(pi<0||R('postgame')||currentSectionIndex>=pi)return undefined;return pi;}
 function abilityOn(key){
@@ -3208,6 +3211,27 @@ function routeStatus(route){
   var anyOpen=false,anyLater=false;
   route.entries.forEach(function(e){var ms=getPokemonMandateStatus(e.p);if(ms==='exclude')return;if(isPokemonUnavailable(e.p))return;if(entryOpen(e,route))anyOpen=true;else anyLater=true;});
   return anyOpen?'open':(anyLater?'later':'none');
+}
+// Last chance: this is the only area you haven't used where the Pokémon's family can still be caught.
+// Returns 'only' (it never lives anywhere else), 'last' (you've used the others) or null.
+var LAST_ICON='\uD83D\uDC8E';
+var lastChanceIdx=null,STARTER_AREA=/^(Starter|Oak's Lab|Elm's Lab)/;
+function lastChance(p,route){
+  if(STARTER_AREA.test(route.name)||routeDoneBy(route)||getPokemonMandateStatus(p)==='exclude')return null;
+  if(!lastChanceIdx){
+    lastChanceIdx={};var m=getRouteModel();
+    m.order.forEach(function(n){var r=m.routes[n];if(STARTER_AREA.test(n))return;r.entries.forEach(function(e){(lastChanceIdx[e.p]=lastChanceIdx[e.p]||[]).push(r);});});
+  }
+  var fam=getPokemonFamily(p),areas=new Set();
+  if(myTeam.some(function(t){return fam.has(t.name)||(t.originalName&&fam.has(t.originalName));}))return null;
+  fam.forEach(function(f){(lastChanceIdx[f]||[]).forEach(function(r){areas.add(r);});});
+  if(areas.size<2)return'only';
+  var left=0;areas.forEach(function(r){if(!routeDoneBy(r))left++;});
+  return left===1?'last':null;
+}
+function lastChanceText(kind){
+  var pg=postgameCutoff()!==undefined?' before the post-game':'';
+  return kind==='only'?'Only found in this area'+pg+'.':'Your last chance'+pg+': you\'ve used every other area it\'s in.';
 }
 function findRouteForEntry(routeId){var m=getRouteModel();for(var n in m.routes){if(m.routes[n].id===routeId)return m.routes[n];}return null;}
 
@@ -3245,6 +3269,7 @@ function buildRouteRowHtml(route,sectionShort,noCatch){
     var isUnavail=isPokemonUnavailable(p)&&!isCaught;
     var mStatus=getPokemonMandateStatus(p);
     var open=entryOpen(e,route);var tag=entryTag(e,route);
+    var lc=isCaught?null:lastChance(p,route);
     var cc='',cs='',title='';
     if(isCaught)cc='selected';
     else if(mStatus==='exclude')cc='excluded';
@@ -3254,7 +3279,7 @@ function buildRouteRowHtml(route,sectionShort,noCatch){
     if(mStatus==='mandate')cs='outline:2px solid #2ed573;outline-offset:1px;';
     if(!title&&tag)title=tag.name;
     html+='<div class="pkmn-card '+cc+'" style="'+cs+'" title="'+title+'" data-name="'+p+'" data-route="'+route.id+'" onclick="handleCatch(this.dataset.name,this.dataset.route)">';
-    if(tag)html+='<span class="mtag">'+tag.icon+'</span>';
+    if(lc)html+='<span class="mtag" role="img" aria-label="'+lastChanceText(lc)+'">'+LAST_ICON+'</span>';
     html+=getPokemonSpriteTag(p,'loading="lazy"','pokemon-static',sectionShort)+'<br>'+p+typeBadges(p);
     if(cc==='later')html+='<div class="later-why">'+entryLockReason(e,route)+'</div>';
     html+='</div>';
@@ -3347,7 +3372,7 @@ function openRoutesLeft(){
 function closeRoutesLeft(){var el=document.getElementById('routes-left-modal');if(el)el.classList.remove('active');}
 
 
-function renderSections(){
+function renderSections(){lastChanceIdx=null;
   var container=document.getElementById('sections-container');
   var allCardsHtml='';
   sectionsData.forEach(function(section,index){
@@ -3430,6 +3455,7 @@ function renderSections(){
       var noCatch=hasPunNow('No catching');
       if(noCatch&&isCurrent)card+='<div class="pun-notice">&#128683; <b>No catching</b> is active: you can only '+(isLGPE()?'add your mandated Pok\u00e9mon to your team right now. Catching for experience is still fine if you send them to Professor Oak.':'catch your mandated Pok\u00e9mon right now.')+'</div>';
       card+=honeyGuideHtml(catchRoutes);
+      card+='<p class="lc-key">'+(catchRoutes.some(function(r){return r.entries.some(function(e){return lastChance(e.p,r);});})?LAST_ICON+' Last area where you can catch it. ':'')+'Tap and hold a Pok\u00e9mon to see how to find it.</p>';
       card+='<div class="encounter-section" id="enc-'+index+'" data-filter="'+(routeFilterState[section.shortName]||'all')+'">';
       catchRoutes.forEach(function(route){card+=buildRouteRowHtml(route,section.shortName,noCatch);});
       card+='<div class="rt-empty">No routes match this filter.</div></div>';
@@ -4541,7 +4567,7 @@ var onboardingSlides=[
   {kicker:'1 \u00b7 Spin',title:'Two wheels decide your team',html:'<div class="ob-pair"><div class="ob-card ob-good"><b>\u2705 Mandated</b>You must catch this Pok\u00e9mon (or its family) and it joins your boss team for the rest of the run.</div><div class="ob-card ob-bad"><b>\u274C Excluded</b>This Pok\u00e9mon and its whole family are banned for the rest of the run.</div></div>'+
     '<p class="ob-small"><b>Playing with a friend?</b> Switch to 2-player mode at the top. Your friend gets three picks from your wheel and decides which is mandated and which is excluded for you.</p>'},
   {kicker:'2 \u00b7 Catch',title:'One Pok\u00e9mon per area',html:'<p>The classic Nuzlocke rule: you only get one catch in each area, so choose wisely. Tap a Pok\u00e9mon on a route to log it.</p>'+
-    '<div class="ob-list"><div>\uD83D\uDD12 <b>Greyed-out Pok\u00e9mon</b> need something you don\'t have yet, like Surf or a better rod. Save that area for later if you want one.</div><div>\uD83C\uDF92 <b>Your abilities</b> at the top unlock them as you progress.</div><div>\uD83D\uDDFA\uFE0F <b>Routes left</b> shows every area where you still have a catch.</div></div>'},
+    '<div class="ob-list"><div>\uD83D\uDD12 <b>Greyed-out Pok\u00e9mon</b> need something you don\'t have yet, like Surf or a better rod. Save that area for later if you want one.</div><div>\uD83C\uDF92 <b>Your abilities</b> at the top unlock them as you progress.</div><div>\uD83D\uDDFA\uFE0F <b>Routes left</b> shows every area where you still have a catch.</div><div>\uD83D\uDC8E means it\'s the <b>last area</b> where you can still catch that Pok\u00e9mon. Tap and hold any Pok\u00e9mon to see how to find it.</div></div>'},
   {kicker:'3 \u00b7 Battle and suffer',title:'Bosses and punishments',html:'<p>Log the team you take into each boss. Your mandated Pok\u00e9mon have to be in it, and the newest one leads.</p>'+
     '<p>Each new section starts with a spin of the <b>punishment wheel</b>. Some punishments change what the site lets you do, like smaller boss teams or no evolving, and the tracker enforces them for you.</p>'},
   {kicker:'Your run, your rules',title:'Now choose how you play',html:'<p>Everything else is up to you: what happens when a Pok\u00e9mon faints, level caps, which wheels to use and more. Pick a preset or tweak each rule.</p><p class="ob-small">You can change your rules any time from the \uD83D\uDCDC button.</p>',next:'Choose my rules \u2192'}
