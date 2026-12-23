@@ -299,3 +299,6 @@ insert into honey_new values
 ('ShiningPearl','Route 214','Munchlax','{"m":"honey","a":"north of the Valor Lakefront entrance","lv":"5-15","h":[0,1]}'::jsonb);
 update lottolocke.encounter_details t set details=t.details||jsonb_build_array(n.d) from honey_new n where t.version=n.version and t.route=n.route and t.pokemon=n.pokemon;
 insert into lottolocke.encounter_details(version,route,pokemon,details) select version,route,pokemon,jsonb_build_array(d) from honey_new n where not exists(select 1 from lottolocke.encounter_details t where t.version=n.version and t.route=n.route and t.pokemon=n.pokemon);
+-- Areas are listed in row order: Floaroma Meadow belongs between Route 204 and Route 205 (ids 3792-3797 were unused).
+update lottolocke.master_encounters m set id=3791+x.n from (select id,row_number() over(order by id) n from lottolocke.master_encounters where route='Floaroma Meadow' and method='honey') x
+  where m.id=x.id and x.n<=6 and not exists(select 1 from lottolocke.master_encounters where id between 3792 and 3797);
