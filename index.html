@@ -3423,7 +3423,7 @@ function renderSections(){
     if(catchRoutes.length>0){
       card+=buildRouteToolbar(section.shortName,index,catchRoutes);
       var noCatch=hasPunNow('No catching');
-      if(noCatch&&isCurrent)card+='<div class="pun-notice">&#128683; <b>No catching</b> is active: you can only catch your mandated Pok\u00e9mon right now.</div>';
+      if(noCatch&&isCurrent)card+='<div class="pun-notice">&#128683; <b>No catching</b> is active: you can only '+(isLGPE()?'add your mandated Pok\u00e9mon to your team right now. Catching for experience is still fine if you send them to Professor Oak.':'catch your mandated Pok\u00e9mon right now.')+'</div>';
       card+=honeyGuideHtml(catchRoutes);
       card+='<div class="encounter-section" id="enc-'+index+'" data-filter="'+(routeFilterState[section.shortName]||'all')+'">';
       catchRoutes.forEach(function(route){card+=buildRouteRowHtml(route,section.shortName,noCatch);});
@@ -3460,6 +3460,7 @@ function lgSectionNote(sn){
     var sp=speciesName(partnerName(GAME_VERSION));
     h+='<div class="lg-note">&#128153; <b>Your partner '+sp+'</b> is already in your team. It doesn\'t count as a catch, and wild '+sp+' can still come up on the wheel.'+(R('boxPartner')?' With <b>Box your partner</b> on, it goes in the box after your second catch.':'')+'</div>';
   }
+  if(sn==='Brock')h+='<div class="lg-note">&#127919; <b>Extra catches:</b> you catch wild Pokémon here instead of battling them, so catching is a big part of training. Catch as many as you like for experience, but only one per area joins your run. Send the rest to Professor Oak.</div>';
   if(LG_GYM[sn])h+='<div class="lg-note">&#128682; <b>Gym entry:</b> '+LG_GYM[sn]+(sn==='Erika'&&R('boxPartner')?' If yours is boxed, you can take it out just for the door.':'')+'</div>';
   return h;
 }
@@ -4360,7 +4361,7 @@ function runStats(){
   var revs=rulesExtra.revivals||{},saved=0,lost=0;Object.keys(revs).forEach(function(k){if(REVIVE_AGAIN[revs[k]])saved++;else lost++;});
   return[
     ['\uD83C\uDFC6','Bosses beaten',Object.keys(beaten).length+' / '+sectionsData.length],
-    ['\uD83C\uDFAF','Pok\u00e9mon caught',myTeam.length],
+    ['\uD83C\uDFAF','Pok\u00e9mon caught',realCatchCount(myTeam)],
     ['\uD83D\uDC9A','On your team',alive.length],
     ['\u2620\uFE0F','Fallen',down.length],
     ['\u2705','Mandates caught',mandCaught+' / '+mandates.length],
