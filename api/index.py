@@ -1052,7 +1052,7 @@ def save_pokemon_evolution(body):
 def save_pokemon_trade(body):
     try:
         trainer = body.get("trainerName", "").strip().lower()
-        route_id = body.get("routeId", "").strip()
+        route_id = pfx(get_trainer_version(trainer), body.get("routeId", "").strip())
         old_name = body.get("oldName", "").strip()
         new_name = body.get("newName", "").strip()
         db().table("trainer_catches").update({

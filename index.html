@@ -2312,6 +2312,8 @@ function loadAllData(){
 function restoreEvolvedFrom(){
   myTeam.forEach(function(p){
     if(p.evolvedFrom)return;
+    // a traded Pokemon arrived in this form, so there's no evolution to undo
+    if(p.traded){var t=getTradeForPokemon(p.originalName);if(t&&t.receive===p.name)return;}
     for(var base in nextEvoMap){
       if(nextEvoMap[base].indexOf(p.name)>=0){
         p.evolvedFrom=base;
@@ -2586,12 +2588,13 @@ function confirmTrade(){
   if(!pendingTradeData)return;
   var gn=pendingTradeData.giveName,ri=pendingTradeData.routeId,rn=pendingTradeData.receiveName;
   document.getElementById('trade-modal').classList.remove('active');
-  for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===gn&&myTeam[i].route===ri){myTeam[i].originalName=gn;myTeam[i].name=rn;myTeam[i].traded=true;break;}}
+  for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===gn&&myTeam[i].route===ri){myTeam[i].originalName=gn;myTeam[i].name=rn;myTeam[i].traded=true;myTeam[i].evolvedFrom=null;break;}}
   pendingTradeData=null;
   apiPost('savePokemonTrade',{trainerName:trainerName,routeId:ri,oldName:gn,newName:rn,version:GAME_VERSION},function(){renderTeam();refreshAllEncounterCards();renderSections();},function(){renderTeam();});
 }
 function undoTrade(currentName,routeId,originalName){
-  for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===currentName&&myTeam[i].route===routeId){myTeam[i].name=originalName;myTeam[i].originalName='';myTeam[i].traded=false;break;}}
+  for(var i=0;i<myTeam.length;i++){if(myTeam[i].name===currentName&&myTeam[i].route===routeId){myTeam[i].name=originalName;myTeam[i].originalName='';myTeam[i].traded=false;myTeam[i].evolvedFrom=null;break;}}
+  restoreEvolvedFrom();
   apiPost('undoPokemonTrade',{trainerName:trainerName,routeId:routeId,currentName:currentName,originalName:originalName,version:GAME_VERSION},function(){renderTeam();refreshAllEncounterCards();renderSections();},function(){renderTeam();});
 }
 
