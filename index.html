@@ -3308,6 +3308,7 @@ function areaNoteHtml(route){
   var sp=GAME_VERSION==='ShiningPearl',t='';
   if(route.name==='Grand Underground')t='<b>How to get here:</b> talk to the Underground Man in the house next to Eterna City\'s Pok\u00e9mon Center. He gives you the <b>Explorer Kit</b>, and you don\'t need to beat Gardenia first.';
   else if(/^Oreburgh City/.test(route.name)&&route.byMon[sp?'Shieldon':'Cranidos'])t='<b>How to get '+(sp?'Shieldon':'Cranidos')+':</b> get the Explorer Kit in Eterna City, dig up '+(sp?'an <b>Armor Fossil</b>':'a <b>Skull Fossil</b>')+' in the Grand Underground (it\'s rare), then go back to Oreburgh City and have it revived at the Mining Museum.';
+  else if(route.name==='Wayward Cave (Hidden Entrance)')t='<b>How to get here:</b> go under Cycling Road on Route 206. The stairs down are blocked by boulders, so you need <b>Strength</b>, which works once you\'ve beaten Byron.';
   return t?'<div class="area-note">'+t+'</div>':'';
 }
 function honeyGuideHtml(routes){
