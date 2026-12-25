@@ -454,6 +454,12 @@
     .gy-sprite { width:64px; height:64px; filter:grayscale(1) opacity(.8); }
     .gy-name { font-weight:900; color:var(--text); } .gy-meta { font-size:11.5px; color:var(--text-3); }
     .gy-fate { font-size:12px; font-weight:800; color:var(--text-2); margin-top:4px; }
+    .gy-stone.revived { border-color:#ffb300; border-style:dashed; } .gy-stone.revived .gy-top { color:var(--c-gold,#b77900); } .gy-stone.revived .gy-sprite { filter:none; }
+    .fallen-tile { font:inherit; text-align:left; cursor:pointer; align-items:flex-start; } .fallen-tile:hover,.fallen-tile:focus-visible { border-color:var(--border-strong); background:var(--surface-3); }
+    .fallen-rev { font-size:12px; font-weight:800; color:var(--text); }
+    .fv-fallen { margin-bottom:16px; } .fv-fallen .jr-stats { margin-bottom:10px; } .fv-fallen-head { font-size:14.5px; font-weight:bold; color:var(--text-3); text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid var(--border-strong); padding-bottom:6px; margin-bottom:10px; }
+    #rev-pop { display:none; position:fixed; z-index:20000; width:300px; max-width:calc(100vw - 16px); max-height:60vh; overflow-y:auto; box-sizing:border-box; background:var(--surface); color:var(--text); border:1px solid var(--border-strong); border-radius:14px; padding:12px; box-shadow:0 10px 30px rgba(0,0,0,.35); font-size:13.5px; text-align:left; }
+    #rev-pop.show { display:block; } .rp-title { font-weight:900; margin-bottom:6px; } .rp-row { display:flex; gap:8px; align-items:center; padding:6px 0; border-top:1px solid var(--border); } .rp-row img { width:44px; height:44px; object-fit:contain; flex-shrink:0; } .rp-dim { font-size:12px; color:var(--text-3); }
     .gy-empty { text-align:center; padding:30px; color:var(--text-3); font-size:30px; } .gy-empty div { font-size:14.5px; margin-top:6px; }
     .team-coverage { margin-top:12px; border-top:1px solid var(--border); padding-top:10px; }
     .cov-row { display:flex; justify-content:space-between; align-items:center; margin:4px 0; }
@@ -1431,7 +1437,7 @@ function openInAppFriendView(friendTrainerName,friendDisplayName){
     content.innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--c-red);">Error loading run: '+err.message+'</div>';
   });
 }
-function closeInAppFriendView(){setTimeout(pollFriendUpdates,300);document.getElementById('friend-view-overlay').classList.remove('active','from-link');document.getElementById('friend-view-content').innerHTML='';}
+function closeInAppFriendView(){hideRevPop();setTimeout(pollFriendUpdates,300);document.getElementById('friend-view-overlay').classList.remove('active','from-link');document.getElementById('friend-view-content').innerHTML='';}
 
 function buildInAppFriendViewHtml(data){
   var displayName=data.displayName,version=data.version,gameMode=data.gameMode;
@@ -1472,11 +1478,10 @@ function buildInAppFriendViewHtml(data){
     html+='</div>';return html;
   }
   var teamHtml='';
-  if(teamMandatory.length>0||teamRegular.length>0||teamGraveyard.length>0){
+  if(teamMandatory.length>0||teamRegular.length>0){
     teamHtml='<div style="margin-bottom:16px;"><div style="font-size:14.5px;font-weight:bold;color:var(--c-green);margin:0 0 10px 0;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #2ed573;padding-bottom:6px;">My Team</div><div class="team-content">';
     if(teamMandatory.length>0){teamHtml+='<div class="team-mandatory-box"><h3>Mandated</h3><div class="team-mandatory-grid">';teamMandatory.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';}
     teamHtml+='<div class="team-regular-grid">';teamRegular.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';
-    if(teamGraveyard.length>0){teamHtml+='<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;"><div style="font-size:12.5px;font-weight:bold;color:var(--text-4);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">&#128128; Graveyard</div><div style="display:flex;flex-wrap:wrap;gap:8px;">';teamGraveyard.forEach(function(p){teamHtml+=buildTeamCard(p);});teamHtml+='</div></div>';}
     teamHtml+='</div>';
   }
   var punHtml='';
@@ -1584,8 +1589,13 @@ function buildInAppFriendViewHtml(data){
     card+='</div></div>';
     sectionsHtml+=card;
   });
+  var revsF=revivalList(data.rules,teamMandatory.concat(teamRegular,teamGraveyard)),fallenHtml='';
+  if(teamGraveyard.length||revsF.length){
+    var downF=rv(data.rules,'faintRule')==='casual'?0:teamGraveyard.length;
+    fallenHtml='<div class="fv-fallen"><div class="fv-fallen-head">&#128128; The fallen</div><div class="jr-stats">'+fallenTileHtml(downF,revsF)+'</div>'+fallenStonesHtml(teamGraveyard,revsF,data.rules||{},function(p){return p.isMand;})+'</div>';
+  }
   var rulesHtml=data.rules?rulesChipsHtml(data.rules,false,false,data.version):'';
-  return '<div style="max-width:780px;margin:0 auto;">'+rulesHtml+teamHtml+punHtml+'<div>'+sectionsHtml+'</div></div>';
+  return '<div style="max-width:780px;margin:0 auto;">'+rulesHtml+teamHtml+fallenHtml+punHtml+'<div>'+sectionsHtml+'</div></div>';
 }
 
 // ============================================================
@@ -2870,23 +2880,24 @@ function setBossOverride(sn,si){var s=getBossState(sn);s.overrideMode=true;s.slo
 // RUN RULES (chosen per run, saved on the trainer)
 // ============================================================
 var RULE_DEFAULTS={excludeWheel:true,sectionPunishment:true,mandatoryInBoss:true,mandatoryLeads:true,levelCaps:true,faintRule:'nuzlocke',faintPunishment:true,dupesClause:true,setMode:true,noBattleItems:true,noLegendaries:true,shinyClause:true,giftsCount:true,nicknames:true,postgame:false,boxPartner:false,noCandy:true,noMega:false,noCoop:false,noGoTransfer:false};
-var runRules={},rulesExtra={revivals:{},revivalSpins:0},rulesConfigured=false,rulesDraft=null,rulesFirstSetup=false;
+var runRules={},rulesExtra={revivals:{},revivalSpins:0,revivalLog:[]},rulesConfigured=false,rulesDraft=null,rulesFirstSetup=false;
 function rv(obj,k){return(obj&&Object.prototype.hasOwnProperty.call(obj,k))?obj[k]:RULE_DEFAULTS[k];}
 // Punishments that temporarily switch a rule on while they are active
 var PUN_FORCES={levelCaps:'Level caps enforced',mandatoryLeads:'Newest mandatory leads',mandatoryInBoss:'Mandatories must battle',setMode:'Set battle style',noBattleItems:'No items in battle',noLegendaries:'No legendaries'};
 function RAt(k,idx){var v=rv(runRules,k);if(v===false&&PUN_FORCES[k]&&punishments&&punishments.length&&sectionsData&&sectionsData.length&&hasPunAt(idx,PUN_FORCES[k]))return true;return v;}
 function R(k){return RAt(k,currentSectionIndex);}
 function loadRules(obj){
-  runRules={};rulesExtra={revivals:{},revivalSpins:0};rulesConfigured=false;
+  runRules={};rulesExtra={revivals:{},revivalSpins:0,revivalLog:[]};rulesConfigured=false;
   if(obj&&typeof obj==='object'){
     if(typeof obj.revivalSpins==='number')rulesExtra.revivalSpins=obj.revivalSpins;
     for(var k in RULE_DEFAULTS){if(Object.prototype.hasOwnProperty.call(obj,k))runRules[k]=obj[k];}
     if(obj.revivals&&typeof obj.revivals==='object')rulesExtra.revivals=obj.revivals;
+    if(Array.isArray(obj.revivalLog))rulesExtra.revivalLog=obj.revivalLog;
     if(obj.abilities&&typeof obj.abilities==='object')rulesExtra.abilities=obj.abilities;
     rulesConfigured=!!obj.configured;
   }
 }
-function rulesPayload(){var o={configured:true};for(var k in RULE_DEFAULTS)o[k]=rv(runRules,k);o.revivals=rulesExtra.revivals||{};o.revivalSpins=rulesExtra.revivalSpins||0;if(rulesExtra.abilities)o.abilities=rulesExtra.abilities;return o;}
+function rulesPayload(){var o={configured:true};for(var k in RULE_DEFAULTS)o[k]=rv(runRules,k);o.revivals=rulesExtra.revivals||{};o.revivalSpins=rulesExtra.revivalSpins||0;o.revivalLog=rulesExtra.revivalLog||[];if(rulesExtra.abilities)o.abilities=rulesExtra.abilities;return o;}
 function persistRules(cb){rulesConfigured=true;apiPost('saveRules',{trainerName:trainerName,rules:rulesPayload()},function(){if(cb)cb();},function(){if(cb)cb();});}
 
 var RULE_PRESETS=[
@@ -2991,6 +3002,59 @@ function isDown(p){return!!(p&&p.fainted&&R('faintRule')!=='casual');}
 var REVIVE_AGAIN={revived:1,revived_pun:1};
 function revivalSpinDue(p){var r=revivalOf(p);return!r||!!REVIVE_AGAIN[r];}
 function revivalOf(p){return rulesExtra.revivals[p.name+'|'+p.route]||rulesExtra.revivals[(p.originalName||'')+'|'+p.route]||null;}
+// Every successful revival, so the journal can still show the faint after the Pokemon is back.
+// Call before the old outcome and the faint's section are cleared.
+function logRevival(t,out){
+  var log=rulesExtra.revivalLog=rulesExtra.revivalLog||[],p=teamMember(t.route),sec=sectionsData[currentSectionIndex];
+  // a revival from before the log existed is about to be overwritten: keep it as an entry without details
+  if(REVIVE_AGAIN[rulesExtra.revivals[t.key]]&&!log.some(function(r){return r.name+'|'+r.route===t.key;}))log.push({name:t.name,route:t.route,out:rulesExtra.revivals[t.key]});
+  log.push({name:t.name,route:t.route,out:out,fell:(p&&p.faintedInSection)||'',sec:sec?sec.shortName:'',at:new Date().toISOString()});
+}
+// Logged revivals plus older ones, where only the outcome was saved
+function revivalList(rules,team){
+  rules=rules||{};
+  var log=(Array.isArray(rules.revivalLog)?rules.revivalLog:[]).filter(function(r){return r&&r.name;}),revs=rules.revivals||{},have={};
+  log.forEach(function(r){have[r.name+'|'+r.route]=1;});
+  var old=Object.keys(revs).filter(function(k){return REVIVE_AGAIN[revs[k]]&&!have[k];}).map(function(k){var i=k.indexOf('|');return{name:k.slice(0,i),route:k.slice(i+1),out:revs[k]};});
+  return old.concat(log).map(function(r){
+    var m=(team||[]).filter(function(p){return p.route===r.route;})[0],d=r.at?new Date(r.at):null;
+    return{name:String(r.name),route:String(r.route||''),out:r.out,fell:r.fell||'',sec:r.sec||'',
+      date:d&&!isNaN(d)?d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'',
+      nickname:m&&m.nickname||'',now:m&&m.name!==r.name?m.name:''};
+  });
+}
+function revivalWhen(r){return(r.sec?'during '+r.sec+'\'s section':'')+(r.sec&&r.date?', ':'')+(r.date?(r.sec?'':'on ')+r.date:'');}
+function revivalRowsHtml(revs){
+  if(!revs.length)return'<div class="rp-none">No revivals yet.</div>';
+  return revs.map(function(r){
+    var when=revivalWhen(r),lines=!r.fell&&!when?'Where it fainted and when it was revived weren\'t recorded':
+      (r.fell?'Fainted during '+escHtml(r.fell)+'\'s section':'Where it fainted wasn\'t recorded')+'<br>Revived '+escHtml(when||'(date not recorded)');
+    return'<div class="rp-row"><img src="'+escHtml(monSprite(r.name))+'" alt=""><div><b>'+escHtml(r.nickname||r.name)+'</b>'+(r.nickname?' ('+escHtml(r.name)+')':'')+(r.now?' <span class="rp-dim">now '+escHtml(r.now)+'</span>':'')+'<div class="rp-dim">'+lines+(r.out==='revived_pun'?'<br>Cost a punishment':'')+'</div></div></div>';
+  }).join('');
+}
+// "Fallen" tile: every faint, including the ones that were revived. Hover or tap lists the revivals.
+function fallenTileHtml(downCount,revs){
+  return'<button type="button" class="jr-stat fallen-tile"><span class="jr-ico">\u2620\uFE0F</span><span class="jr-val">'+(downCount+revs.length)+'</span><span class="jr-lab">Fallen</span>'+(revs.length?'<span class="fallen-rev">\u2728 '+revs.length+' revived \u203A</span>':'')+'<span class="fallen-src" hidden>'+revivalRowsHtml(revs)+'</span></button>';
+}
+function hideRevPop(){var p=document.getElementById('rev-pop');if(p){p.classList.remove('show');p._for=null;p._pin=false;}}
+function showRevPop(tile,pin){
+  var p=document.getElementById('rev-pop');if(!p){p=document.createElement('div');p.id='rev-pop';document.body.appendChild(p);}
+  p.innerHTML='<div class="rp-title">\u2728 Revivals</div>'+tile.querySelector('.fallen-src').innerHTML;
+  p._for=tile;p._pin=!!pin;p.style.maxHeight='';p.scrollTop=0;p.classList.add('show');
+  // touches the tile (so a mouse can move into it to scroll) but never covers it
+  var r=tile.getBoundingClientRect(),w=p.offsetWidth,below=window.innerHeight-r.bottom-8,above=r.top-8,up=p.offsetHeight>below&&above>below;
+  p.style.maxHeight=Math.min(up?above:below,window.innerHeight*0.6)+'px';
+  var top=up?r.top-p.offsetHeight:r.bottom;
+  p.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left))+'px';p.style.top=top+'px';
+}
+(function(){
+  function tileOf(e){return e.target.closest&&e.target.closest('.fallen-tile');}
+  function pop(){return document.getElementById('rev-pop')||{};}
+  document.addEventListener('pointerover',function(e){if(e.pointerType!=='mouse')return;var t=tileOf(e);if(t&&pop()._for!==t)showRevPop(t,false);else if(!t&&pop()._for&&!pop()._pin&&!e.target.closest('#rev-pop'))hideRevPop();});
+  document.addEventListener('click',function(e){var t=tileOf(e);if(t){if(pop()._for===t&&pop()._pin)hideRevPop();else showRevPop(t,true);}else if(pop()._for&&!e.target.closest('#rev-pop'))hideRevPop();});
+  document.addEventListener('scroll',function(e){if(pop()._for&&!(e.target.closest&&e.target.closest('#rev-pop')))hideRevPop();},true);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')hideRevPop();});
+})();
 function faintButtonHtml(p,isMand,small){
   var cls=small?'class="faint-btn faint-btn-sm"':'class="faint-btn"';
   var rule=R('faintRule');
@@ -3056,6 +3120,7 @@ function finishRevivalSpin(winner){
   document.getElementById('winner-text').innerHTML='<div style="font-size:19px;font-weight:900;">'+winner.name+'</div><div style="font-size:14px;margin-top:6px;opacity:.92;">'+msg+'</div>';
   overlay.classList.add('show');
   if(REVIVE_AGAIN[out])fireConfetti({particleCount:110,spread:70,origin:{y:0.6}});
+  if(REVIVE_AGAIN[out])logRevival(t,out);
   rulesExtra.revivals[t.key]=out;rulesExtra.revivalSpins=(rulesExtra.revivalSpins||0)+1;persistRules();
   if(REVIVE_AGAIN[out])showShareToast({title:t.name+' cheated death!',subtitle:meName()+' · Revival Wheel',cards:[{name:t.name,label:'REVIVED',color:'#2ed573',labelInk:'#062'}],footer:winner.name,text:t.name+' survived the Revival Wheel in '+meName()+'\'s Lotto-Locke!',file:'revived.png'},t.name+' revived!');
   else shareFaint(t.name);
@@ -4403,7 +4468,7 @@ function openJournal(tab){
   renderJournal();
   apiGet('getBossHistory',{trainerName:trainerName},function(rows){bossHistory=Array.isArray(rows)?rows.filter(function(r){return r.result!=='Reset';}):[];renderJournal();},function(){bossHistory=[];renderJournal();});
 }
-function closeJournal(){document.getElementById('journal-modal').classList.remove('active');}
+function closeJournal(){hideRevPop();document.getElementById('journal-modal').classList.remove('active');}
 function routeSectionMap(){var m=getRouteModel(),out={};m.order.forEach(function(n){var r=m.routes[n];out[r.id]=r.first;});return out;}
 function isMandName(p){var fam=getPokemonFamily(p.name);var fo=p.originalName?getPokemonFamily(p.originalName):new Set();return journeyResults.some(function(r){return(r.spinType==='Mandate'||r.spinType==='BonusMandate')&&(fam.has(r.pokemon)||fo.has(r.pokemon));});}
 function routeLabel(id){if(id===PARTNER_ROUTE)return'Pallet Town (partner)';return String(id||'').replace(/^route-/,'').replace(/-/g,' ').replace(/\b([a-z])/g,function(m){return m.toUpperCase();});}
@@ -4413,12 +4478,12 @@ function runStats(){
   var down=myTeam.filter(isDown),alive=aliveTeam();
   var mandates=journeyResults.filter(function(r){return r.spinType==='Mandate'||r.spinType==='BonusMandate';});
   var mandCaught=mandates.filter(function(r){return myTeam.some(function(p){return getPokemonFamily(p.name).has(r.pokemon)||(p.originalName&&getPokemonFamily(p.originalName).has(r.pokemon));});}).length;
-  var revs=rulesExtra.revivals||{},saved=0,lost=0;Object.keys(revs).forEach(function(k){if(REVIVE_AGAIN[revs[k]])saved++;else lost++;});
+  var revs=rulesExtra.revivals||{},revived=revivalList(rulesExtra,myTeam),saved=revived.length,lost=Object.keys(revs).filter(function(k){return!REVIVE_AGAIN[revs[k]];}).length;
   return[
     ['\uD83C\uDFC6','Bosses beaten',Object.keys(beaten).length+' / '+sectionsData.length],
     ['\uD83C\uDFAF','Pok\u00e9mon caught',realCatchCount(myTeam)],
     ['\uD83D\uDC9A','On your team',alive.length],
-    ['\u2620\uFE0F','Fallen',down.length],
+    {html:fallenTileHtml(down.length,revived)},
     ['\u2705','Mandates caught',mandCaught+' / '+mandates.length],
     ['\u274C','Excluded',journeyResults.filter(function(r){return r.spinType==='Exclude';}).length],
     ['\uD83C\uDFA1','Punishments',punishments.length],
@@ -4428,12 +4493,12 @@ function runStats(){
   ];
 }
 function renderJournal(){
-  var el=document.getElementById('journal-body');if(!el)return;
+  var el=document.getElementById('journal-body');if(!el)return;hideRevPop();
   var tabs=[['stats','\uD83D\uDCCA Stats'],['timeline','\uD83D\uDCDC Timeline'],['graveyard','\uD83E\uDEA6 Graveyard']];
   var html='<div class="rm-head"><div><div class="rm-kicker">'+esc(trainerDisplayName||trainerName)+' \u00b7 '+verLabel(GAME_VERSION)+'</div><h2>Run journal</h2></div><button class="rm-x" onclick="closeJournal()" aria-label="Close">&#x2715;</button></div>';
   html+='<div class="jr-tabs">'+tabs.map(function(t){return'<button class="jr-tab'+(journalTab===t[0]?' active':'')+'" onclick="journalTab=\''+t[0]+'\';renderJournal()">'+t[1]+'</button>';}).join('')+'</div>';
   if(journalTab==='stats'){
-    html+='<div class="jr-stats">'+runStats().map(function(s){return'<div class="jr-stat"><span class="jr-ico">'+s[0]+'</span><span class="jr-val">'+s[2]+'</span><span class="jr-lab">'+s[1]+'</span></div>';}).join('')+'</div>';
+    html+='<div class="jr-stats">'+runStats().map(function(s){return s.html||'<div class="jr-stat"><span class="jr-ico">'+s[0]+'</span><span class="jr-val">'+s[2]+'</span><span class="jr-lab">'+s[1]+'</span></div>';}).join('')+'</div>';
     if(bossHistory===null)html+='<div class="rm-note">Loading boss history\u2026</div>';
   }else if(journalTab==='timeline'){
     html+=timelineHtml();
@@ -4457,7 +4522,8 @@ function timelineHtml(){
       if(p.traded)return;var f=rs[p.route];if(f===undefined&&p.route==='route-oaks-lab')f=0;
       if(f===si)items.push(['\uD83C\uDFAF','Caught <b>'+(p.originalName||p.name)+'</b> on '+routeLabel(p.route)+(p.originalName&&p.originalName!==p.name?' (now '+p.name+')':'')]);
     });
-    myTeam.forEach(function(p){if(p.fainted&&p.faintedInSection===sec.shortName)items.push(['\uD83D\uDC80','<b>'+p.name+'</b> fainted'+(revivalOf(p)?' \u00b7 revival: '+({revived:'revived',revived_pun:'revived (+punishment)',gone:'lost',gone_pun:'lost (+punishment)'}[revivalOf(p)]||revivalOf(p)):'')]);});
+    myTeam.forEach(function(p){if(p.fainted&&p.faintedInSection===sec.shortName)items.push(['\uD83D\uDC80','<b>'+p.name+'</b> fainted'+({gone:' \u00b7 revival failed',gone_pun:' \u00b7 revival failed (+punishment)'}[revivalOf(p)]||'')]);});
+    revivalList(rulesExtra,myTeam).forEach(function(r){if((r.sec||r.fell)===sec.shortName)items.push(['\u2728','<b>'+escHtml(r.name)+'</b> fainted'+(r.fell&&r.fell!==r.sec?' during '+escHtml(r.fell):'')+' and was revived'+(r.out==='revived_pun'?' (+punishment)':'')+(r.date?' \u00b7 '+r.date:'')]);});
     var tries=bh.filter(function(r){return r.section===sec.shortName;});
     var wo=tries.filter(function(r){return r.result==='Whited Out';}).length;
     var win=tries.filter(function(r){return r.result==='Defeated';})[0];
@@ -4472,16 +4538,22 @@ function timelineHtml(){
   if(bossHistory===null)html+='<div class="rm-note">Loading boss history\u2026</div>';
   return html+'</div>';
 }
+function gyStoneHtml(p,o){
+  return'<div class="gy-stone'+(o.mand?' mand':'')+(o.revived?' revived':'')+'"><div class="gy-top">'+(o.revived?'\u2728 REVIVED':o.mand?'MANDATED':'R.I.P.')+'</div>'+getPokemonSpriteTag(p.name,'class="gy-sprite"','pokemon-static','')+'<div class="gy-name">'+escHtml(p.nickname||p.name)+'</div>'+(p.nickname?'<div class="gy-meta">'+escHtml(p.name)+'</div>':'')+'<div class="gy-meta">Caught on '+escHtml(routeLabel(p.route))+'</div>'+(o.fell?'<div class="gy-meta">Fell at '+escHtml(o.fell)+'</div>':'')+'<div class="gy-fate">'+escHtml(o.fate)+'</div></div>';
+}
+// The fallen: those still down, then every faint that was revived
+function fallenStonesHtml(fallen,revs,rules,isMand){
+  var out=rules.revivals||{};
+  return'<div class="gy-grid">'+fallen.map(function(p){
+    var rev=out[p.name+'|'+p.route]||out[(p.originalName||'')+'|'+p.route];
+    var fate=rv(rules,'faintRule')==='casual'?'Fainted, still fighting':(rev==='gone'||rev==='gone_pun'?'Revival failed':'Rest in peace');
+    return gyStoneHtml(p,{mand:isMand(p),fell:p.faintedInSection,fate:fate});
+  }).join('')+revs.map(function(r){return gyStoneHtml(r,{revived:true,fell:r.fell,fate:revivalWhen(r)?'Revived '+revivalWhen(r):'Revived'});}).join('')+'</div>';
+}
 function graveyardHtml(){
-  var fallen=myTeam.filter(function(p){return p.fainted;});
-  if(!fallen.length)return'<div class="gy-empty">\uD83C\uDF3C<div>No graves yet. Long may it last.</div></div>';
-  var html='<div class="gy-grid">';
-  fallen.forEach(function(p){
-    var rev=revivalOf(p),down=isDown(p);
-    var fate=R('faintRule')==='casual'?'Fainted, still fighting':(rev==='gone'||rev==='gone_pun'?'Revival failed':(down?'Rest in peace':'Revived'));
-    html+='<div class="gy-stone'+(isMandName(p)?' mand':'')+'"><div class="gy-top">'+(isMandName(p)?'MANDATED':'R.I.P.')+'</div>'+getPokemonSpriteTag(p.name,'class="gy-sprite"','pokemon-static','')+'<div class="gy-name">'+p.name+'</div><div class="gy-meta">Caught on '+routeLabel(p.route)+'</div>'+(p.faintedInSection?'<div class="gy-meta">Fell at '+p.faintedInSection+'</div>':'')+'<div class="gy-fate">'+fate+'</div></div>';
-  });
-  return html+'</div>';
+  var fallen=myTeam.filter(function(p){return p.fainted;}),revs=revivalList(rulesExtra,myTeam);
+  if(!fallen.length&&!revs.length)return'<div class="gy-empty">\uD83C\uDF3C<div>No graves yet. Long may it last.</div></div>';
+  return fallenStonesHtml(fallen,revs,rulesPayload(),isMandName);
 }
 
 // ============================================================

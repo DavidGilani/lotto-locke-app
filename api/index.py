@@ -248,8 +248,14 @@ def save_rules(body):
         rules = body.get("rules")
         if not isinstance(rules, dict):
             return err("Rules must be an object.")
-        if len(json.dumps(rules)) > 20000:
+        if len(json.dumps(rules)) > 60000:
             return err("Rules are too large.")
+        if "revivalLog" not in rules:
+            # A tab opened before revivals were logged: don't let it wipe the log
+            old = db().table("trainers").select("rules").eq("trainer", name).execute().data
+            log = ((old[0].get("rules") or {}) if old else {}).get("revivalLog")
+            if log:
+                rules["revivalLog"] = log
         db().table("trainers").update({"rules": rules}).eq("trainer", name).execute()
         return ok({"success": True})
     except Exception as e:
@@ -315,7 +321,7 @@ def get_invite_data(params):
             if r.data: src = r.data[0]
         return ok({"success": True, "inviter": row["trainer"], "displayName": row.get("display_name") or row["trainer"],
                    "version": version, "gameMode": src.get("game_mode") or "solo",
-                   "rules": {k: v for k, v in (src.get("rules") or {}).items() if k not in ("abilities", "revivals", "revivalSpins")} or None})
+                   "rules": {k: v for k, v in (src.get("rules") or {}).items() if k not in ("abilities", "revivals", "revivalSpins", "revivalLog")} or None})
     except Exception as e:
         return err(str(e))
 
@@ -1460,7 +1466,7 @@ def get_friend_view_data(params):
             fam = get_family(catch_name)
             fam_orig = get_family(original_name) if original_name else {}
             is_mand = any(mn in fam or mn in fam_orig for mn in all_mandate_names)
-            entry = {"name": catch_name, "route": route, "fainted": fainted, "traded": traded, "originalName": original_name, "isMand": is_mand, "nickname": r.get("nickname") or ""}
+            entry = {"name": catch_name, "route": route, "fainted": fainted, "traded": traded, "originalName": original_name, "isMand": is_mand, "nickname": r.get("nickname") or "", "faintedInSection": r.get("fainted_in_section") or ""}
             if fainted:
                 team_graveyard.append(entry)
             elif is_mand:
