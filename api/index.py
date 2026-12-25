@@ -529,19 +529,83 @@ def evo_family_map(version=None):
     """Two-way map: every Pokemon -> the Pokemon it evolves from/into."""
     evo_map = {}
     for r in evo_rows(version):
-        base, evolved = r["base"], r["evolved"]
-        evo_map.setdefault(base, [])
-        evo_map.setdefault(evolved, [])
-        if evolved not in evo_map[base]:
-            evo_map[base].append(evolved)
-        if base not in evo_map[evolved]:
-            evo_map[evolved].append(base)
+        chain = [n for n in (r["base"], r["evolved"], r.get("stage3")) if n]
+        for a, b in zip(chain, chain[1:]):
+            evo_map.setdefault(a, [])
+            evo_map.setdefault(b, [])
+            if b not in evo_map[a]:
+                evo_map[a].append(b)
+            if a not in evo_map[b]:
+                evo_map[b].append(a)
     # You only get one of the two Mt. Moon fossils, so either one settles a wheel result
     if version in ("FireRed", "LeafGreen") + LGPE_VERSIONS:
         evo_map[FOSSIL_PAIR] = ["Omanyte", "Kabuto"]
         for p in ("Omanyte", "Kabuto"):
             evo_map.setdefault(p, []).append(FOSSIL_PAIR)
     return evo_map
+
+def with_families(names, evo_map):
+    """The given Pokemon plus everything in their evolutionary families."""
+    out, todo = set(), [n for n in names if n]
+    while todo:
+        n = todo.pop()
+        if n not in out:
+            out.add(n)
+            todo.extend(evo_map.get(n, []))
+    return out
+
+def one_per_family(names, evo_map):
+    """Keep the first of each family, so one can't be mandated while its relative is excluded."""
+    kept, seen = [], set()
+    for n in names:
+        if n not in seen:
+            kept.append(n)
+            seen |= with_families([n], evo_map)
+    return kept
+
+def section_wheels(version):
+    """Each section's wheel. A family only appears on the first wheel it's on: later wheels
+    leave out its evolutions, because you could already have caught it by then. Within one
+    wheel the earliest stage stands for the family. The Elite Four wheel is a second chance
+    at missed Pokemon, so it's left alone here."""
+    evo_map = evo_family_map(version)
+    parent = {}
+    for r in evo_rows(version):
+        chain = [n for n in (r["base"], r["evolved"], r.get("stage3")) if n]
+        for a, b in zip(chain, chain[1:]):
+            parent[b] = a
+
+    def ancestors(n):
+        out = set()
+        while n in parent and parent[n] not in out:
+            n = parent[n]
+            out.add(n)
+        return out
+
+    by_section = {}
+    for r in cached_rows("wheels", version).data:
+        by_section.setdefault(r["section"], []).append(r["pokemon"])
+    out, seen = {}, set()
+    for sec in [r["short_name"] for r in cached_rows("sections", version).data]:
+        names = by_section.get(sec)
+        if not names:
+            continue
+        if sec == "Indigo Plateau":
+            out[sec] = names
+            continue
+        here = set(names)
+        kept = [n for n in names if n not in seen and not (ancestors(n) & here)]
+        if kept:
+            out[sec] = kept
+        seen |= with_families(names, evo_map)
+    return out
+
+def trainer_families(trainer_name, version, evo_map):
+    """(excluded, caught) for this run, each widened to whole families."""
+    spins = db().table("journey_results").select("pokemon,spin_type").eq("trainer", trainer_name).in_("spin_type", ["Exclude", "BonusCull"]).execute().data
+    catches = db().table("trainer_catches").select("*").eq("trainer", trainer_name).execute().data
+    return (with_families([r["pokemon"] for r in spins], evo_map),
+            with_families([r["pokemon"] for r in catches] + [r.get("original_pokemon") for r in catches], evo_map))
 
 # Badge images per boss section (kept in step with BADGE_MAP in the frontend index.html)
 BADGE_MAP = {
@@ -618,7 +682,7 @@ def _bonus_wheels(trainer_name, version, only_section=None):
     Sections that have their own wheel just get {"hasNormalWheel": True}."""
     section_order = [r["short_name"] for r in cached_rows("sections", version).data]
     section_idx = {name: i for i, name in enumerate(section_order)}
-    wheel_rows = cached_rows("wheels", version).data
+    wheel_rows = [{"section": s, "pokemon": p} for s, names in section_wheels(version).items() for p in names]
     wheel_sections = {r["section"] for r in wheel_rows}
 
     targets = [only_section] if only_section else section_order
@@ -634,7 +698,9 @@ def _bonus_wheels(trainer_name, version, only_section=None):
         caught.add(FOSSIL_PAIR)
     excluded = {r["pokemon"] for r in spins if r["spin_type"] in ("Exclude", "BonusCull")}
     culled = {r["pokemon"] for r in spins if r["spin_type"] == "BonusCull"}
-    mandated = {r["pokemon"] for r in spins if r["spin_type"] in ("Mandate", "BonusMandate")}
+    evo_map = evo_family_map(version)
+    mandated = with_families([r["pokemon"] for r in spins if r["spin_type"] in ("Mandate", "BonusMandate")], evo_map)
+    caught_fam, excluded_fam = with_families(caught, evo_map), with_families(excluded, evo_map)
     if FOSSIL_PAIR in mandated:
         mandated |= {"Omanyte", "Omastar", "Kabuto", "Kabutops"}
     dex_map = dex_types()
@@ -654,7 +720,7 @@ def _bonus_wheels(trainer_name, version, only_section=None):
             continue
         idx = section_idx[s]
         earlier = {r["pokemon"] for r in wheel_rows if section_idx.get(r["section"], idx) < idx}
-        bonus_items = [item(p) for p in sorted(earlier) if p not in caught and p not in excluded]
+        bonus_items = [item(p) for p in sorted(earlier) if p not in caught_fam and p not in excluded_fam]
         out[s] = {
             "bonusPool": bonus_items,
             "cullPool": cull_items,
@@ -790,21 +856,20 @@ def get_journey_wheel_data(params):
         version = params.get("version", ["FireRed"])[0]
         trainer_name = params.get("trainerName", [""])[0].lower()
 
-        wheel_result = cached_rows("wheels", version, section_name)
-        section_pokemon = [r["pokemon"] for r in wheel_result.data]
+        evo_map = evo_family_map(version)
+        section_pokemon = section_wheels(version).get(section_name, [])
 
         # Already spun for this section (so we don't offer the same slot twice)
         spun_result = db().table("journey_results").select("pokemon").eq("trainer", trainer_name).eq("section", pfx(version, section_name)).in_("spin_type", ["Mandate", "Exclude"]).execute()
-        spun = set(r["pokemon"] for r in spun_result.data)
+        spun = with_families([r["pokemon"] for r in spun_result.data], evo_map)
 
-        # Globally excluded across all sections — must never appear on any future wheel
-        excluded_result = db().table("journey_results").select("pokemon").eq("trainer", trainer_name).eq("spin_type", "Exclude").execute()
-        excluded = set(r["pokemon"] for r in excluded_result.data)
-
-        blocked = spun | excluded
-        available = [p for p in section_pokemon if p not in blocked]
-        list_to_use = available if available else [p for p in section_pokemon if p not in excluded]
-        random.shuffle(list_to_use)
+        # Excluded families never come back, and there's no point spinning one you already have
+        excluded, caught = trainer_families(trainer_name, version, evo_map)
+        random.shuffle(section_pokemon)
+        section_pokemon = one_per_family(section_pokemon, evo_map)
+        list_to_use = ([p for p in section_pokemon if p not in spun | excluded | caught]
+                       or [p for p in section_pokemon if p not in spun | excluded]
+                       or [p for p in section_pokemon if p not in excluded])
 
         dex_map = dex_types()
 
@@ -818,16 +883,11 @@ def get_elite4_wheel_data(params):
         version = params.get("version", ["FireRed"])[0]
         trainer_name = params.get("trainerName", [""])[0].lower()
 
-        wheel_result = cached_rows("wheels", version, "Indigo Plateau")
-        section_pokemon = [r["pokemon"] for r in wheel_result.data]
-
-        excluded_result = db().table("journey_results").select("pokemon").eq("trainer", trainer_name).eq("spin_type", "Exclude").execute()
-        excluded = [r["pokemon"] for r in excluded_result.data]
-
-        caught_result = db().table("trainer_catches").select("pokemon").eq("trainer", trainer_name).execute()
-        caught = [r["pokemon"] for r in caught_result.data]
-
-        available = [p for p in section_pokemon if p not in excluded and p not in caught]
+        evo_map = evo_family_map(version)
+        section_pokemon = [r["pokemon"] for r in cached_rows("wheels", version, "Indigo Plateau").data]
+        excluded, caught = trainer_families(trainer_name, version, evo_map)
+        random.shuffle(section_pokemon)
+        available = one_per_family([p for p in section_pokemon if p not in excluded and p not in caught], evo_map)
         if not available:
             return ok({"noNewPokemon": True})
 
@@ -845,21 +905,17 @@ def get_2player_picks(params):
         version = params.get("version", ["FireRed"])[0]
         trainer_name = params.get("trainerName", [""])[0].lower()
 
-        wheel_result = cached_rows("wheels", version, section_name)
-        section_pokemon = [r["pokemon"] for r in wheel_result.data]
-
-        if section_name == "Indigo Plateau":
-            excluded_result = db().table("journey_results").select("pokemon").eq("trainer", trainer_name).eq("spin_type", "Exclude").execute()
-            excluded = [r["pokemon"] for r in excluded_result.data]
-            caught_result = db().table("trainer_catches").select("pokemon").eq("trainer", trainer_name).execute()
-            caught = [r["pokemon"] for r in caught_result.data]
-            section_pokemon = [p for p in section_pokemon if p not in excluded and p not in caught]
-            if not section_pokemon:
-                return ok({"noNewPokemon": True})
+        evo_map = evo_family_map(version)
+        section_pokemon = section_wheels(version).get(section_name, [])
+        excluded, caught = trainer_families(trainer_name, version, evo_map)
+        fresh = [p for p in section_pokemon if p not in excluded and p not in caught]
+        if section_name == "Indigo Plateau" and not fresh:
+            return ok({"noNewPokemon": True})
+        random.shuffle(fresh)
+        section_pokemon = one_per_family(fresh, evo_map) or [p for p in section_pokemon if p not in excluded]
 
         dex_map = dex_types()
 
-        random.shuffle(section_pokemon)
         picks = section_pokemon[:min(3, len(section_pokemon))]
         return ok({"picks": [{"name": p, "type": dex_map.get(p, "normal")} for p in picks], "sectionName": section_name})
     except Exception as e:
