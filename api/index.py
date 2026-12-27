@@ -250,12 +250,11 @@ def save_rules(body):
             return err("Rules must be an object.")
         if len(json.dumps(rules)) > 60000:
             return err("Rules are too large.")
-        if "revivalLog" not in rules:
-            # A tab opened before revivals were logged: don't let it wipe the log
-            old = db().table("trainers").select("rules").eq("trainer", name).execute().data
-            log = ((old[0].get("rules") or {}) if old else {}).get("revivalLog")
-            if log:
-                rules["revivalLog"] = log
+        # The revival log only ever grows, so an out-of-date tab or second device can't drop entries
+        old = db().table("trainers").select("rules").eq("trainer", name).execute().data
+        log = ((old[0].get("rules") or {}) if old else {}).get("revivalLog") or []
+        if log or "revivalLog" in rules:
+            rules["revivalLog"] = log + [r for r in rules.get("revivalLog") or [] if r not in log]
         db().table("trainers").update({"rules": rules}).eq("trainer", name).execute()
         return ok({"success": True})
     except Exception as e:
@@ -681,10 +680,22 @@ def get_section_data(params):
     except Exception as e:
         return err(str(e))
 
+def cached_encounters(version):
+    hit = _ref_cache.get("encounters:" + version)
+    if hit and time.time() - hit[0] < _REF_TTL:
+        return hit[1]
+    rows = encounter_rows(version, "id,section,route,pokemon,method,version").data
+    _ref_cache["encounters:" + version] = (time.time(), rows)
+    return rows
+
+def route_id(name):
+    """Same id the app gives a route (routeIdFor in index.html), ignoring case."""
+    return ("route-" + "-".join(name.split()).replace("'", "")).lower()
+
 def _bonus_wheels(trainer_name, version, only_section=None):
     """Catch-up wheels for sections with no new Pokemon, keyed by section.
-    BonusMandate pool = Pokemon on earlier sections' wheels not yet caught or
-    excluded. Cull pool = alive, non-mandated team members (only when >= 10).
+    Bonus pool = Pokemon on earlier sections' wheels not yet caught or excluded,
+    that can still be caught on a route this trainer hasn't used. Cull pool = alive, non-mandated team members (only when >= 10).
     Sections that have their own wheel just get {"hasNormalWheel": True}."""
     section_order = [r["short_name"] for r in cached_rows("sections", version).data]
     section_idx = {name: i for i, name in enumerate(section_order)}
@@ -697,7 +708,7 @@ def _bonus_wheels(trainer_name, version, only_section=None):
     if not need:
         return out
 
-    catches = db().table("trainer_catches").select("pokemon,status").eq("trainer", trainer_name).order("id").execute().data
+    catches = db().table("trainer_catches").select("pokemon,status,route_id").eq("trainer", trainer_name).order("id").execute().data
     spins = db().table("journey_results").select("pokemon,spin_type").eq("trainer", trainer_name).in_("spin_type", ["Exclude", "BonusCull", "Mandate", "BonusMandate"]).execute().data
     caught = {r["pokemon"] for r in catches}
     if caught & {"Omanyte", "Omastar", "Kabuto", "Kabutops"}:
@@ -720,13 +731,23 @@ def _bonus_wheels(trainer_name, version, only_section=None):
     cull_eligible = len(non_mandatory_alive) >= 10
     cull_items = [item(p) for p in non_mandatory_alive] if cull_eligible else []
 
+    used = {strip(r["route_id"]).lower() for r in catches}
+    open_rows = []  # (section index, pokemon) on routes with no catch yet
+    for r in cached_encounters(version):
+        rid = route_id(r["route"])
+        if r["section"] not in section_idx or rid in used or (r.get("method") == "gift" and rid + "-(gift)" in used):
+            continue
+        open_rows.append((section_idx[r["section"]], r["pokemon"]))
+
     for s in need:
         if s not in section_idx:
             out[s] = {"bonusPool": [], "cullPool": [], "noBonus": True}
             continue
         idx = section_idx[s]
         earlier = {r["pokemon"] for r in wheel_rows if section_idx.get(r["section"], idx) < idx}
-        bonus_items = [item(p) for p in sorted(earlier) if p not in caught_fam and p not in excluded_fam]
+        catchable = with_families({p for i, p in open_rows if i <= idx}, evo_map)
+        bonus_items = [item(p) for p in sorted(earlier) if p not in caught_fam and p not in excluded_fam
+                       and (p in catchable or p == FOSSIL_PAIR and catchable & {"Omanyte", "Kabuto"})]
         out[s] = {
             "bonusPool": bonus_items,
             "cullPool": cull_items,
@@ -871,6 +892,12 @@ def get_journey_wheel_data(params):
 
         # Excluded families never come back, and there's no point spinning one you already have
         excluded, caught = trainer_families(trainer_name, version, evo_map)
+        if not section_pokemon and section_name != "Indigo Plateau":
+            # No new Pokemon in this section: spin the catch-up wheel instead
+            bonus = _bonus_wheels(trainer_name, version, section_name)[section_name]
+            section_pokemon = [r["name"] for r in bonus.get("bonusPool", [])]
+            if not section_pokemon:
+                return ok({"noNewPokemon": True})
         random.shuffle(section_pokemon)
         section_pokemon = one_per_family(section_pokemon, evo_map)
         list_to_use = ([p for p in section_pokemon if p not in spun | excluded | caught]
@@ -1191,6 +1218,9 @@ def undo_pokemon_trade(body):
 def save_punishment_result(body):
     try:
         trainer = body.get("trainerName", "").strip().lower()
+        if body.get("punishment", "") in dex_types():
+            # Tabs opened before the bonus wheel was fixed save its Pokemon as punishments
+            return err("That's a Pokemon, not a punishment. Please refresh the page and spin again.")
         db().table("punishment_results").insert({
             "trainer": trainer,
             "punishment": body.get("punishment", ""),
@@ -2177,6 +2207,8 @@ def _is_friend_pick(action, body):
         if "PickRequest" not in types or body.get("spinType") in types:
             return False
         pool = {r["pokemon"] for r in cached_rows("wheels", version, section).data}
+        if section != "Indigo Plateau" and section not in section_wheels(version):
+            pool = {r["name"] for r in _bonus_wheels(trainer, version, section)[section].get("bonusPool", [])}
         if section != "Indigo Plateau" and body.get("pokemon") not in pool:
             return False
         if body.get("pokemon") in {r["pokemon"] for r in rows if r["spin_type"].startswith("Pick")}:
