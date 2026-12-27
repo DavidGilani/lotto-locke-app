@@ -1609,7 +1609,7 @@ def get_sprite_base64(params):
 # Generic image proxy - fetches an arbitrary external image URL server-side and
 # returns it as base64, so the frontend can embed it without canvas-tainting it
 # during journey image generation (boss images, badge images, etc.)
-ALLOWED_IMAGE_HOSTS = ("archives.bulbagarden.net", "img.pokemondb.net", "raw.githubusercontent.com", "play.pokemonshowdown.com")
+ALLOWED_IMAGE_HOSTS = ("lotto-locke.com", "archives.bulbagarden.net", "img.pokemondb.net", "raw.githubusercontent.com", "play.pokemonshowdown.com")
 
 def get_image_proxy(params):
     try:
