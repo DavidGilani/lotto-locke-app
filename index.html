@@ -2712,7 +2712,7 @@ function getActivePunishmentsForCurrentSection(){
 function removePunishment(idx){
   var active=getActivePunishmentsForCurrentSection();var p=active[idx];if(!p)return;
   punishments=punishments.filter(function(pu){return!(pu.punishment===p.punishment&&pu.sectionSpun===p.sectionSpun);});
-  apiPost('deletePunishmentResult',{trainerName:trainerName,punishment:p.punishment,sectionSpun:p.sectionSpun},function(){renderPunishmentBanner();},function(){renderPunishmentBanner();});
+  apiPost('deletePunishmentResult',{trainerName:trainerName,punishment:p.punishment,sectionSpun:p.sectionSpun},function(){renderAll();},function(){renderAll();});
 }
 
 // ============================================================
@@ -3830,7 +3830,7 @@ function refreshAllEncounterCards(){
 function toggleSectionCard(index){document.getElementById('section-body-'+index).classList.toggle('open');}
 function advanceSection(index){
   currentSectionIndex=Math.min(index+1,sectionsData.length-1);
-  resetRouteModel();renderPunishmentBanner();renderSections();
+  renderAll(); // team cards too: punishments such as No evolving may just have ended
   setTimeout(function(){var el=document.getElementById('section-card-'+currentSectionIndex);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},100);
 }
 function removeSectionPunishment(sectionName,punishmentName){
