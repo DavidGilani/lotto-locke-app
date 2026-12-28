@@ -177,6 +177,8 @@
     .punishment-item-duration { grid-area:dur; color:var(--text-3); font-size:12px; }
     .punishment-item .pun-share { grid-area:share; margin:0; }
     .punishment-item .punishment-item-remove { grid-area:x; }
+    .past-puns { margin-top:6px; } .past-puns summary { cursor:pointer; font-weight:800; font-size:13px; color:var(--text-2); padding:6px 0; } .punishment-item.past { opacity:.8; }
+    .pun-ended,.pun-why { display:inline-block; font-size:10.5px; font-weight:800; border-radius:999px; padding:1px 7px; background:var(--surface-3); color:var(--text-2); }
     .punishment-item-remove { background:none; border:none; color:var(--text-4); font-size:14.5px; cursor: pointer; padding: 0 3px; flex-shrink: 0; }
     .punishment-item-remove:hover { color:var(--c-red); }
     #sections-container { max-width: 780px; margin: 0 auto; width: 100%; box-sizing: border-box; }
@@ -1485,10 +1487,12 @@ function buildInAppFriendViewHtml(data){
     teamHtml+='</div>';
   }
   var punHtml='';
-  if(activePunishments.length>0){
-    punHtml='<div class="punishment-banner"><h4>Active Punishments</h4>';
-    activePunishments.forEach(function(p){punHtml+='<div class="punishment-item"><div class="punishment-item-name">'+(p[1]||'')+'</div><div class="punishment-item-text">'+(p[2]||'')+'</div><div class="punishment-item-duration">Until after: '+(p[5]||'')+'</div></div>';});
-    punHtml+='</div>';
+  var punsF=data.punishments||activePunishments.map(function(p){return{punishment:p[1],fullText:p[2]||'',sectionSpun:p[4]||'',expiresAfterSection:p[5]||'',faintedKey:''};});
+  var activeF=punsF.filter(function(p){return!punEnded(p,sectionsDataF,currentSectionIndexF);}),pastF=pastPunishmentsHtml(punsF,sectionsDataF,currentSectionIndexF);
+  if(activeF.length||pastF){
+    punHtml='<div class="punishment-banner">'+(activeF.length?'<h4>Active Punishments</h4>':'');
+    activeF.forEach(function(p){punHtml+='<div class="punishment-item"><div class="punishment-item-name">'+escHtml(p.punishment)+punWhyHtml(p)+'</div><div class="punishment-item-text">'+escHtml(p.fullText)+'</div><div class="punishment-item-duration">'+punWhenHtml(p,sectionsDataF,currentSectionIndexF)+'</div></div>';});
+    punHtml+=pastF+'</div>';
   }
   var sectionsHtml='';
   sectionsDataF.forEach(function(section,index){
@@ -1508,9 +1512,10 @@ function buildInAppFriendViewHtml(data){
     if(index>0){
       card+='<div class="step-label">Step '+stepNum+': Punishment Wheel</div>';stepNum++;
       var sectionPun=null;
-      for(var ap=0;ap<activePunishments.length;ap++){if((activePunishments[ap][4]||'').toString().trim()===section.shortName){sectionPun=activePunishments[ap];break;}}
-      if(sectionPun){card+='<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">Punishment: '+sectionPun[1]+'</div><div style="color:var(--text-2);font-size:12.5px;margin-top:2px;">'+(sectionPun[2]||'')+'</div><div style="font-size:11.5px;color:var(--text-2);margin-top:2px;">Until after: '+(sectionPun[5]||'')+'</div></div></div>';}
-      else{card+='<div style="font-size:12.5px;color:var(--text-4);font-style:italic;padding:4px 0;">No punishment spun yet.</div>';}
+      sectionPun=punsF.filter(function(p){return p.sectionSpun===section.shortName;})[0]||null;
+      if(sectionPun){card+='<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">Punishment: '+escHtml(sectionPun.punishment)+'</div><div style="color:var(--text-2);font-size:12.5px;margin-top:2px;">'+escHtml(sectionPun.fullText)+'</div><div style="font-size:11.5px;color:var(--text-2);margin-top:2px;">'+punWhenHtml(sectionPun,sectionsDataF,currentSectionIndexF)+'</div></div></div>';}
+      else{card+='<div style="font-size:12.5px;color:var(--text-4);font-style:italic;padding:4px 0;">'+(!rv(data.rules,'sectionPunishment')?'Section punishments are switched off for this run.':isCompleted?'No punishment on record for this section.':'No punishment spun yet.')+'</div>';}
+      card+=sectionPunExtrasHtml(punsF,section.shortName,sectionPun,sectionsDataF,currentSectionIndexF);
     }
     if(gameMode==='solo'){
       card+='<div class="step-label">Step '+stepNum+': Exclude Wheel</div>';stepNum++;
@@ -2665,13 +2670,35 @@ function undoTrade(currentName,routeId,originalName){
 // ============================================================
 // PUNISHMENT BANNER
 // ============================================================
+// When a punishment applied, e.g. "Active from Wake to Fantina". secs/cur: that run's sections and current section
+function punEnded(p,secs,cur){for(var i=0;i<secs.length;i++)if(secs[i].shortName===p.expiresAfterSection)return i<cur;return false;}
+function punWhenHtml(p,secs,cur){
+  var from=basePunSection(p.sectionSpun),to=p.expiresAfterSection||'',ended=punEnded(p,secs,cur);
+  var when=!to||from===to?'for '+(from||to)+' only':'from '+from+' until after '+to;
+  return(ended?'Was active ':'Active ')+escHtml(when)+(ended?' <span class="pun-ended">Ended</span>':'');
+}
+function punWhyHtml(p){return p.faintedKey||/-fainted-/.test(p.sectionSpun)?' <span class="pun-why">after a faint</span>':/-extra/.test(p.sectionSpun)?' <span class="pun-why">extra</span>':'';}
+var pastPunsOpen=false;
+function pastPunishmentsHtml(list,secs,cur){
+  var past=list.filter(function(p){return punEnded(p,secs,cur);});if(!past.length)return'';
+  return'<details class="past-puns"'+(pastPunsOpen?' open':'')+' ontoggle="pastPunsOpen=this.open"><summary>Past punishments ('+past.length+')</summary>'+past.map(function(p){
+    return'<div class="punishment-item past"><div class="punishment-item-name">'+escHtml(p.punishment)+punWhyHtml(p)+'</div><div class="punishment-item-text">'+escHtml(p.fullText)+'</div><div class="punishment-item-duration">'+punWhenHtml(p,secs,cur)+'</div></div>';
+  }).join('')+'</details>';
+}
+// Extra and after-a-faint punishments spun in a section, listed under its main one
+function sectionPunExtrasHtml(list,name,main,secs,cur){
+  return list.filter(function(p){return p!==main&&basePunSection(p.sectionSpun)===name;}).map(function(p){
+    return'<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">'+escHtml(p.punishment)+punWhyHtml(p)+'</div><div style="color:var(--text-2);font-size:12.5px;margin-top:2px;">'+escHtml(p.fullText)+'</div><div style="font-size:11.5px;color:var(--text-2);margin-top:2px;">'+punWhenHtml(p,secs,cur)+'</div></div></div>';
+  }).join('');
+}
 function renderPunishmentBanner(){
   var bannerDiv=document.getElementById('journey-punishment-banner');
   var active=getActivePunishmentsForCurrentSection();
-  if(active.length>0){
-    var html='<div class="punishment-banner"><h4>Active Punishments</h4>';
-    active.forEach(function(p,idx){html+='<div class="punishment-item"><div class="punishment-item-name">'+p.punishment+'</div><div class="punishment-item-text">'+p.fullText+'</div><div class="punishment-item-duration">Until after: '+p.expiresAfterSection+'</div><button class="pun-share" onclick="sharePunishmentByName(\''+esc(p.punishment)+'\',this)" title="Share">&#128228; Share</button><button class="punishment-item-remove" onclick="removePunishment('+idx+')">&#x2715;</button></div>';});
-    html+='</div>';bannerDiv.innerHTML=html;
+  var past=sectionsData.length?pastPunishmentsHtml(punishments,sectionsData,currentSectionIndex):'';
+  if(active.length>0||past){
+    var html='<div class="punishment-banner">'+(active.length?'<h4>Active Punishments</h4>':'');
+    active.forEach(function(p,idx){html+='<div class="punishment-item"><div class="punishment-item-name">'+p.punishment+'</div><div class="punishment-item-text">'+p.fullText+'</div><div class="punishment-item-duration">'+punWhenHtml(p,sectionsData,currentSectionIndex)+'</div><button class="pun-share" onclick="sharePunishmentByName(\''+esc(p.punishment)+'\',this)" title="Share">&#128228; Share</button><button class="punishment-item-remove" onclick="removePunishment('+idx+')">&#x2715;</button></div>';});
+    html+=past+'</div>';bannerDiv.innerHTML=html;
   }else bannerDiv.innerHTML='';
 }
 function getActivePunishmentsForCurrentSection(){
@@ -3503,8 +3530,9 @@ function renderSections(){lastChanceIdx=null;
     var effectiveNoNew=isIndigoNoNew||(sectionNoNew&&!sectionNoNew.hasNormalWheel&&(sectionNoNew.noBonus||bonusPool.length>0||cullPool.length>0));
     if(index>0&&(R('sectionPunishment')||sectionPun)){
       card+='<div class="step-label">Step '+stepNum+': Spin Punishment Wheel</div>';stepNum++;
-      if(sectionPun){card+='<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">Punishment: '+sectionPun.punishment+'</div><div style="color:var(--text-2);font-size:12.5px;margin-top:2px;">'+sectionPun.fullText+'</div><div style="font-size:11.5px;color:var(--text-2);margin-top:2px;">Until after: '+sectionPun.expiresAfterSection+'</div></div><button class="pun-share" onclick="sharePunishmentByName(\''+esc(sectionPun.punishment)+'\',this)" title="Share">&#128228; Share</button><button class="spin-result-remove" onclick="removeSectionPunishment(\''+esc(section.shortName)+'\',\''+esc(sectionPun.punishment)+'\')">&#x2715;</button></div>';}
+      if(sectionPun){card+='<div class="punishment-spin-result"><div style="flex:1;"><div class="punishment-spin-result-name">Punishment: '+sectionPun.punishment+'</div><div style="color:var(--text-2);font-size:12.5px;margin-top:2px;">'+sectionPun.fullText+'</div><div style="font-size:11.5px;color:var(--text-2);margin-top:2px;">'+punWhenHtml(sectionPun,sectionsData,currentSectionIndex)+'</div></div><button class="pun-share" onclick="sharePunishmentByName(\''+esc(sectionPun.punishment)+'\',this)" title="Share">&#128228; Share</button><button class="spin-result-remove" onclick="removeSectionPunishment(\''+esc(section.shortName)+'\',\''+esc(sectionPun.punishment)+'\')">&#x2715;</button></div>';}
       else{card+='<div class="journey-spin-row"><button class="spin-btn spin-btn-punishment" onclick="initPunishmentWheel(\''+esc(section.shortName)+'\')">Spin Punishment Wheel</button></div>';}
+      card+=sectionPunExtrasHtml(punishments,section.shortName,sectionPun,sectionsData,currentSectionIndex);
       if(isCurrent&&R('sectionPunishment')){card+='<button class="spin-btn-extra-pun" onclick="initPunishmentWheel(\''+esc(section.shortName)+'-extra\')">&#127908; Spin extra punishment</button>';}
     }
     if(GAME_MODE==='solo'){

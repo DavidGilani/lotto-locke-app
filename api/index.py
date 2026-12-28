@@ -1407,7 +1407,7 @@ def get_friend_view_data(params):
 
         journey_data = db().table("journey_results").select("*").eq("trainer", friend_name).execute()
         catches_data = db().table("trainer_catches").select("*").eq("trainer", friend_name).order("id").execute()
-        pun_data = db().table("punishment_results").select("*").eq("trainer", friend_name).execute()
+        pun_data = db().table("punishment_results").select("*").eq("trainer", friend_name).order("id").execute()
 
         sections_result = cached_rows("sections", version)
         sections_data = [{
@@ -1537,6 +1537,9 @@ def get_friend_view_data(params):
             "teamRegular": team_regular,
             "teamGraveyard": team_graveyard,
             "activePunishments": active_punishments,
+            "punishments": [{"punishment": p.get("punishment", ""), "fullText": p.get("full_text") or "",
+                             "sectionSpun": strip(p.get("section_spun") or ""), "expiresAfterSection": strip(p.get("expires_after_section") or ""),
+                             "faintedKey": p.get("fainted_key") or ""} for p in pun_data.data],
             "rules": row.get("rules"),
             "evoMap": evo_map
         })
