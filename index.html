@@ -1137,7 +1137,7 @@
   <div id="top-bar">
     <button class="brand brand-btn" onclick="openHomeOverlay()" title="Home"><span class="brand-ball"></span><span class="brand-word">Lotto-Locke</span></button>
     <span id="trainer-badge-text" onclick="openGamesModal()" title="Your games"><span class="badge-dot"></span><span id="trainer-badge-name"></span></span>
-    <button class="top-bar-btn" id="mode-toggle-btn" onclick="toggleGameMode()" title="Switch game mode"><span class="mt-long">Switch to </span>2P</button>
+    <button class="top-bar-btn" id="mode-toggle-btn" onclick="toggleGameMode()" title="Game mode"><span class="mt-long">Mode: </span>1P</button>
     <button class="top-bar-btn" id="friends-btn" onclick="openFriendsModal()" title="Friends"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20.5c0-3.8 3.1-6.2 7-6.2s7 2.4 7 6.2z"/><path d="M15.8 14.4c3.6-.2 6.7 1.9 6.7 5.6h-5.3c0-2.2-.5-4-1.4-5.6z"/></svg></button>
     <button class="top-bar-btn" id="journey-share-btn" onclick="openShareModal()" title="Share your journey">&#128279;</button>
     <button class="top-bar-btn" id="rules-btn" onclick="openRulesModal()" title="Run rules">&#128220;</button>
@@ -1949,11 +1949,14 @@ function updateFriendsBtnBadge(){
 // MODE TOGGLE
 // ============================================================
 function toggleGameMode(){
-  var m=(GAME_MODE==='solo')?'2player':'solo';GAME_MODE=m;updateModeToggleBtn();
+  var m=(GAME_MODE==='solo')?'2player':'solo';
+  if(!confirm(m==='2player'?'You\'re in 1-player mode.\n\nSwitch to 2-player? A friend will spin your wheel and choose what you must catch and what\'s banned.':'You\'re in 2-player mode.\n\nSwitch to 1-player? You\'ll spin your own wheels instead of a friend picking for you.'))return;
+  GAME_MODE=m;updateModeToggleBtn();
   apiPost('saveGameMode',{trainerName:trainerName,gameMode:m},function(){},function(){});
   renderSections();
 }
-function updateModeToggleBtn(){var btn=document.getElementById('mode-toggle-btn');btn.innerHTML='<span class="mt-long">Switch to </span>'+((GAME_MODE==='2player')?'1P':'2P');}
+// Shows the mode you're in now (tapping it asks before switching)
+function updateModeToggleBtn(){var btn=document.getElementById('mode-toggle-btn'),two=GAME_MODE==='2player';btn.innerHTML='<span class="mt-long">Mode: </span>'+(two?'2P':'1P');btn.title=(two?'2-player':'1-player')+' mode. Tap to switch.';}
 
 // ============================================================
 // KEYBOARD
