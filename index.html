@@ -426,6 +426,11 @@
     #rules-btn { position:relative; }
     #rules-btn.needs-setup::after { content:''; position:absolute; top:5px; right:5px; width:9px; height:9px; border-radius:50%; background:#ff4757; box-shadow:0 0 0 2px var(--surface); }
     .rm-help { color:var(--c-red); font-weight:800; white-space:nowrap; }
+    .fold-head { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; background:none; border:none; padding:0; font:inherit; text-align:left; cursor:pointer; }
+    .fold-sum { display:block; font-size:13px; font-weight:700; letter-spacing:0; text-transform:none; color:var(--text-2); margin-top:3px; } .fold-arrow { font-size:18px; line-height:1; padding:4px; }
+    .punishment-banner .fold-head { color:var(--c-purple); font-size:13.5px; font-weight:700; text-transform:uppercase; letter-spacing:1px; }
+    #team-section button#team-section-title { font-size:13px; text-transform:uppercase; } #team-section.folded > :not(#team-section-title) { display:none !important; } #team-section.folded #team-section-title { margin-bottom:0; }
+    .section-card { scroll-margin-top:10px; }
     .run-toolbar { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
     .rt-btn { border:1px solid var(--border); background:var(--surface); color:var(--text); font-weight:800; font-size:13.5px; border-radius:999px; padding:8px 14px; cursor:pointer; box-shadow:var(--shadow); }
     .rt-btn b { background:var(--surface-3); border-radius:999px; padding:1px 7px; margin-left:2px; }
@@ -1148,7 +1153,7 @@
     <div id="rules-summary"></div>
     <div id="abilities-bar"></div>
     <div id="team-section">
-      <div id="team-section-title">My Team</div>
+      <button type="button" id="team-section-title" class="fold-head" onclick="toggleFold('team')">My Team</button>
       <div id="team-content" class="team-content">
         <div id="team-mandatory-box" class="team-mandatory-box" style="display:none;"><h3>Mandated</h3><div id="team-mandatory-grid" class="team-mandatory-grid"></div></div>
         <div id="team-regular-grid" class="team-regular-grid"></div>
@@ -2438,6 +2443,21 @@ function savingDotsHtml(lightClass){var cls=lightClass?'saving-text light':'savi
 // ============================================================
 // MY TEAM
 // ============================================================
+// Collapsible parts of the run page; the choice is remembered on this device
+function isFolded(k){try{return localStorage.getItem('llFold-'+k)==='1';}catch(e){return false;}}
+function toggleFold(k){try{localStorage.setItem('llFold-'+k,isFolded(k)?'0':'1');}catch(e){}if(k==='team')applyTeamFold();else renderPunishmentBanner();}
+function foldHeadHtml(k,title,summary){return'<span>'+title+(isFolded(k)&&summary?' <span class="fold-sum">'+summary+'</span>':'')+'</span><span class="fold-arrow" aria-hidden="true">'+(isFolded(k)?'\u25BE':'\u25B4')+'</span>';}
+function applyTeamFold(){
+  var t=document.getElementById('team-section-title'),n=aliveTeam().length,down=myTeam.filter(isDown).length;
+  t.innerHTML=foldHeadHtml('team','My Team',n+' Pok\u00e9mon'+(down?', '+down+' fainted':''));
+  t.setAttribute('aria-expanded',isFolded('team')?'false':'true');
+  document.getElementById('team-section').classList.toggle('folded',isFolded('team'));
+}
+function jumpToCurrentSection(){
+  var el=document.getElementById('section-card-'+currentSectionIndex);if(!el)return;
+  document.getElementById('section-body-'+currentSectionIndex).classList.add('open');
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function renderTeam(){
   var teamSection=document.getElementById('team-section');
   var mandatoryGrid=document.getElementById('team-mandatory-grid');
@@ -2445,7 +2465,7 @@ function renderTeam(){
   var mandatoryBox=document.getElementById('team-mandatory-box');
   mandatoryGrid.innerHTML='';regularGrid.innerHTML='';
   if(myTeam.length===0){teamSection.style.display='none';return;}
-  teamSection.style.display='block';
+  teamSection.style.display='block';applyTeamFold();
   var graveyardGrid=document.getElementById('team-graveyard-grid');
   var graveyardBox=document.getElementById('team-graveyard-box');
   if(graveyardGrid)graveyardGrid.innerHTML='';
@@ -2699,9 +2719,10 @@ function renderPunishmentBanner(){
   var active=getActivePunishmentsForCurrentSection();
   var past=sectionsData.length?pastPunishmentsHtml(punishments,sectionsData,currentSectionIndex):'';
   if(active.length>0||past){
-    var html='<div class="punishment-banner">'+(active.length?'<h4>Active Punishments</h4>':'');
-    active.forEach(function(p,idx){html+='<div class="punishment-item"><div class="punishment-item-name">'+p.punishment+'</div><div class="punishment-item-text">'+p.fullText+'</div><div class="punishment-item-duration">'+punWhenHtml(p,sectionsData,currentSectionIndex)+'</div><button class="pun-share" onclick="sharePunishmentByName(\''+esc(p.punishment)+'\',this)" title="Share">&#128228; Share</button><button class="punishment-item-remove" onclick="removePunishment('+idx+')">&#x2715;</button></div>';});
-    html+=past+'</div>';bannerDiv.innerHTML=html;
+    var folded=isFolded('puns');
+    var html='<div class="punishment-banner'+(folded?' folded':'')+'"><button type="button" class="fold-head" aria-expanded="'+!folded+'" onclick="toggleFold(\'puns\')">'+foldHeadHtml('puns',active.length?'Active Punishments':'Punishments',active.length?active.map(function(p){return escHtml(p.punishment);}).join(', '):'None active')+'</button>';
+    if(!folded)active.forEach(function(p,idx){html+='<div class="punishment-item"><div class="punishment-item-name">'+p.punishment+'</div><div class="punishment-item-text">'+p.fullText+'</div><div class="punishment-item-duration">'+punWhenHtml(p,sectionsData,currentSectionIndex)+'</div><button class="pun-share" onclick="sharePunishmentByName(\''+esc(p.punishment)+'\',this)" title="Share">&#128228; Share</button><button class="punishment-item-remove" onclick="removePunishment('+idx+')">&#x2715;</button></div>';});
+    html+=(folded?'':past)+'</div>';bannerDiv.innerHTML=html;
   }else bannerDiv.innerHTML='';
 }
 function getActivePunishmentsForCurrentSection(){
@@ -3460,7 +3481,7 @@ function renderAbilitiesBar(){
   var m=getRouteModel();var keys=Object.keys(m.abilityAuto);
   var left=0,later=0;m.order.forEach(function(n){var r=m.routes[n];if(r.first>currentSectionIndex)return;var s=routeStatus(r);if(s==='open')left++;else if(s==='later')later++;});
   var on=keys.filter(function(k){return abilityOn(k);}).length;
-  var html='<div class="run-toolbar">';
+  var html='<div class="run-toolbar"><button class="rt-btn rt-jump" onclick="jumpToCurrentSection()" title="Jump to your current section">\u2193 Go to '+escHtml(sectionsData[currentSectionIndex].shortName)+'</button>';
   html+='<button class="rt-btn rt-primary" onclick="openRoutesLeft()">\uD83D\uDDFA\uFE0F Routes left <b>'+left+'</b>'+(later?' <span class="rl-later">+'+later+' later</span>':'')+'</button>';
   if(keys.length)html+='<button class="rt-btn" onclick="openAbilitiesModal()">\uD83C\uDF92 Abilities <b>'+on+'/'+keys.length+'</b></button>';
   html+='<button class="rt-btn" onclick="openJournal(\'stats\')">\uD83D\uDCD6 Run journal</button>';
