@@ -692,19 +692,19 @@ def route_id(name):
     """Same id the app gives a route (routeIdFor in index.html), ignoring case."""
     return ("route-" + "-".join(name.split()).replace("'", "")).lower()
 
-def _bonus_wheels(trainer_name, version, only_section=None):
+def _bonus_wheels(trainer_name, version, only_section=None, top_up=False):
     """Catch-up wheels for sections with no new Pokemon, keyed by section.
     Bonus pool = Pokemon on earlier sections' wheels not yet caught or excluded,
     that can still be caught on a route this trainer hasn't used. Cull pool = alive, non-mandated team members (only when >= 10).
-    Sections that have their own wheel just get {"hasNormalWheel": True}."""
+    Sections that have their own wheel just get {"hasNormalWheel": True}, unless top_up asks for the pool anyway."""
     section_order = [r["short_name"] for r in cached_rows("sections", version).data]
     section_idx = {name: i for i, name in enumerate(section_order)}
     wheel_rows = [{"section": s, "pokemon": p} for s, names in section_wheels(version).items() for p in names]
     wheel_sections = {r["section"] for r in wheel_rows}
 
     targets = [only_section] if only_section else section_order
-    out = {s: {"hasNormalWheel": True, "sectionName": s} for s in targets if s in wheel_sections}
-    need = [s for s in targets if s not in wheel_sections]
+    out = {} if top_up else {s: {"hasNormalWheel": True, "sectionName": s} for s in targets if s in wheel_sections}
+    need = [s for s in targets if s not in out]
     if not need:
         return out
 
@@ -756,6 +756,24 @@ def _bonus_wheels(trainer_name, version, only_section=None):
             "sectionName": s,
         }
     return out
+
+SHORT_WHEEL = 3  # this few choices or fewer and you'd know what was coming
+
+def wheel_pool(trainer_name, version, section_name, evo_map):
+    """(section's own Pokemon, earlier Pokemon added). A wheel with SHORT_WHEEL or fewer Pokemon this
+    trainer could still get is topped up with ones they missed on earlier wheels. This section's own
+    spins don't count towards that, so the wheel can't change between its Exclude and Mandate."""
+    own = list(section_wheels(version).get(section_name, []))
+    if section_name == "Indigo Plateau":
+        return own, []
+    if own:
+        spins = db().table("journey_results").select("pokemon,spin_type,section").eq("trainer", trainer_name).in_("spin_type", ["Exclude", "BonusCull"]).execute().data
+        gone = with_families([r["pokemon"] for r in spins if strip(r["section"]) != section_name], evo_map)
+        caught = trainer_families(trainer_name, version, evo_map)[1]
+        if len(one_per_family([p for p in own if p not in gone and p not in caught], evo_map)) > SHORT_WHEEL:
+            return own, []
+    bonus = _bonus_wheels(trainer_name, version, section_name, top_up=True)[section_name]
+    return own, [r["name"] for r in bonus.get("bonusPool", []) if r["name"] not in own]
 
 def get_bonus_wheel_data(params):
     try:
@@ -884,7 +902,8 @@ def get_journey_wheel_data(params):
         trainer_name = params.get("trainerName", [""])[0].lower()
 
         evo_map = evo_family_map(version)
-        section_pokemon = section_wheels(version).get(section_name, [])
+        own, extra = wheel_pool(trainer_name, version, section_name, evo_map)
+        section_pokemon = own + extra
 
         # Already spun for this section (so we don't offer the same slot twice)
         spun_result = db().table("journey_results").select("pokemon").eq("trainer", trainer_name).eq("section", pfx(version, section_name)).in_("spin_type", ["Mandate", "Exclude"]).execute()
@@ -893,11 +912,7 @@ def get_journey_wheel_data(params):
         # Excluded families never come back, and there's no point spinning one you already have
         excluded, caught = trainer_families(trainer_name, version, evo_map)
         if not section_pokemon and section_name != "Indigo Plateau":
-            # No new Pokemon in this section: spin the catch-up wheel instead
-            bonus = _bonus_wheels(trainer_name, version, section_name)[section_name]
-            section_pokemon = [r["name"] for r in bonus.get("bonusPool", [])]
-            if not section_pokemon:
-                return ok({"noNewPokemon": True})
+            return ok({"noNewPokemon": True})
         random.shuffle(section_pokemon)
         section_pokemon = one_per_family(section_pokemon, evo_map)
         list_to_use = ([p for p in section_pokemon if p not in spun | excluded | caught]
@@ -907,7 +922,8 @@ def get_journey_wheel_data(params):
         dex_map = dex_types()
 
         wheel_items = [{"name": p, "image": "", "type": dex_map.get(p, "normal"), "weight": 1} for p in list_to_use]
-        return ok({"wheelData": wheel_items, "currentGame": version, "targetRow": 0, "sectionName": section_name, "spinType": spin_type})
+        return ok({"wheelData": wheel_items, "currentGame": version, "targetRow": 0, "sectionName": section_name, "spinType": spin_type,
+                   "toppedUp": bool(own and set(extra) & set(list_to_use))})
     except Exception as e:
         return err(str(e))
 
@@ -939,7 +955,7 @@ def get_2player_picks(params):
         trainer_name = params.get("trainerName", [""])[0].lower()
 
         evo_map = evo_family_map(version)
-        section_pokemon = section_wheels(version).get(section_name, [])
+        section_pokemon = sum(wheel_pool(trainer_name, version, section_name, evo_map), [])
         excluded, caught = trainer_families(trainer_name, version, evo_map)
         fresh = [p for p in section_pokemon if p not in excluded and p not in caught]
         if section_name == "Indigo Plateau" and not fresh:
@@ -2210,8 +2226,8 @@ def _is_friend_pick(action, body):
         if "PickRequest" not in types or body.get("spinType") in types:
             return False
         pool = {r["pokemon"] for r in cached_rows("wheels", version, section).data}
-        if section != "Indigo Plateau" and section not in section_wheels(version):
-            pool = {r["name"] for r in _bonus_wheels(trainer, version, section)[section].get("bonusPool", [])}
+        if section != "Indigo Plateau":
+            pool |= set(wheel_pool(trainer, version, section, evo_family_map(version))[1])
         if section != "Indigo Plateau" and body.get("pokemon") not in pool:
             return False
         if body.get("pokemon") in {r["pokemon"] for r in rows if r["spin_type"].startswith("Pick")}:
