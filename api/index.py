@@ -1830,7 +1830,7 @@ def serve_journey_image_html(params):
 
         trainer_js = json.dumps(trainer)
         base_url = "https://lotto-locke.com"
-        api_base = "https://lotto-locke-api.onrender.com"
+        api_base = "/api"  # same host; the old Render service is retired
 
         html = f'''<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lotto-Locke Journey</title>
